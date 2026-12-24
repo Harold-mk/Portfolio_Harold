@@ -2,12 +2,16 @@
 # Refuse un commit qui contient une clé, un mot de passe ou une adresse personnelle.
 # À activer une fois par clone : git config core.hooksPath .githooks
 
-if ! command -v gitleaks >/dev/null 2>&1; then
-  echo "Commit refusé : Gitleaks n'est pas installé, le contrôle des secrets est impossible." >&2
-  exit 1
-fi
+# La version 2 lit autrement l'option --verbose : elle enverrait les clés trouvées à leurs fournisseurs.
+case "$(betterleaks version 2>/dev/null)" in
+  1.*) ;;
+  *)
+    echo "Commit refusé : il faut Betterleaks 1.10.1 pour chercher les secrets." >&2
+    exit 1
+    ;;
+esac
 
-if ! gitleaks git --pre-commit --staged --redact --no-banner --verbose; then
+if ! betterleaks git --config .betterleaks.toml --pre-commit --staged --redact --no-banner --verbose; then
   echo "Commit refusé : une clé, un mot de passe ou une adresse personnelle a été trouvé." >&2
   exit 1
 fi
