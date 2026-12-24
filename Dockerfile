@@ -12,6 +12,8 @@ RUN ./mvnw -q -B -DskipTests package
 
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
+# Corrections de sécurité parues depuis la sortie de cette image (SEC-26).
+RUN apk upgrade --no-cache
 # L'application ne tourne pas avec les droits d'administrateur du conteneur.
 RUN adduser -D -H site
 USER site

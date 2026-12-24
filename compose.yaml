@@ -3,7 +3,7 @@ name: portfolio
 
 services:
   database:
-    image: postgres:18.7-alpine
+    build: database
     environment:
       POSTGRES_DB: portfolio
       POSTGRES_USER: portfolio
