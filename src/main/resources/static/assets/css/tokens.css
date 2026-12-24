@@ -1,0 +1,93 @@
+/* Jetons du design system. Une page prend un jeton, jamais une valeur écrite en dur. */
+
+:root {
+  /* Le mode de l'appareil, tant que le visiteur n'a rien choisi (Q-06). */
+  color-scheme: light dark;
+
+  /* Couleurs : en clair, puis en sombre */
+  --fond: light-dark(#fcfcfc, #101012);
+  --quadrillage: light-dark(#e9e9eb, #1d1d21);
+  --filet: light-dark(#dcdce0, #2c2c31);
+  --carte: light-dark(#f1f1f3, #1a1a1e);
+  --encre: light-dark(#101012, #f4f4f5);
+  --gris-doux: light-dark(#5a5a60, #b0b0b7);
+  --gris-moyen: light-dark(#8c8c93, #85858d);
+  --bleu: light-dark(#2b3be8, #6b79ff);
+  --marqueur: light-dark(#2b3be8, #3645f2);
+  --sur-marqueur: #ffffff;
+  --bouton: light-dark(#101012, #f4f4f5);
+  --sur-bouton: light-dark(#ffffff, #101012);
+  --bande: light-dark(#101012, #1a1a1e);
+  --bande-quadrillage: light-dark(#1f1f23, #27272c);
+  --bande-filet: #3a3a41;
+  --sur-bande: #ffffff;
+  --sur-bande-doux: #b0b0b7;
+  --sur-bande-bleu: #6b79ff;
+  --image-sombre: light-dark(#101012, #17171a);
+  --image-attente: #141417;
+  --papier: light-dark(#ffffff, #17171b);
+  --timbre: light-dark(#ececef, #f4f4f5);
+  --icone-fond: #101012;
+  --icone-bleu: #5b6aff;
+  --ombre-image: 0 0 0 1px light-dark(#0000000d, #ffffff17), 0 14px 30px -12px #0000002b;
+  --ombre-papier: 0 5px 30px -8px light-dark(#0000002e, #000000cc);
+  --ombre-menu: 0 0 0 6px light-dark(#fcfcfc, #101012), 0 24px 60px 6px #00000033;
+
+  /* Espaces, angles, traits, tailles et durées */
+  --marge: 96px;
+  --marge-tel: 20px;
+  --entre-sections: 150px;
+  --entre-sections-tel: 88px;
+  --avant-pied: 170px;
+  --gouttiere: 40px;
+  --entre-rangees: 68px;
+  --sous-titre: 44px;
+  --ligne-haut: 26px;
+  --entre-boutons: 18px;
+  --serre: 8px;
+  --pas-quadrillage: 32px;
+  --pas-quadrillage-tel: 26px;
+  --angle: 5px;
+  --angle-image: 6px;
+  --angle-dans-cadre: 4px;
+  --angle-focus: 3px;
+  --rond: 50%;
+  --trait-filet: 1.5px;
+  --trait-champ: 2px;
+  --trait-survol: 2.5px;
+  --trait-focus: 3px;
+  --fil-fin: 2.7px;
+  --fil-corde: 4.5px;
+  --fil-epais: 8px;
+  --fil-duree: 14px;
+  --cible: 44px;
+  --hauteur-bouton: 56px;
+  --hauteur-bouton-tel: 54px;
+  --hauteur-champ: 52px;
+  --ligne-papier: 42px;
+  --largeur-ordinateur: 1440px;
+  --largeur-telephone: 390px;
+  --seuil-petit: 1160px;
+  --largeur-lecture: 660px;
+  --rapide: 160ms;
+  --courant: 250ms;
+  --marque: 320ms;
+  --ecrit: 900ms;
+  --image: 700ms;
+  --souple: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --feutre: cubic-bezier(0.6, 0.1, 0.2, 1);
+  --plume: cubic-bezier(0.5, 0.1, 0.3, 1);
+
+  /* Polices */
+  --font-texte: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-main: "Mynerve", "Segoe Print", cursive;
+}
+
+/* Le choix du visiteur l'emporte sur celui de l'appareil (U-02). */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
