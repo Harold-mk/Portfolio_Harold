@@ -1,0 +1,6 @@
+# Seuls ces fichiers servent à fabriquer l'image. Le reste n'y entre jamais.
+*
+!.mvn
+!mvnw
+!pom.xml
+!src

@@ -1,0 +1,59 @@
+# Lance le site et sa base sur un ordinateur de développement : docker compose up --build --wait
+name: portfolio
+
+services:
+  database:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: portfolio
+      POSTGRES_USER: portfolio
+      # Pas de mot de passe : cette base n'est joignable que par le site, dans le réseau de Docker.
+      # Le serveur en ligne aura sa propre configuration, avec un mot de passe gardé hors du dépôt.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "portfolio", "-d", "portfolio"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  site:
+    build: .
+    environment:
+      DATABASE_URL: jdbc:postgresql://database:5432/portfolio
+      DATABASE_USER: portfolio
+      SITE_SHOW_COMPONENTS: "true"
+    ports:
+      # Visible depuis cet ordinateur seulement.
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/fr"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+
+  # Tests dans le navigateur : docker compose run --rm browser-tests
+  # Le conteneur donne les mêmes captures d'écran partout, sous Windows comme sur GitHub.
+  browser-tests:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    profiles: [tests]
+    working_dir: /work
+    environment:
+      SITE_URL: http://site:8080
+      CI: ${CI:-}
+    volumes:
+      - ./browser-tests:/work
+      - browser-tests-modules:/work/node_modules
+    ipc: host
+    depends_on:
+      site:
+        condition: service_healthy
+    entrypoint: ["sh", "-c", "npm ci --silent --no-audit --no-fund && npx tsc && npx playwright test \"$$@\"", "--"]
+
+volumes:
+  database:
+  browser-tests-modules:
