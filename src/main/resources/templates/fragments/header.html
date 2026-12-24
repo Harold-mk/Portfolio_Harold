@@ -11,7 +11,7 @@
             </a>
         </nav>
         <div class="outils">
-            <a class="langue" data-choose-language th:href="${page.path(language.other())}" th:hreflang="${language.other().code()}" th:lang="${language.other().code()}" th:attr="aria-label=#{header.other-language-label}" th:text="#{header.other-language}">EN</a>
+            <a class="langue" data-choose-language th:href="${page.path(language.other())}" th:hreflang="${language.other().code()}" th:lang="${language.other().code()}" th:text="#{header.other-language}">EN</a>
             <button class="rond" type="button" data-toggle-theme th:attr="aria-label=#{header.mode}"><svg th:replace="~{fragments/drawings :: mode}"></svg></button>
             <button class="ouvrir" type="button" aria-expanded="false" aria-controls="menu" data-toggle-menu th:attr="data-open=#{header.menu},data-close=#{header.close}" th:text="#{header.menu}">Menu</button>
         </div>

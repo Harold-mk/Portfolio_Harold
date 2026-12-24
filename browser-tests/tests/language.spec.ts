@@ -29,11 +29,11 @@ for (const [locale, expected] of [
 for (const { name, fr, en } of pages) {
   test(`U-02, V-01 : sur ${name}, le bouton change la langue et garde la page`, async ({ page }) => {
     await page.goto(fr);
-    await page.getByRole("link", { name: "English version" }).click();
+    await page.getByRole("link", { name: "EN", exact: true }).click();
     await page.waitForURL(`**${en}`);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
-    await page.getByRole("link", { name: "version française" }).click();
+    await page.getByRole("link", { name: "FR", exact: true }).click();
     await page.waitForURL(`**${fr}`);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   });
@@ -41,7 +41,7 @@ for (const { name, fr, en } of pages) {
 
 test("U-02 : la langue choisie est gardée à la visite suivante, sans cookie", async ({ page, context }) => {
   await page.goto("/fr");
-  await page.getByRole("link", { name: "English version" }).click();
+  await page.getByRole("link", { name: "EN", exact: true }).click();
   await page.waitForURL("**/en");
 
   await page.goto("/");
@@ -51,7 +51,7 @@ test("U-02 : la langue choisie est gardée à la visite suivante, sans cookie", 
 
 test("U-02 : un lien partagé garde sa langue, même après un autre choix", async ({ page }) => {
   await page.goto("/fr");
-  await page.getByRole("link", { name: "English version" }).click();
+  await page.getByRole("link", { name: "EN", exact: true }).click();
   await page.waitForURL("**/en");
 
   await page.goto("/fr/contact");

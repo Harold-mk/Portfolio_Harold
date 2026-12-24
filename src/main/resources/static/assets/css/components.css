@@ -563,6 +563,7 @@ textarea {
     border-radius: var(--angle-image);
     background: var(--bande);
     color: var(--sur-bande);
+    --bleu: var(--sur-bande-bleu);
   }
   .menu.la {
     display: flex;
@@ -690,11 +691,6 @@ main {
 
   .pied {
     margin-top: var(--entre-sections-tel);
-  }
-
-  /* Sur la bande noire du menu, le bleu clair garde un contour de focus lisible. */
-  .menu {
-    --bleu: var(--sur-bande-bleu);
   }
 
   /* Sans JavaScript, le bouton « Menu » ne peut rien ouvrir : les pages s'affichent sous la signature. */
