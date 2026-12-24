@@ -20,8 +20,8 @@ La page <http://localhost:8080/fr/composants> montre les composants communs. Ell
 | --- | --- |
 | Règles, modules et base de données (Java 25 et Docker) | `./mvnw verify` |
 | Chrome, Firefox et Safari, accessibilité, captures d'écran | `docker compose up --build --wait` puis `docker compose run --rm browser-tests` |
-| Blocage des secrets (Node et [Betterleaks](https://github.com/betterleaks/betterleaks) 1.10.1) | `node --test tools/secrets/` |
-| Failles connues des outils (Node, Java 25 et [OSV-Scanner](https://github.com/google/osv-scanner)) | `node tools/vulnerabilities/scan.mjs` |
+| Blocage des secrets (Node 26 et [Betterleaks](https://github.com/betterleaks/betterleaks) 1.10.1) | `node --test tools/secrets/` |
+| Failles connues des outils (Node 26, Java 25 et [OSV-Scanner](https://github.com/google/osv-scanner)) | `node tools/vulnerabilities/scan.mjs` |
 | Failles connues des images, une fois le site lancé | `node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest` |
 
 GitHub lance les mêmes contrôles à chaque envoi.

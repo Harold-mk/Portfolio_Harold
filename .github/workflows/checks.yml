@@ -27,6 +27,9 @@ jobs:
           # Tout l'historique : une clé retirée ensuite y reste lisible.
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - name: Installer Betterleaks
         run: |
           curl -fsSL -o /tmp/betterleaks.tar.gz "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
@@ -50,6 +53,9 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - name: Installer OSV-Scanner
         run: &install-osv-scanner |
           curl -fsSL -o /tmp/osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
@@ -85,6 +91,9 @@ jobs:
           persist-credentials: false
       - name: Lancer le site et sa base, depuis un dossier vide
         run: docker compose up --build --wait
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - name: Installer OSV-Scanner
         run: *install-osv-scanner
       - name: Failles connues dans les images du site et de la base
