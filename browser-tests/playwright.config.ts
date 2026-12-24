@@ -1,0 +1,27 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// Les moteurs de Chrome, de Firefox et de Safari. Le dernier n'est pas Safari lui-même :
+// un essai sur un vrai iPhone reste à faire à l'étape 9.
+export default defineConfig({
+  testDir: "./tests",
+  fullyParallel: true,
+  workers: 4,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: [["list"], ["html", { open: "never" }]],
+  use: {
+    baseURL: process.env.SITE_URL ?? "http://localhost:8080",
+    locale: "fr-FR",
+    trace: "retain-on-failure",
+  },
+  expect: {
+    toHaveScreenshot: { animations: "disabled", maxDiffPixelRatio: 0.001 },
+  },
+  snapshotPathTemplate: "{testDir}/captures/{arg}{ext}",
+  projects: [
+    { name: "chrome", use: { ...devices["Desktop Chrome"] } },
+    // Les captures se comparent dans un seul navigateur : elles vérifient le dessin, pas le moteur.
+    { name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: /captures\.spec\.ts/ },
+    { name: "safari", use: { ...devices["Desktop Safari"] }, testIgnore: /captures\.spec\.ts/ },
+  ],
+});
