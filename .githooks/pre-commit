@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refuse un commit qui contient une clé, un mot de passe ou une adresse personnelle.
+# À activer une fois par clone : git config core.hooksPath .githooks
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "Commit refusé : Gitleaks n'est pas installé, le contrôle des secrets est impossible." >&2
+  exit 1
+fi
+
+if ! gitleaks git --pre-commit --staged --redact --no-banner --verbose; then
+  echo "Commit refusé : une clé, un mot de passe ou une adresse personnelle a été trouvé." >&2
+  exit 1
+fi

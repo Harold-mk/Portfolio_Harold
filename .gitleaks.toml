@@ -1,0 +1,13 @@
+# Règles du blocage des secrets. Elles servent avant chaque commit et sur GitHub.
+title = "Blocage des secrets"
+
+# Toutes les règles fournies par Gitleaks : clés, jetons, mots de passe.
+[extend]
+useDefault = true
+
+# Le dépôt est public : aucune adresse personnelle ne doit y entrer.
+[[rules]]
+id = "adresse-personnelle"
+description = "Adresse e-mail d'une messagerie personnelle"
+regex = '''(?i)[a-z0-9._%+-]+@(?:gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail|orange|free|sfr|laposte)\.[a-z]{2,}'''
+keywords = ["@"]

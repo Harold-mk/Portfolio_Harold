@@ -1,0 +1,23 @@
+# Documents de travail et données privées : jamais dans le dépôt
+prive/
+COMMENCER-ICI.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Réglages personnels
+.idea/
+.vscode/
+.DS_Store
+
+# Fichiers produits
+target/
+node_modules/
+dist/
+playwright-report/
+test-results/
+*.log
