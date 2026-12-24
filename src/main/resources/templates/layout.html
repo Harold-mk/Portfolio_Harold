@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:fragment="page(content, extraHead)" th:lang="${language.code()}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{site.title(#{${page.messageKey()}})}">Harold</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/assets/icons/icon.svg}">
+    <link rel="apple-touch-icon" th:href="@{/assets/icons/icon-180.png}">
+    <script th:src="@{/assets/js/preferences.js}"></script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin th:href="@{/assets/fonts/schibsted-grotesk-latin-wght-normal.woff2}">
+    <link rel="stylesheet" th:href="@{/assets/css/fonts.css}">
+    <link rel="stylesheet" th:href="@{/assets/css/tokens.css}">
+    <link rel="stylesheet" th:href="@{/assets/css/components.css}">
+    <th:block th:replace="${extraHead}"/>
+    <script type="module" th:src="@{/assets/js/site.js}"></script>
+</head>
+<body class="quadrille">
+<a class="saut" href="#contenu" th:text="#{site.skip}">Aller au contenu</a>
+<header th:replace="~{fragments/header :: header}"></header>
+<main id="contenu" tabindex="-1" th:insert="${content}"></main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
