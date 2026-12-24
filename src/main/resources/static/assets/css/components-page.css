@@ -1,0 +1,84 @@
+/* Mise en page de la page des composants. Elle ne sert qu'au développement. */
+
+.specimen {
+  display: grid;
+  gap: 28px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 20px;
+}
+
+.swatch i {
+  display: block;
+  height: 64px;
+  border: var(--trait-filet) solid var(--filet);
+  border-radius: var(--angle);
+}
+
+.swatch code,
+.space code {
+  font-family: inherit;
+}
+
+.weight-title {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.weight-list {
+  font-size: 27px;
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: -0.032em;
+}
+
+.space {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+.space i {
+  display: block;
+  height: 12px;
+  background: var(--encre);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 40px;
+}
+
+.row--notes {
+  gap: 36px 56px;
+  padding-block: 12px;
+}
+
+.on-band {
+  padding: 24px 28px;
+  border-radius: var(--angle-image);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 28px 40px;
+}
+
+.titre-page + .introduction {
+  margin-top: var(--ligne-haut);
+}
+
+@media (max-width: 1159.98px) {
+  .colonnes > .titre-section {
+    margin-bottom: var(--ligne-haut);
+  }
+}

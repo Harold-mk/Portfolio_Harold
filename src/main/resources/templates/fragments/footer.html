@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer class="bande pied" th:fragment="footer" th:with="pages=${T(dev.harold.portfolio.publicsite.SitePage)}">
+    <!--/* La page Contact est déjà l'invitation : la phrase et le bouton y disparaissent. */-->
+    <div class="pied-fin" th:if="${page != pages.CONTACT}">
+        <h2 th:text="#{footer.invitation}">Écrivez-moi.</h2>
+        <div class="boutons">
+            <a class="bouton bouton--plein" th:href="${pages.CONTACT.path(language)}"><span th:text="#{footer.contact}">Me contacter</span></a>
+        </div>
+    </div>
+    <div class="pied-signe" aria-hidden="true">
+        <svg class="fil" preserveAspectRatio="none" data-footer-line>
+            <defs>
+                <linearGradient id="footer-line-color" gradientUnits="userSpaceOnUse" y1="0" y2="0">
+                    <stop class="fil-debut" offset="0"/>
+                    <stop class="fil-suite" offset="1"/>
+                </linearGradient>
+            </defs>
+            <path stroke="url(#footer-line-color)"/>
+        </svg>
+        <em class="note"><i th:text="#{footer.goodbye}">À bientôt,</i></em>
+        <span class="signature-fin" data-footer-signature th:text="#{site.owner}">Harold</span>
+    </div>
+    <div class="pied-liens">
+        <a th:href="|mailto:${links.email()}|" th:text="#{footer.email}">E-mail</a>
+        <a th:href="${links.github()}" th:text="#{footer.github}">GitHub</a>
+        <a th:href="${links.linkedin()}" th:text="#{footer.linkedin}">LinkedIn</a>
+        <a th:each="item : ${ {pages.LEGAL_NOTICE, pages.PRIVACY_POLICY} }" th:href="${item.path(language)}" th:attr="aria-current=${item == page ? 'page' : null}" th:text="#{${item.messageKey()}}">Mentions légales</a>
+    </div>
+</footer>
+</body>
+</html>

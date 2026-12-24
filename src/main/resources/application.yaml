@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: portfolio
+  datasource:
+    # Aucune valeur secrète ici : l'adresse et le mot de passe viennent de l'environnement.
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/portfolio}
+    username: ${DATABASE_USER:portfolio}
+    password: ${DATABASE_PASSWORD:}
+  messages:
+    # Une clé absente se voit dans les tests, au lieu de prendre la langue du serveur.
+    fallback-to-system-locale: false
+  web:
+    resources:
+      # Chaque fichier porte l'empreinte de son contenu : le navigateur le garde un an, sans jamais en montrer un ancien.
+      chain:
+        strategy:
+          content:
+            enabled: true
+            paths: /assets/**
+      cache:
+        cachecontrol:
+          max-age: 365d
+          cache-public: true
+
+site:
+  show-components: ${SITE_SHOW_COMPONENTS:false}
+  # Coordonnées inventées. Les vraies seront saisies dans l'administration, à l'étape 3.
+  links:
+    email: contact@example.com
+    github: https://github.com/example
+    linkedin: https://www.linkedin.com/in/example

@@ -1,0 +1,14 @@
+{
+  "name": "browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26",
+    "typescript": "7.1.2"
+  }
+}

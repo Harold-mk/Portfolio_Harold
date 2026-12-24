@@ -1,0 +1,105 @@
+<!doctype html>
+<!--/* Les composants communs, avec leurs états. Page réservée au développement. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <meta name="robots" content="noindex">
+        <link rel="stylesheet" th:href="@{/assets/css/components-page.css}">
+    </th:block>
+</head>
+<body>
+<div class="content">
+    <div class="section">
+        <h1 class="titre-page" th:text="#{${page.messageKey()}}">Composants communs</h1>
+        <p class="introduction" th:text="#{components.introduction}"></p>
+    </div>
+
+    <section class="section" aria-labelledby="colors">
+        <div class="colonnes">
+            <h2 class="titre-section" id="colors" th:text="#{components.colors}">Couleurs</h2>
+            <ul class="swatches">
+                <li class="swatch" th:each="token : ${ {'fond','quadrillage','filet','carte','encre','gris-doux','gris-moyen','bleu','marqueur','bouton','bande','sur-bande-bleu'} }">
+                    <i th:style="|background: var(--${token})|"></i><code th:text="${token}">encre</code>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="fonts">
+        <div class="colonnes">
+            <h2 class="titre-section" id="fonts" th:text="#{components.fonts}">Polices</h2>
+            <div class="specimen">
+                <p class="weight-title" th:text="#{components.font-title}"></p>
+                <p class="weight-list" th:text="#{components.font-list}"></p>
+                <p th:text="#{components.font-text}"></p>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="spaces">
+        <div class="colonnes">
+            <h2 class="titre-section" id="spaces" th:text="#{components.spaces}">Espaces</h2>
+            <ul class="specimen">
+                <li class="space"><span th:text="#{components.space-margin}"></span><i style="width: var(--marge)"></i></li>
+                <li class="space"><span th:text="#{components.space-heading}"></span><i style="width: var(--sous-titre)"></i></li>
+                <li class="space"><span th:text="#{components.space-gutter}"></span><i style="width: var(--gouttiere)"></i></li>
+                <li class="space"><span th:text="#{components.space-button}"></span><i style="width: var(--entre-boutons)"></i></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="buttons">
+        <div class="colonnes">
+            <h2 class="titre-section" id="buttons" th:text="#{components.buttons}">Boutons</h2>
+            <div class="specimen">
+                <div class="boutons">
+                    <button type="button" class="bouton bouton--plein"><th:block th:text="#{components.button-download}"></th:block><svg th:replace="~{fragments/drawings :: arrow('')}"></svg></button>
+                    <button type="button" class="bouton bouton--cadre"><svg th:replace="~{fragments/drawings :: frame-wide}"></svg><svg th:replace="~{fragments/drawings :: frame-narrow}"></svg><span th:text="#{footer.contact}"></span></button>
+                </div>
+                <div class="boutons">
+                    <button type="button" class="bouton bouton--plein"><th:block th:text="#{components.button-demo}"></th:block><svg th:replace="~{fragments/drawings :: arrow('fleche--sort')}"></svg></button>
+                    <button type="button" class="bouton bouton--plein"><span th:text="#{components.button-send}"></span><svg th:replace="~{fragments/drawings :: arrow('fleche--droite')}"></svg></button>
+                    <button type="button" class="bouton bouton--plein" aria-disabled="true"><span th:text="#{components.button-sending}"></span></button>
+                </div>
+                <div class="bande on-band"><button type="button" class="bouton bouton--plein"><span th:text="#{footer.contact}"></span></button></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="links">
+        <div class="colonnes">
+            <h2 class="titre-section" id="links" th:text="#{components.links}">Liens</h2>
+            <div class="row">
+                <a class="lien" href="#links" th:text="#{components.link-page}"></a>
+                <a class="lien" href="#links"><svg th:replace="~{fragments/drawings :: arrow('fleche--gauche')}"></svg><th:block th:text="#{components.link-back}"></th:block></a>
+                <button type="button" class="lien lien--discret" th:text="#{components.link-discreet}"></button>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="fields">
+        <div class="colonnes">
+            <h2 class="titre-section" id="fields" th:text="#{components.fields}">Champs</h2>
+            <form class="form" novalidate onsubmit="return false">
+                <div class="champ"><label for="name" th:text="#{components.field-name}">Nom</label><input class="saisie" id="name" autocomplete="off"></div>
+                <div class="champ"><label for="company"><th:block th:text="#{components.field-company}"></th:block><small th:text="#{components.field-optional}"></small></label><input class="saisie" id="company" autocomplete="off"></div>
+                <div class="champ"><label for="email" th:text="#{components.field-email}">E-mail</label><input class="saisie" id="email" type="email" autocomplete="off" value="camille.martin@" aria-invalid="true" aria-describedby="email-error">
+                    <p class="faute" id="email-error" th:text="#{components.field-error}"></p></div>
+            </form>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="notes">
+        <div class="colonnes">
+            <h2 class="titre-section" id="notes" th:text="#{components.notes}">Notes</h2>
+            <div class="row row--notes" aria-hidden="true">
+                <em class="note"><i th:text="#{components.note-question}"></i></em>
+                <em class="note note--formule"><i th:text="#{components.note-formula}"></i></em>
+                <em class="note note--nouveau"><i th:text="#{components.note-new}"></i></em>
+                <em class="note note--appel"><i th:text="#{components.note-call}"></i></em>
+            </div>
+        </div>
+    </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,747 @@
+/* Composants communs du design system : page, écriture à la main, boutons, liens, champs, en-tête et pied de page.
+   Les noms des classes sont ceux du design system. Un composant se corrige d'abord là-bas, puis ici. */
+
+:root {
+  /* Échelle de l'écran : 1 à 1440 px de large, de 0,79 à 1,5 (composant Page).
+     tan(atan2()) divise deux longueurs, ce que calc() ne sait pas faire partout. */
+  --s: clamp(0.79, min(tan(atan2(100vw, 1440px)), tan(atan2(max(100vh, 660px), 830px))), 1.5);
+
+  /* Sur un écran large et bas, la page garde ses proportions et se centre. */
+  --bord: calc(var(--marge) * var(--s) + max(0px, (100vw - 1440px * var(--s)) / 2));
+
+  /* Handlee ne sert qu'à la lettre q : celle de Mynerve se lit comme un s. */
+  --main: "Handlee", var(--font-main);
+  --trace-souple: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--encre);
+  font: 400 17px/1.5 var(--font-texte);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dt,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+a {
+  color: inherit;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible,
+[data-etat~="focus"] {
+  outline: var(--trait-focus) solid var(--bleu);
+  outline-offset: 3px;
+  border-radius: var(--angle-focus);
+}
+::selection {
+  background: var(--marqueur);
+  color: var(--sur-marqueur);
+}
+.lu {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nb {
+  white-space: nowrap;
+}
+.saut {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 20;
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  padding: 12px 18px;
+  border-radius: var(--angle);
+}
+.saut:focus,
+.saut[data-etat~="focus"] {
+  top: 12px;
+}
+.quadrille {
+  background-color: var(--fond);
+  background-image:
+    linear-gradient(var(--quadrillage) 1px, transparent 1px), linear-gradient(90deg, var(--quadrillage) 1px, transparent 1px);
+  background-size: var(--pas-quadrillage) var(--pas-quadrillage);
+  background-position: -1px -1px;
+}
+.bande {
+  --bouton: var(--sur-bande);
+  --sur-bouton: var(--icone-fond);
+  --encre: var(--sur-bande);
+  --gris-doux: var(--sur-bande-doux);
+  --bleu: var(--sur-bande-bleu);
+  color: var(--sur-bande);
+  background-color: var(--bande);
+  background-image:
+    linear-gradient(var(--bande-quadrillage) 1px, transparent 1px), linear-gradient(90deg, var(--bande-quadrillage) 1px, transparent 1px);
+  background-size: var(--pas-quadrillage) var(--pas-quadrillage);
+}
+.section {
+  padding: calc(var(--entre-sections) * var(--s)) var(--bord) 0;
+}
+.colonnes {
+  display: grid;
+  grid-template-columns: minmax(0, 384fr) minmax(0, 824fr);
+  column-gap: calc(var(--gouttiere) * var(--s));
+}
+.titre-page {
+  margin-left: -0.05em;
+  font-size: calc(120px * var(--s));
+  line-height: 1;
+  letter-spacing: -0.062em;
+  font-weight: 600;
+}
+.titre-section {
+  font-size: calc(52px * var(--s));
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+.introduction {
+  font-size: max(19px, calc(25px * var(--s)));
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.signature {
+  position: relative;
+  display: inline-block;
+  font: 400 max(30px, calc(36px * var(--s)))/44px var(--main);
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.signature-fin {
+  font: 400 calc(92px * var(--s))/1.2 var(--main);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.note {
+  display: inline-block;
+  font: 400 calc(30px * var(--s))/1.2 var(--main);
+  letter-spacing: 0;
+  color: var(--gris-doux);
+  white-space: nowrap;
+  rotate: -3deg;
+}
+.note i {
+  display: inline-block;
+  font-style: normal;
+  clip-path: inset(-60% -30% -60% -8%);
+  transition: clip-path var(--ecrit) var(--plume) 0.2s;
+}
+.note svg {
+  display: inline-block;
+  height: 0.5em;
+  width: auto;
+  vertical-align: 0.08em;
+  margin: 0 0.24em;
+  overflow: visible;
+}
+.note--attend i {
+  clip-path: inset(-60% 106% -60% -8%);
+}
+.note--formule {
+  font-size: calc(46px * var(--s));
+  color: var(--gris-moyen);
+}
+.note--nouveau {
+  font-size: calc(34px * var(--s));
+  color: var(--bleu);
+  rotate: -5deg;
+}
+.note--appel {
+  font-size: calc(46px * var(--s));
+  color: var(--encre);
+  rotate: -1.5deg;
+}
+.fil {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.fil path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px clamp(9px, calc(40px * var(--s) - 23px), var(--entre-boutons));
+}
+.bouton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: max(48px, calc(var(--hauteur-bouton) * var(--s)));
+  padding: 0 clamp(14px, calc(60px * var(--s) - 33px), 36px);
+  font-size: max(16px, calc(17px * var(--s)));
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.bouton span {
+  position: relative;
+}
+.bouton > svg {
+  transition: transform var(--courant) var(--trace-souple);
+}
+.bouton--plein {
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  border-radius: var(--angle);
+}
+.bouton--plein:hover > svg:last-child,
+.bouton--plein[data-etat~="survol"] > svg:last-child {
+  transform: translateY(3px);
+}
+.bouton--cadre > svg + svg {
+  display: none;
+}
+.bouton--cadre:hover > svg,
+.bouton--cadre[data-etat~="survol"] > svg {
+  transform: rotate(-1.2deg) scale(1.02);
+}
+.bouton[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+.fleche--sort {
+  rotate: -135deg;
+}
+.fleche--droite {
+  rotate: -90deg;
+}
+.fleche--gauche {
+  rotate: 90deg;
+}
+.lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: max(16px, calc(18px * var(--s)));
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: var(--trait-filet);
+  text-decoration-color: var(--gris-moyen);
+}
+.lien:hover,
+.lien[data-etat~="survol"] {
+  text-decoration-color: var(--bleu);
+  text-decoration-thickness: var(--trait-survol);
+}
+.lien svg {
+  transition: transform var(--courant) var(--trace-souple);
+}
+.lien:hover svg,
+.lien[data-etat~="survol"] svg {
+  transform: translateY(4px);
+}
+.lien--discret {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--gris-doux);
+  text-decoration-color: var(--filet);
+}
+.lien--discret:hover,
+.lien--discret[data-etat~="survol"] {
+  color: var(--encre);
+  text-decoration-thickness: var(--trait-filet);
+}
+.haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: calc(24px * var(--s)) var(--bord) 0;
+  font-size: max(16px, calc(17px * var(--s)));
+}
+.outils {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.outils--larges {
+  gap: calc(28px * var(--s));
+}
+.menu {
+  display: flex;
+  align-items: center;
+  gap: calc(32px * var(--s));
+}
+.menu a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  font-weight: 500;
+  text-decoration: none;
+  text-underline-offset: 8px;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--bleu);
+}
+.menu a:hover,
+.menu a[data-etat~="survol"] {
+  text-decoration-line: underline;
+}
+.menu a[aria-current] {
+  text-decoration: none;
+}
+.menu .ici {
+  position: relative;
+}
+.langue {
+  display: inline-grid;
+  place-items: center;
+  width: var(--cible);
+  height: var(--cible);
+  font-weight: 500;
+  text-decoration: none;
+}
+.rond {
+  display: inline-grid;
+  place-items: center;
+  width: var(--cible);
+  height: var(--cible);
+  padding: 0;
+  border: 0;
+  border-radius: var(--rond);
+  background: var(--carte);
+  cursor: pointer;
+}
+.rond svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.ouvrir {
+  display: none;
+  height: var(--cible);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--angle);
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pied {
+  padding-top: calc(104px * var(--s));
+  overflow: hidden;
+}
+.pied-fin {
+  padding: 0 var(--bord);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+}
+.pied-fin h2 {
+  font-size: calc(84px * var(--s));
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  font-weight: 600;
+  max-width: 11.6em;
+  margin-left: -0.05em;
+  text-wrap: balance;
+}
+.pied-fin .boutons {
+  margin-bottom: 10px;
+}
+.pied-signe {
+  position: relative;
+  height: calc(190px * var(--s));
+  margin-top: calc(44px * var(--s));
+}
+.pied-signe .note {
+  position: absolute;
+  right: calc(var(--bord) + 264px * var(--s));
+  top: 0;
+  font-size: calc(44px * var(--s));
+  color: var(--sur-bande);
+}
+.pied-signe .signature-fin {
+  position: absolute;
+  right: var(--bord);
+  top: calc(24px * var(--s));
+}
+.pied-liens {
+  padding: 0 var(--bord) 28px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: calc(36px * var(--s));
+  font-size: 16px;
+}
+.pied-liens a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  font-weight: 500;
+  text-decoration: none;
+}
+.pied-liens a:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.champ label,
+.champ legend {
+  display: block;
+  padding: 0;
+  font-size: max(16px, calc(18px * var(--s)));
+  color: var(--gris-doux);
+}
+.champ label small {
+  font-size: 1em;
+  margin-left: 0.4em;
+}
+.saisie {
+  display: block;
+  width: 100%;
+  min-height: max(46px, calc(var(--hauteur-champ) * var(--s)));
+  padding: 0;
+  border: 0;
+  border-bottom: var(--trait-champ) solid var(--encre);
+  border-radius: 0;
+  background: none;
+  font-size: max(18px, calc(23px * var(--s)));
+  letter-spacing: -0.015em;
+  appearance: none;
+}
+.saisie::placeholder {
+  color: var(--gris-doux);
+  opacity: 1;
+}
+.saisie:focus,
+.saisie[data-etat~="saisie"] {
+  outline: none;
+  border-color: var(--bleu);
+  box-shadow: 0 1px 0 var(--bleu);
+}
+.saisie[aria-invalid="true"] {
+  border-color: var(--bleu);
+}
+.faute {
+  margin-top: 8px;
+  font-size: max(16px, calc(17px * var(--s)));
+  font-weight: 500;
+  color: var(--bleu);
+}
+
+@media (max-width: 1159.98px) {
+  .quadrille,
+  .bande {
+    background-size: var(--pas-quadrillage-tel) var(--pas-quadrillage-tel);
+  }
+  .section {
+    padding: clamp(var(--entre-sections-tel), calc(14 * 1vw), 120px) var(--marge-tel) 0;
+  }
+  .colonnes {
+    display: block;
+  }
+  .titre-page {
+    font-size: min(84px, calc(15 * 1vw));
+    line-height: 0.98;
+  }
+  .titre-section {
+    font-size: clamp(34px, calc(6 * 1vw), 48px);
+  }
+  .introduction {
+    font-size: clamp(20px, calc(3.3 * 1vw), 28px);
+  }
+  .signature {
+    font-size: 32px;
+  }
+  .signature-fin {
+    font-size: 52px;
+  }
+  .note {
+    font-size: 26px;
+  }
+  .note--formule {
+    font-size: 33px;
+  }
+  .note--nouveau {
+    font-size: 27px;
+  }
+  .note--appel {
+    font-size: clamp(29px, calc(4.6 * 1vw), 38px);
+  }
+  .boutons {
+    gap: 14px;
+  }
+  .bouton {
+    min-height: var(--hauteur-bouton-tel);
+    font-size: 17px;
+    flex: 1 1 200px;
+    max-width: 420px;
+  }
+  .bouton--cadre > svg {
+    display: none;
+  }
+  .bouton--cadre > svg + svg {
+    display: block;
+  }
+  .lien {
+    font-size: 17px;
+  }
+  .lien--discret {
+    font-size: 16px;
+  }
+  .haut {
+    position: relative;
+    padding: 16px var(--marge-tel) 0;
+    font-size: 17px;
+  }
+  .outils {
+    gap: 8px;
+  }
+  .ouvrir {
+    display: inline-flex;
+    align-items: center;
+  }
+  .menu {
+    display: none;
+    position: absolute;
+    z-index: 5;
+    left: var(--marge-tel);
+    right: var(--marge-tel);
+    top: 68px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 20px;
+    border-radius: var(--angle-image);
+    background: var(--bande);
+    color: var(--sur-bande);
+    --bleu: var(--sur-bande-bleu);
+  }
+  .menu.la {
+    display: flex;
+    box-shadow: var(--ombre-menu);
+  }
+  .menu a {
+    min-height: 52px;
+    font-size: 20px;
+    border-top: var(--trait-filet) solid var(--bande-filet);
+  }
+  .menu a:first-child {
+    border: 0;
+  }
+  .pied {
+    padding-top: 72px;
+  }
+  .pied-fin {
+    display: block;
+    padding: 0 var(--marge-tel);
+  }
+  .pied-fin h2 {
+    font-size: clamp(42px, calc(8 * 1vw), 64px);
+  }
+  .pied-fin .boutons {
+    margin: 28px 0 10px;
+  }
+  .pied-signe {
+    height: 140px;
+    margin-top: 20px;
+  }
+  .pied-signe .signature-fin {
+    top: 32px;
+    right: var(--marge-tel);
+  }
+  .pied-signe .note {
+    right: 162px;
+    top: 14px;
+    font-size: 29px;
+  }
+  .pied-liens {
+    padding: 0 var(--marge-tel) 28px;
+    column-gap: 28px;
+  }
+  .champ label,
+  .champ legend {
+    font-size: 17px;
+  }
+  .saisie {
+    min-height: 48px;
+    font-size: 19px;
+  }
+  .faute {
+    font-size: 16px;
+  }
+}
+
+/* ---------- compléments du site ---------- */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+/* Le bas de page reste en bas d'un écran, même quand la page est courte. */
+.quadrille {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1;
+}
+
+.pied {
+  margin-top: calc(var(--avant-pied) * var(--s));
+}
+
+/* Un mot plus long que l'écran se coupe, au lieu de faire défiler la page en largeur (Q-03). */
+.titre-page {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.dessin-fleche {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.dessin-cadre {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dessin-signature,
+.dessin-ici {
+  position: absolute;
+  left: -1.5%;
+  width: 103%;
+  overflow: visible;
+}
+
+.dessin-signature {
+  bottom: 0;
+  height: 8px;
+}
+
+.dessin-ici {
+  bottom: -3px;
+  height: 7px;
+}
+
+@media (max-width: 1159.98px) {
+  :root {
+    --s: min(tan(atan2(100vw, 390px)), 1.75);
+  }
+
+  .pied {
+    margin-top: var(--entre-sections-tel);
+  }
+
+  /* Sans JavaScript, le bouton « Menu » ne peut rien ouvrir : les pages s'affichent sous la signature. */
+  html:not(.js) .ouvrir {
+    display: none;
+  }
+
+  html:not(.js) .haut {
+    flex-wrap: wrap;
+  }
+
+  html:not(.js) .outils--larges {
+    flex-wrap: wrap;
+  }
+
+  html:not(.js) .menu {
+    position: static;
+    display: flex;
+    flex: 1 0 100%;
+  }
+}
+
+/* Réduire les animations : tout s'affiche à sa place, sans mouvement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .note--attend i {
+    clip-path: inset(-60% -30% -60% -8%);
+  }
+}
+
+/* Fil du bas de page : du blanc au bleu. */
+.pied-signe .fil path {
+  stroke-width: var(--fil-corde);
+}
+
+.fil-debut {
+  stop-color: var(--sur-bande);
+}
+
+.fil-suite {
+  stop-color: var(--sur-bande-bleu);
+}
+
+@media (max-width: 1159.98px) {
+  .pied-signe .fil path {
+    stroke-width: 3px;
+  }
+}

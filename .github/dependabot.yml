@@ -1,0 +1,45 @@
+# Mises à jour proposées par GitHub (SEC-26) : une fois par mois, et jamais une version de moins de 7 jours.
+# Une correction de sécurité n'attend pas : GitHub la propose dès qu'elle existe.
+version: 2
+
+# Playwright existe en deux morceaux, un paquet npm et une image Docker, qui doivent avoir la même version.
+multi-ecosystem-groups:
+  browser-tests:
+    schedule:
+      interval: monthly
+
+updates:
+  - package-ecosystem: npm
+    directory: /browser-tests
+    patterns: ["*"]
+    multi-ecosystem-group: browser-tests
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: docker-compose
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: browser-tests
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: docker
+    directories: ["/", "/database"]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
