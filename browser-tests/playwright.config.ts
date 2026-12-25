@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const chromeOnly = /(captures|files)\.spec\.ts/;
+
 // Les moteurs de Chrome, de Firefox et de Safari. Le dernier n'est pas Safari lui-même :
 // un essai sur un vrai iPhone reste à faire à l'étape 9.
 export default defineConfig({
@@ -22,8 +24,8 @@ export default defineConfig({
   snapshotPathTemplate: "{testDir}/captures/{arg}{ext}",
   projects: [
     { name: "chrome", use: { ...devices["Desktop Chrome"] } },
-    // Les captures se comparent dans un seul navigateur : elles vérifient le dessin, pas le moteur.
-    { name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: /captures\.spec\.ts/ },
-    { name: "safari", use: { ...devices["Desktop Safari"] }, testIgnore: /captures\.spec\.ts/ },
+    // Les captures vérifient le dessin et les fichiers vérifient le serveur : un seul navigateur suffit.
+    { name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: chromeOnly },
+    { name: "safari", use: { ...devices["Desktop Safari"] }, testIgnore: chromeOnly },
   ],
 });

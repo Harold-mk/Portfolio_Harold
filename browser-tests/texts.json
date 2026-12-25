@@ -1,0 +1,127 @@
+{
+  "settings": {
+    "EMAIL": "bonjour@example.com",
+    "LINKEDIN": "https://www.linkedin.com/in/exemple",
+    "GITHUB": "https://github.com/exemple"
+  },
+  "pages": {
+    "HOME": {
+      "top.title": {
+        "fr": "Accueil",
+        "en": "Home"
+      },
+      "top.phrase": {
+        "fr": "Une phrase inventée pour la page Accueil.",
+        "en": "An invented sentence for the Home page."
+      },
+      "search.phrase": {
+        "fr": "Je cherche une mission inventée à partir de mars 2030.",
+        "en": "I'm looking for an invented assignment starting in March 2030."
+      },
+      "goal.text": {
+        "fr": "Un projet inventé, écrit pour les essais.",
+        "en": "An invented goal, written for trials."
+      },
+      "google.title": {
+        "fr": "Accueil, site d’essai",
+        "en": "Home, trial site"
+      },
+      "google.description": {
+        "fr": "Une description inventée pour la page Accueil.",
+        "en": "An invented description for the Home page."
+      }
+    },
+    "ABOUT": {
+      "top.title": {
+        "fr": "À propos",
+        "en": "About"
+      },
+      "top.phrase": {
+        "fr": "Une phrase inventée pour la page À propos.",
+        "en": "An invented sentence for the About page."
+      },
+      "story.text": {
+        "fr": "Le premier paragraphe d’une histoire inventée.\n\nLe second paragraphe.",
+        "en": "The first paragraph of an invented story.\n\nThe second paragraph."
+      },
+      "values.rigour": {
+        "fr": "Une phrase inventée sur rigueur.",
+        "en": "An invented sentence about rigour."
+      },
+      "values.excellence": {
+        "fr": "Une phrase inventée sur exigence.",
+        "en": "An invented sentence about excellence."
+      },
+      "values.sharing": {
+        "fr": "Une phrase inventée sur transmission.",
+        "en": "An invented sentence about sharing."
+      },
+      "values.curiosity": {
+        "fr": "Une phrase inventée sur curiosité.",
+        "en": "An invented sentence about curiosity."
+      },
+      "google.title": {
+        "fr": "À propos, site d’essai",
+        "en": "About, trial site"
+      },
+      "google.description": {
+        "fr": "Une description inventée pour la page À propos.",
+        "en": "An invented description for the About page."
+      }
+    },
+    "WORK": {
+      "top.title": {
+        "fr": "Réalisations",
+        "en": "Work"
+      },
+      "top.phrase": {
+        "fr": "Une phrase inventée pour la page Réalisations.",
+        "en": "An invented sentence for the Work page."
+      },
+      "google.title": {
+        "fr": "Réalisations, site d’essai",
+        "en": "Work, trial site"
+      },
+      "google.description": {
+        "fr": "Une description inventée pour la page Réalisations.",
+        "en": "An invented description for the Work page."
+      }
+    },
+    "BLOG": {
+      "top.title": {
+        "fr": "Blog",
+        "en": "Blog"
+      },
+      "top.phrase": {
+        "fr": "Une phrase inventée pour la page Blog.",
+        "en": "An invented sentence for the Blog page."
+      },
+      "google.title": {
+        "fr": "Blog, site d’essai",
+        "en": "Blog, trial site"
+      },
+      "google.description": {
+        "fr": "Une description inventée pour la page Blog.",
+        "en": "An invented description for the Blog page."
+      }
+    },
+    "CONTACT": {
+      "top.title": {
+        "fr": "Contact",
+        "en": "Contact"
+      },
+      "top.phrase": {
+        "fr": "Une phrase inventée pour la page Contact.",
+        "en": "An invented sentence for the Contact page."
+      },
+      "google.title": {
+        "fr": "Contact, site d’essai",
+        "en": "Contact, trial site"
+      },
+      "google.description": {
+        "fr": "Une description inventée pour la page Contact.",
+        "en": "An invented description for the Contact page."
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { screens } from "./admin.ts";
+import { admin, call, categories, draw, project, screens, send, signInForReal, withAccount } from "./admin.ts";
 import { languages, modes, pages } from "./pages.ts";
 
 // Chaque écran est comparé à sa dernière version validée. Après un changement voulu :
@@ -33,8 +33,54 @@ test("Menu du téléphone ouvert", async ({ browser }) => {
   await context.close();
 });
 
+test("Q-03, Q-06 : page d'un projet, dans les deux langues et les deux modes", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await withAccount(async () => {
+    await signInForReal(page);
+    const empty = async () => {
+      for (const { id } of (await call<{ id: string }[]>(page, "/api/projects")).body) {
+        await call(page, `/api/projects/${id}/delete`, {});
+      }
+    };
+    // Le site d'essai est à nous : un projet laissé par un test interrompu changerait la page.
+    await empty();
+    const known = (await call<typeof categories>(page, "/api/categories")).body;
+    const picture = await draw(page, { width: 1600, height: 1000, type: "image/png", corner: "#1f4fd8", rest: "#b9c8f2" });
+    const image = (await send<{ id: string }>(page, "/api/images", "essai.png", picture)).body.id;
+    await call(page, `/api/images/${image}/description`, { french: "Deux couleurs.", english: "Two colours." });
+    const view = { image, caption: { fr: "Une légende.", en: "A caption." }, description: { fr: "Deux couleurs.", en: "Two colours." } };
+    const online = async (content: object) => {
+      const { body } = await call<typeof project>(page, "/api/projects", { content: { ...project.content, categories: [known[0]!.id], image, views: [], ...content }, homePlace: 0 });
+      await call(page, `/api/projects/${body.id}/publish`, { version: body.version });
+      return body;
+    };
+    await online({ title: { fr: "Comparateur", en: "Comparator" }, categories: [known[1]!.id], image: null, month: "2026-08" });
+    const { addresses } = await online({ demo: "https://example.com/", views: [view, view] });
+    for (const [language, path] of [["fr", addresses.french], ["en", addresses.english]] as const) {
+      for (const colorScheme of modes) {
+        for (const width of widths) {
+          const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", viewport: { width, height: 830 }, baseURL: admin.replace("admin.", "") });
+          const visitor = await context.newPage();
+          await visitor.goto(path, { waitUntil: "networkidle" });
+          await visitor.evaluate(() => document.fonts.ready);
+          // Toutes les tailles sont comparées, même si la première a changé.
+          await expect.soft(visitor).toHaveScreenshot(`projet-${language}-${colorScheme}-${width}.png`, { fullPage: true });
+          await context.close();
+        }
+      }
+    }
+    await empty();
+    await call(page, `/api/images/${image}/delete`, {});
+  });
+});
+
 // L'administration : les écrans qui réunissent tous ses composants.
-const adminScreens = ["connexion-fausse", "code", "lien-telephone", "lien-codes", "reglages", "confirmer", "toujours-la"];
+const adminScreens = [
+  ...["connexion-fausse", "code", "lien-telephone", "lien-codes", "reglages", "confirmer", "toujours-la"],
+  ...["medias", "medias-envoi", "medias-refus", "image", "cv-refus"],
+  ...["projets", "projet", "projet-a-traduire", "projet-manques", "projet-hors-ligne", "categories"],
+  ...["profil", "competence", "experiences", "experience-a-traduire", "pages", "page-a-traduire"],
+];
 
 for (const name of adminScreens) {
   for (const colorScheme of modes) {
@@ -46,7 +92,9 @@ for (const name of adminScreens) {
         // Un bouton survolé change de couleur : la souris attend dans un coin.
         await page.mouse.move(0, 0);
         await page.evaluate(() => document.fonts.ready);
-        await expect(page).toHaveScreenshot(`admin-${name}-${colorScheme}-${width}.png`, { fullPage: true });
+        // Une boîte se pose sur l'écran : la page qui continue dessous ne se voit pas.
+        const fullPage = (await page.getByRole("dialog").count()) === 0;
+        await expect(page).toHaveScreenshot(`admin-${name}-${colorScheme}-${width}.png`, { fullPage });
         await context.close();
       });
     }
