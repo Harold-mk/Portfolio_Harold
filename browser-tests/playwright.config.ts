@@ -4,8 +4,10 @@ import { defineConfig, devices } from "@playwright/test";
 // un essai sur un vrai iPhone reste à faire à l'étape 9.
 export default defineConfig({
   testDir: "./tests",
+  globalSetup: "./tests/admin.ts",
   fullyParallel: true,
-  workers: 4,
+  // GitHub prête quatre processeurs. Un ordinateur en a souvent plus : la moitié suffit.
+  workers: process.env.CI ? 4 : "50%",
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
