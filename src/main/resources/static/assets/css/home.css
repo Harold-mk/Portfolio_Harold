@@ -279,6 +279,9 @@
     max-width: 34ch;
     margin-top: 20px;
   }
+  .sous:lang(en) {
+    padding-bottom: calc(24px * var(--s));
+  }
   /* La dernière ligne s'arrête avant la note de l'avatar, ou passe à la ligne suivante. */
   .sous::after {
     content: "";
