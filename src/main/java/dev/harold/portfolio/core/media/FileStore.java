@@ -11,6 +11,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /** SEC-17 : le dossier des fichiers. Le site choisit leur nom, et leur retire le droit de se lancer. */
@@ -20,7 +21,7 @@ class FileStore {
     static final long HEAVIEST = 10L * 1024 * 1024;
 
     /** Un nom reçu qui n'a pas cette forme n'est même pas cherché sur le disque. */
-    private static final Pattern NAME = Pattern.compile("[0-9a-f]{32}(-\\d{2,4}\\.webp|\\.pdf)");
+    private static final Pattern NAME = Pattern.compile("[0-9a-f]{32}(-\\d{2,4}\\.webp|\\.pdf|\\.jpg)");
     private static final String READ_ONLY_TO_THE_SITE = "rw-------";
 
     private final SecureRandom random = new SecureRandom();
@@ -50,6 +51,16 @@ class FileStore {
             Files.deleteIfExists(file);
             throw failure;
         }
+    }
+
+    /** Un fichier provisoire, que « keep » range ou que l'appelant supprime. */
+    Path temporary() throws IOException {
+        return Files.createTempFile(folder, "image-", ".tmp");
+    }
+
+    /** Les noms des fichiers rangés de cette sorte, par exemple « .jpg ». */
+    Stream<String> names(String kind) throws IOException {
+        return Files.list(folder).map(file -> file.getFileName().toString()).filter(name -> name.endsWith(kind) && NAME.matcher(name).matches());
     }
 
     Path resolve(String name) {

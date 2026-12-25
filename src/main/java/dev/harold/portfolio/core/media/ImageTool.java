@@ -22,6 +22,9 @@ interface ImageTool {
      */
     Size rewrite(Path source, Path target, int width, int height) throws BrokenImageException;
 
+    /** Coupe une image du site autour de son centre, à cette taille exacte, dans un PNG que Java sait lire. */
+    void cut(Path source, Path target, int width, int height) throws BrokenImageException;
+
     class BrokenImageException extends Exception {
 
         BrokenImageException(Throwable cause) {

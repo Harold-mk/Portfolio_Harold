@@ -9,6 +9,7 @@ import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.publicsite.PublicPages.Sheet;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,13 +26,13 @@ class PreparedPagesTests {
     }
 
     private static Sheet sheet(String path, String content) {
-        return new Sheet(path, () -> content);
+        return new Sheet(path, () -> content, Optional.empty());
     }
 
     private static Sheet broken(String path) {
         return new Sheet(path, () -> {
             throw new IllegalStateException("panne provoquée par le test");
-        });
+        }, Optional.empty());
     }
 
     private String read(String path) {

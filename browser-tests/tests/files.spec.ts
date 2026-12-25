@@ -200,7 +200,7 @@ test("SEC-17 : les fichiers ont un nom choisi par le site, et rien ne se lance d
     const files = readdirSync("/files");
     expect(files.length).toBeGreaterThan(1);
     for (const file of files) {
-      expect(file).toMatch(/^[0-9a-f]{32}(-\d+\.webp|\.pdf)$/);
+      expect(file).toMatch(/^[0-9a-f]{32}(-\d+\.webp|\.pdf|\.jpg)$/);
       const path = `/files/${file}`;
       expect(statSync(path).mode & 0o777, file).toBe(0o600);
       expect((spawnSync(path).error as NodeJS.ErrnoException | undefined)?.code, file).toBe("EACCES");

@@ -1,6 +1,8 @@
 package dev.harold.portfolio.publicsite;
 
 import dev.harold.portfolio.core.Language;
+import dev.harold.portfolio.core.media.CurriculumVitae;
+import dev.harold.portfolio.core.media.CurriculumVitae.Document;
 import dev.harold.portfolio.core.media.Images;
 import dev.harold.portfolio.core.page.EditablePage;
 import dev.harold.portfolio.core.page.PageContent;
@@ -12,7 +14,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
@@ -28,26 +29,31 @@ class PublicPages {
      *
      * @param path    son adresse
      * @param content son HTML entier, écrit au moment où on le demande
+     * @param shared  le nom de l'image de son lien partagé, si elle a la sienne
      */
-    record Sheet(String path, Supplier<String> content) {
+    record Sheet(String path, Supplier<String> content, Optional<String> shared) {
     }
 
     private final SiteProperties properties;
     private final PageFrame frame;
     private final ProjectPages projects;
+    private final SitePages contents;
+    private final ShareImages shareImages;
     private final Pages pages;
     private final Images images;
-    private final MessageSource texts;
+    private final CurriculumVitae cv;
     private final ISpringTemplateEngine templates;
 
-    PublicPages(SiteProperties properties, PageFrame frame, ProjectPages projects, Pages pages, Images images, MessageSource texts,
+    PublicPages(SiteProperties properties, PageFrame frame, ProjectPages projects, SitePages contents, ShareImages shareImages, Pages pages, Images images, CurriculumVitae cv,
                 ISpringTemplateEngine templates) {
         this.properties = properties;
         this.frame = frame;
         this.projects = projects;
+        this.contents = contents;
+        this.shareImages = shareImages;
         this.pages = pages;
         this.images = images;
-        this.texts = texts;
+        this.cv = cv;
         this.templates = templates;
     }
 
@@ -57,12 +63,13 @@ class PublicPages {
         for (Language language : Language.values()) {
             for (SitePage page : SitePage.values()) {
                 if (page != SitePage.COMPONENTS || properties.showComponents()) {
-                    sheets.add(sheet(page.path(language), language, model -> fill(model, language, page)));
+                    sheets.add(sheet(page.path(language), language, Optional.empty(), model -> fill(model, language, page)));
                 }
             }
             for (Project project : online) {
-                sheets.add(sheet(projects.path(project, language), language, model -> {
-                    projects.fill(model, project, language);
+                Optional<String> shared = shareImages.draw(projects.shared(project, language));
+                sheets.add(sheet(projects.path(project, language), language, shared, model -> {
+                    projects.fill(model, project, online, language, shared);
                     return ProjectPages.VIEW;
                 }));
             }
@@ -75,23 +82,30 @@ class PublicPages {
         return images.onlineNames();
     }
 
+    /** Supprime les images des liens partagés que plus aucune page ne montre. */
+    void forgetOthers(Set<String> shared) {
+        shareImages.keepOnly(shared);
+    }
+
+    Optional<Document> cv() {
+        return cv.current();
+    }
+
     /** @param filling remplit la page, et rend le nom de son gabarit */
-    private Sheet sheet(String path, Language language, Function<Model, String> filling) {
+    private Sheet sheet(String path, Language language, Optional<String> shared, Function<Model, String> filling) {
         return new Sheet(path, () -> {
             var model = new ExtendedModelMap();
             String view = filling.apply(model);
             return templates.process(view, new Context(language.locale(), model));
-        });
+        }, shared);
     }
 
     private String fill(Model model, Language language, SitePage page) {
-        String name = texts.getMessage(page.messageKey(), null, language.locale());
         Optional<PageContent> written = page.written().flatMap(pages::online);
         frame.fill(model, language, page, written
                 .map(content -> new PageFrame.Head(content.text(EditablePage.GOOGLE_TITLE).in(language), content.text(EditablePage.GOOGLE_DESCRIPTION).in(language),
                         page.paths()))
-                .orElseGet(() -> new PageFrame.Head(frame.signed(name, language), null, page.paths())));
-        model.addAttribute("heading", written.map(content -> Words.of(content.text(EditablePage.TITLE), language).text()).orElse(name));
-        return page == SitePage.COMPONENTS ? "pages/components" : "pages/title-only";
+                .orElseGet(() -> new PageFrame.Head(frame.signed(frame.name(page, language), language), null, page.paths())));
+        return page == SitePage.COMPONENTS ? "pages/components" : contents.fill(model, page, written.orElse(null), language);
     }
 }
