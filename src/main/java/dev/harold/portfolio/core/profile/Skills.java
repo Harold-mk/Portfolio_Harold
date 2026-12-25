@@ -33,7 +33,8 @@ public class Skills {
 
     public List<Domain> domains() {
         return database.sql("select * from skill_domain order by position")
-                .query((row, number) -> new Domain(row.getObject("id", UUID.class), new Text(row.getString("name_fr"), row.getString("name_en"))))
+                .query((row, number) -> new Domain(row.getObject("id", UUID.class), new Text(row.getString("name_fr"), row.getString("name_en")),
+                        row.getString("formula")))
                 .list();
     }
 
@@ -61,7 +62,7 @@ public class Skills {
         var kept = new ArrayList<Domain>();
         for (Domain domain : wanted) {
             UUID id = removed.remove(domain.id()) ? domain.id() : UUID.randomUUID();
-            kept.add(new Domain(id, new Text(domain.name().fr().strip(), domain.name().en().strip())));
+            kept.add(new Domain(id, domain.name(), domain.formula()));
         }
         List<String> left = all().stream().filter(skill -> removed.contains(skill.domain())).map(skill -> skill.name().fr()).toList();
         if (!left.isEmpty()) {
@@ -70,12 +71,13 @@ public class Skills {
         removed.forEach(id -> database.sql("delete from skill_domain where id = :id").param("id", id).update());
         for (int i = 0; i < kept.size(); i++) {
             database.sql("""
-                            insert into skill_domain (id, name_fr, name_en, position) values (:id, :french, :english, :position)
-                            on conflict (id) do update set name_fr = :french, name_en = :english, position = :position
+                            insert into skill_domain (id, name_fr, name_en, formula, position) values (:id, :french, :english, :formula, :position)
+                            on conflict (id) do update set name_fr = :french, name_en = :english, formula = :formula, position = :position
                             """)
                     .param("id", kept.get(i).id())
                     .param("french", kept.get(i).name().fr())
                     .param("english", kept.get(i).name().en())
+                    .param("formula", kept.get(i).formula())
                     .param("position", i)
                     .update();
         }

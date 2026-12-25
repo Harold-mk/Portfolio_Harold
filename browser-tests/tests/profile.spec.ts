@@ -135,7 +135,7 @@ test("V-07 : une expérience quitte le site sans être perdue", async ({ page })
 });
 
 test("A-03 : un domaine qui contient des compétences ne se supprime pas", async ({ page }) => {
-  let sent: { id: string | null }[] = [];
+  let sent: { id: string | null; formula: string }[] = [];
   await openBox(page, "Domaines de compétences", {
     "POST /api/domains": (body) => {
       sent = body.domains as typeof sent;
@@ -146,10 +146,14 @@ test("A-03 : un domaine qui contient des compétences ne se supprime pas", async
   await expect(box(page).getByRole("alert")).toHaveText("«\u00a0Logiciel\u00a0» contient encore 3 compétences. Déplacez-les d’abord.");
   await button(page, "Monter Logiciel").click();
   await button(page, "Supprimer Finance").click();
+  await field(page, "Formule, ligne 1").fill("f(x) = y");
   await expect(box(page).getByRole("alert")).toBeHidden();
   await button(page, "Enregistrer").click();
   await expect(page.getByText("Le site est à jour.")).toBeVisible();
-  expect(sent.map(({ id }) => id)).toEqual([domains[1]!.id, domains[0]!.id]);
+  expect(sent.map(({ id, formula }) => [id, formula])).toEqual([
+    [domains[1]!.id, "f(x) = y"],
+    [domains[0]!.id, "x̄ ± σ"],
+  ]);
 });
 
 test("A-03, V-07 : le profil s'écrit sur le vrai serveur", async ({ page, browserName }) => {

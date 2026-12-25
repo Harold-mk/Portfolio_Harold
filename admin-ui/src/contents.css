@@ -956,6 +956,9 @@ li.ad-actif > .ad-gestes {
   margin-right: 8px;
   vertical-align: 0.12em;
 }
+.ad-rangee--3 {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.08fr) minmax(0, 0.8fr) 64px;
+}
 .ad-rangee--4 {
   grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr) 64px;
   gap: 0 10px;
@@ -1048,6 +1051,22 @@ li.ad-actif > .ad-gestes {
   position: absolute;
   color: var(--gris-moyen);
   pointer-events: none;
+}
+/* Un texte à surligner, posé à côté de son nom comme les autres. */
+.ad-valeur .ad-riche {
+  min-height: 40px;
+  padding: 7px 0;
+  line-height: inherit;
+}
+.ad-valeur .ad-riche:focus {
+  box-shadow: 0 1.5px 0 var(--bleu);
+}
+.ad-riche--gras mark {
+  padding: 0;
+  margin: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
 }
 .ad-image-anglaise {
   margin-top: 6px;

@@ -12,6 +12,8 @@ export interface Skill {
 export interface Domain {
   id: string;
   name: Text;
+  /** Écrite à la main en face du domaine, sur l'accueil. */
+  formula: string;
   skills: Skill[];
 }
 

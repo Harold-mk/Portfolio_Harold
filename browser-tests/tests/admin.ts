@@ -138,6 +138,24 @@ export async function draw(page: Page, drawing: Drawing): Promise<Buffer> {
 
 // ---------- Les écrans, avec des réponses inventées ----------
 
+/** Un CV d'essai d'une page vide. */
+export function pdf(extra = ""): Buffer {
+  const objects = [
+    `<< /Type /Catalog /Pages 2 0 R ${extra} >>`,
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+  ];
+  let text = "%PDF-1.7\n";
+  const places = objects.map((content, i) => {
+    const place = text.length;
+    text += `${i + 1} 0 obj\n${content}\nendobj\n`;
+    return place;
+  });
+  const start = text.length;
+  text += `xref\n0 4\n0000000000 65535 f \n${places.map((place) => `${String(place).padStart(10, "0")} 00000 n \n`).join("")}`;
+  return Buffer.from(`${text}trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`, "latin1");
+}
+
 export interface Session {
   step: string;
   closing: string | null;
@@ -304,14 +322,16 @@ export const domains = [
   {
     id: "e0000000-0000-4000-8000-000000000001",
     name: text("Données", "Data"),
+    formula: "x̄ ± σ",
     skills: [skill(1, "Python", "Python", true), skill(2, "SQL", "SQL", true), skill(3, "Statistiques", "Statistics"), skill(4, "Séries temporelles", "Time series")],
   },
   {
     id: "e0000000-0000-4000-8000-000000000002",
     name: text("Logiciel", "Software"),
+    formula: "O(n)",
     skills: [skill(5, "Java et Spring Boot", "Java and Spring Boot"), skill(6, "PostgreSQL", "PostgreSQL", true), skill(7, "Tests", "Testing")],
   },
-  { id: "e0000000-0000-4000-8000-000000000003", name: text("Finance", "Finance"), skills: [] },
+  { id: "e0000000-0000-4000-8000-000000000003", name: text("Finance", "Finance"), formula: "", skills: [] },
 ];
 
 /** Un parcours inventé, dans l'ordre du serveur. */
@@ -373,7 +393,7 @@ export const sitePage = (id: string) => ({
 
 const sitePages = Object.entries({ HOME: "ONLINE", ABOUT: "TO_TRANSLATE", WORK: "CHANGED", BLOG: "ONLINE", CONTACT: "TO_WRITE" }).map(([id, status]) => ({
   id,
-  title: status === "TO_WRITE" ? "" : loaded[id]!["top.phrase"]!.fr,
+  title: status === "TO_WRITE" ? "" : loaded[id]!["top.title"]!.fr,
   status,
 }));
 

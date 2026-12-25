@@ -11,16 +11,16 @@
         "en": "Home"
       },
       "top.phrase": {
-        "fr": "Une phrase inventée pour la page Accueil.",
-        "en": "An invented sentence for the Home page."
+        "fr": "Une phrase [[inventée]] pour la page Accueil.",
+        "en": "An [[invented]] sentence for the Home page."
       },
       "search.phrase": {
-        "fr": "Je cherche une mission inventée à partir de mars 2030.",
-        "en": "I'm looking for an invented assignment starting in March 2030."
+        "fr": "Je cherche une [[mission inventée]] à partir de mars 2030.",
+        "en": "I'm looking for an [[invented assignment]] starting in March 2030."
       },
       "goal.text": {
-        "fr": "Un projet inventé, écrit pour les essais.",
-        "en": "An invented goal, written for trials."
+        "fr": "Un projet inventé, écrit pour [[les essais]]. Une seconde phrase le complète.",
+        "en": "An invented goal, written [[for trials]]. A second sentence completes it."
       },
       "google.title": {
         "fr": "Accueil, site d’essai",
@@ -59,6 +59,30 @@
       "values.curiosity": {
         "fr": "Une phrase inventée sur curiosité.",
         "en": "An invented sentence about curiosity."
+      },
+      "search.internship.value": {
+        "fr": "2 mois",
+        "en": "2 months"
+      },
+      "search.internship.detail": {
+        "fr": "À partir de mars 2030",
+        "en": "From March 2030"
+      },
+      "search.apprenticeship.value": {
+        "fr": "10 mois",
+        "en": "10 months"
+      },
+      "search.apprenticeship.detail": {
+        "fr": "À partir de juin 2030",
+        "en": "From June 2030"
+      },
+      "search.sectors.value": {
+        "fr": "Un secteur inventé",
+        "en": "An invented industry"
+      },
+      "search.sectors.detail": {
+        "fr": "Des entreprises inventées",
+        "en": "Invented companies"
       },
       "google.title": {
         "fr": "À propos, site d’essai",

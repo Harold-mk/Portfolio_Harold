@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
-import { Refused, images, openMedia, openSection, signInForReal, withAccount } from "./admin.ts";
+import { Refused, images, openMedia, openSection, pdf, signInForReal, withAccount } from "./admin.ts";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -141,21 +141,3 @@ test("A-05, SEC-16 : avec le vrai serveur, une image et un CV s'ajoutent, se rem
     await expect(page.getByRole("button", { name: "CV cv-essai.pdf" })).toBeVisible();
   });
 });
-
-/** Un CV d'essai d'une page vide. */
-function pdf(extra = ""): Buffer {
-  const objects = [
-    `<< /Type /Catalog /Pages 2 0 R ${extra} >>`,
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
-  ];
-  let text = "%PDF-1.7\n";
-  const places = objects.map((content, i) => {
-    const place = text.length;
-    text += `${i + 1} 0 obj\n${content}\nendobj\n`;
-    return place;
-  });
-  const start = text.length;
-  text += `xref\n0 4\n0000000000 65535 f \n${places.map((place) => `${String(place).padStart(10, "0")} 00000 n \n`).join("")}`;
-  return Buffer.from(`${text}trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`, "latin1");
-}

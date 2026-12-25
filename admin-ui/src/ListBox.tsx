@@ -36,6 +36,20 @@ interface ListBoxProps<T extends NamedLine> {
 export const focusIn = (list: RefObject<HTMLElement | null>, selector: string) =>
   setTimeout(() => list.current?.querySelector<HTMLElement>(selector)?.focus());
 
+/** La formule facultative d'une ligne, montrée comme sur le site. */
+export const formulaColumn = <T extends NamedLine & { formula: string }>(lines: T[], onLines: (lines: T[]) => void) => ({
+  head: <span>Formule</span>,
+  cell: (line: T, index: number) => (
+    <input
+      className="ad-saisie ad-manuscrit"
+      aria-label={`Formule, ligne ${index + 1}`}
+      placeholder="Formule"
+      value={line.formula}
+      onChange={(event) => onLines(lines.map((other, i) => (i === index ? { ...other, formula: event.target.value } : other)))}
+    />
+  ),
+});
+
 /** Des noms dans les deux langues, dans l'ordre du site : catégories des projets, domaines de compétences. */
 export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
   const { title, lines, onLines, newLine, layout = "", before, after, keeps, neverEmpty, save, explainRefusal, list, onClose } = props;

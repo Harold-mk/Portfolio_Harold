@@ -140,6 +140,18 @@ class PageTests extends AdminTest {
     }
 
     @Test
+    @DisplayName("A-03 : une ligne de « Ma recherche » peut rester vide, mais jamais à moitié traduite")
+    void searchLinesAreOptional() {
+        Map<String, Object> texts = texts(EditablePage.ABOUT);
+        texts.keySet().stream().filter(field -> field.startsWith("search.")).toList().forEach(field -> texts.put(field, text("", "")));
+        save(EditablePage.ABOUT, texts, true);
+        assertThat(publish(EditablePage.ABOUT).status()).isEqualTo(200);
+        texts.put("search.sectors.value", text("Tous les secteurs", ""));
+        save(EditablePage.ABOUT, texts, true);
+        assertThat(missing(publish(EditablePage.ABOUT))).containsExactly("search.sectors.value ENGLISH");
+    }
+
+    @Test
     @DisplayName("Q-05 : deux pages n'ont jamais la même description, et chacune cite ses deux adresses")
     void descriptionsAreUnique() {
         for (EditablePage page : EditablePage.values()) {

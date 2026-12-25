@@ -1,9 +1,13 @@
 import { useRef, useState } from "react";
 import { post } from "./api";
-import { ListBox, type NamedLine } from "./ListBox";
+import { ListBox, type NamedLine, formulaColumn } from "./ListBox";
 import type { Domain } from "./career";
 import { emptyText } from "./projects";
 import { quoted } from "./texts";
+
+interface Line extends NamedLine {
+  formula: string;
+}
 
 interface DomainsBoxProps {
   domains: Domain[];
@@ -11,9 +15,9 @@ interface DomainsBoxProps {
   onClose: () => void;
 }
 
-/** Les domaines de compétences, dans l'ordre du site. Un domaine qui contient une compétence ne se supprime pas. */
+/** Les domaines de compétences, avec leur formule facultative, dans l'ordre du site. Un domaine qui contient une compétence ne se supprime pas. */
 export function DomainsBox({ domains, onSaved, onClose }: DomainsBoxProps) {
-  const [lines, setLines] = useState<NamedLine[]>(domains.map(({ id, name }) => ({ id, name })));
+  const [lines, setLines] = useState<Line[]>(domains.map(({ id, name, formula }) => ({ id, name, formula })));
   const list = useRef<HTMLUListElement>(null);
   /** Le nom enregistré : celui de la ligne a pu changer. */
   const refusal = (name: string, count: number) =>
@@ -21,9 +25,11 @@ export function DomainsBox({ domains, onSaved, onClose }: DomainsBoxProps) {
   return (
     <ListBox
       title="Domaines de compétences"
+      layout="ad-rangee--3"
       lines={lines}
       onLines={setLines}
-      newLine={() => ({ id: null, name: emptyText() })}
+      newLine={() => ({ id: null, name: emptyText(), formula: "" })}
+      after={formulaColumn(lines, setLines)}
       keeps={({ id }) => {
         const domain = domains.find((candidate) => candidate.id === id);
         return domain?.skills.length ? refusal(domain.name.fr, domain.skills.length) : "";
