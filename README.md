@@ -35,6 +35,7 @@ La page <http://localhost:8080/fr/composants> montre les composants communs. Ell
 | --- | --- |
 | Règles, modules et base de données (Java 25 et Docker) | `./mvnw verify` |
 | Chrome, Firefox et Safari, accessibilité, captures d'écran | `docker compose build` puis `docker compose run --rm browser-tests` |
+| Vitesse sur un téléphone, avec Lighthouse, sans rien lancer d'autre | `docker compose run --rm browser-tests speed.spec --no-deps` |
 | Blocage des secrets (Node 26 et [Betterleaks](https://github.com/betterleaks/betterleaks) 1.10.1) | `node --test tools/secrets/` |
 | Failles connues des outils (Node 26, Java 25 et [OSV-Scanner](https://github.com/google/osv-scanner)) | `node tools/vulnerabilities/scan.mjs` |
 | Failles connues des images, une fois le site lancé | `node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-mail:latest` |
@@ -57,7 +58,7 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 | --- | --- | --- |
 | `core` | Logique métier : les règles de gestion | Aucun autre module |
 | `publicsite` | Pages vues par les visiteurs | `core` |
-| `admin` | Administration : connexion, contenus et réglages | `core` |
+| `admin` | Administration : connexion, contenus et réglages | `core`, et `publicsite` pour les aperçus |
 
 - `src/main/resources/db/migration` : les changements de la base, un fichier daté par changement.
 - `src/main/resources/templates` et `static` : les pages et les styles, repris du design system du site.
@@ -66,10 +67,10 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 - `tools` : le blocage des secrets et le contrôle des failles connues.
 - `database` et `mail` : les images de PostgreSQL et de la messagerie d'essai, avec leurs corrections de sécurité.
 
-Construit avec Spring Boot, Spring Security, Thymeleaf, React, PostgreSQL, libvips, PDFBox et Playwright.
+Construit avec Spring Boot, Spring Security, Thymeleaf, React, PostgreSQL, libvips, PDFBox, Playwright et Lighthouse.
 
 ## Licences
 
-Les polices Schibsted Grotesk, Mynerve, Handlee et Noto Sans Math sont sous [SIL Open Font License](https://openfontlicense.org). Leur licence est à côté de chaque fichier, dans `src/main/resources/static/assets/fonts`.
+Les polices Schibsted Grotesk, Mynerve, Handlee et Noto Sans Math sont sous [SIL Open Font License](https://openfontlicense.org). Leur licence est à côté de chaque fichier, dans `src/main/resources/static/assets/fonts`. Les versions qui dessinent l'image des liens partagés, dans `src/main/resources/share`, suivent les mêmes licences.
 
 La liste des mots de passe volés vient de [SecLists](https://github.com/danielmiessler/SecLists), sous licence MIT. Le dépôt n'en garde que des empreintes. `tools/stolen-passwords/build.mjs` les refait.
