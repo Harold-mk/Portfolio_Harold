@@ -40,6 +40,10 @@ site:
   follow-commands: true
 
 server:
+  compression:
+    enabled: true
+    # Q-02 : les textes du site seulement. Une réponse de l'administration porte un jeton, et sa longueur compressée aiderait à le deviner.
+    mime-types: text/html,text/css,text/javascript,image/svg+xml
   servlet:
     session:
       # Un visiteur de la page de connexion est oublié après 10 minutes. Une session ouverte suit SEC-04, dans AdminSessions.

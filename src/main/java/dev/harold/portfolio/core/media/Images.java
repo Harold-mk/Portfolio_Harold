@@ -36,7 +36,7 @@ public class Images {
     /** SEC-15 */
     static final long MOST_PIXELS = 40_000_000;
     /** Sans limite de hauteur : seule la largeur compte pour une version plus légère. */
-    private static final int ANY_HEIGHT = 100_000;
+    static final int ANY_HEIGHT = 100_000;
 
     private final JdbcClient database;
     private final FileStore files;

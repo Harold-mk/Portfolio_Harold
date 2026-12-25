@@ -9,6 +9,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,6 +75,30 @@ class PreparedSiteTests extends AdminTest {
         HttpResponse<String> third = visit("/fr", "If-None-Match", mark);
         assertThat(third.statusCode()).isEqualTo(200);
         assertThat(third.body()).contains("https://github.com/exemple");
+    }
+
+    @Test
+    @DisplayName("Q-02 : les pages, les styles, les scripts et les dessins voyagent compressés, jamais les réponses qui portent un secret")
+    void textsTravelCompressed() throws Exception {
+        String page = visit("/fr/realisations").body();
+        for (String kind : List.of("css", "js")) {
+            Matcher file = Pattern.compile("\"(/assets/[^\"]+\\." + kind + ")\"").matcher(page);
+            assertThat(file.find()).as(kind).isTrue();
+            // Les plus petits fichiers n'y gagnent rien : seul un fichier assez lourd est compressé.
+            assertThat(file.results().map(MatchResult::group).map(name -> name.replace("\"", ""))
+                    .anyMatch(name -> visitor().get(name, "Accept-Encoding", "gzip").header("Content-Encoding").equals("gzip"))).as(kind).isTrue();
+        }
+        Answer compressed = visitor().get("/fr/realisations", "Accept-Encoding", "gzip");
+        assertThat(compressed.header("Content-Encoding")).isEqualTo("gzip");
+        assertThat(visitor().get("/assets/drawings/covers.svg", "Accept-Encoding", "gzip").header("Content-Encoding")).isEqualTo("gzip");
+        assertThat(visit("/fr", "Accept-Encoding", "gzip", "If-None-Match", compressed.header("ETag")).statusCode()).isEqualTo(200);
+        assertThat(visit("/fr/realisations", "Accept-Encoding", "gzip", "If-None-Match", compressed.header("ETag")).statusCode()).isEqualTo(304);
+
+        // Le jeton d'une session se devinerait à la longueur d'une réponse compressée.
+        Answer settings = harold.get("/api/projects", "Accept-Encoding", "gzip");
+        assertThat(settings.status()).isEqualTo(200);
+        assertThat(harold.get("/api/session", "Accept-Encoding", "gzip").header("Content-Encoding")).isEmpty();
+        assertThat(settings.header("Content-Encoding")).isEmpty();
     }
 
     @Test

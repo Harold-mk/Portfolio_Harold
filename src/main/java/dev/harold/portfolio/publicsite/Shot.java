@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
  */
 public record Shot(String source, String sources, String large, int width, int height, Words description, Words caption) {
 
-    private static final int USUAL = 960;
+    private static final int USUAL = 1080;
 
     /** @param folder l'adresse des images : celle du site, ou celle de l'administration pour un aperçu */
     static Shot of(Picture picture, String folder, Words description, Words caption) {

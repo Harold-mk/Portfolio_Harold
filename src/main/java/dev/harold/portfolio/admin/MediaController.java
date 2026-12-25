@@ -36,7 +36,7 @@ class MediaController {
 
     static final String IMAGE_FILES = "/api/images/files/";
     private static final int GRID = 480;
-    private static final int DIALOG = 960;
+    private static final int DIALOG = 1080;
 
     /** Les adresses de deux versions : une pour la grille, une plus grande pour la boîte. */
     record PictureView(String small, String large, int width, int height) {
