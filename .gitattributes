@@ -6,3 +6,4 @@
 *.webp binary
 *.woff2 binary
 tools/access-link text eol=lf
+tools/load-texts text eol=lf

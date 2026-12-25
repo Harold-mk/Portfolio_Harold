@@ -1,0 +1,102 @@
+<!doctype html>
+<!--/* La fiche d'un projet (P-06, U-05). Chaque texte est échappé : aucune balise d'un contenu n'arrive dans la page (SEC-07). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/project.css}">
+        <script type="module" th:src="@{/assets/js/project.js}"></script>
+    </th:block>
+</head>
+<body>
+<article class="content" th:with="work=${T(dev.harold.portfolio.publicsite.SitePage).WORK}">
+    <div class="fiche-tete">
+        <a class="lien retour" th:href="${work.path(language)}"><svg th:replace="~{fragments/drawings :: arrow('fleche--gauche')}"></svg><th:block th:text="#{project.back}">Toutes mes réalisations</th:block></a>
+        <h1 class="titre-projet" th:classappend="${project.titleSize()}"><th:block th:replace="~{:: words(${project.title()})}"/></h1>
+        <div class="fiche-ligne">
+            <p class="fiche-categories" th:text="${project.categories()}">Intelligence artificielle</p>
+            <div class="boutons" th:if="${project.demo() != null || project.code() != null}">
+                <a class="bouton bouton--plein" rel="noopener" th:if="${project.demo()}" th:href="${project.demo()}"><span th:text="#{project.demo}">Voir la démo</span><svg th:replace="~{fragments/drawings :: arrow('fleche--sort')}"></svg></a>
+                <a class="bouton bouton--cadre" rel="noopener" th:if="${project.code()}" th:href="${project.code()}"><svg th:replace="~{fragments/drawings :: frame-wide}"></svg><svg th:replace="~{fragments/drawings :: frame-narrow}"></svg><span th:text="#{project.code}">Code sur GitHub</span></a>
+            </div>
+        </div>
+        <dl class="faits">
+            <div th:unless="${project.date().isEmpty()}"><dt th:text="#{project.date}">Date</dt><dd th:text="${project.date()}">Octobre 2026</dd></div>
+            <div th:unless="${project.duration().isEmpty()}"><dt th:text="#{project.duration}">Durée</dt><dd><th:block th:replace="~{:: words(${project.duration()})}"/></dd></div>
+            <div th:unless="${project.role().isEmpty() && project.part().isEmpty()}"><dt th:text="#{project.role}">Rôle</dt><dd><th:block th:replace="~{:: words(${project.role()})}"/><small th:unless="${project.part().isEmpty()}"><th:block th:replace="~{:: words(${project.part()})}"/></small></dd></div>
+            <div th:unless="${project.technologies().isEmpty()}"><dt th:text="#{project.technologies}">Technologies</dt><dd th:text="${project.technologies()}">Python</dd></div>
+        </dl>
+        <figure class="fiche-image" th:if="${project.image()}"><button th:replace="~{:: enlarge(${project.image()}, '(min-width: 1160px) 75vw, 92vw', 'cadre--large', false)}"></button></figure>
+    </div>
+
+    <div class="recit" data-story th:if="${project.hasStory()}">
+        <svg class="fil corde" aria-hidden="true" data-rope></svg>
+        <section class="temps" aria-labelledby="probleme" th:unless="${project.problem().isEmpty()}">
+            <h2 class="titre-section" id="probleme"><th:block th:text="#{project.problem}">Le problème</th:block><em class="note temps-note" aria-hidden="true"><i>x = ?</i></em></h2>
+            <div class="recit-projet" data-problem>
+                <em class="note recit-inconnue" aria-hidden="true"><i>x = ?</i></em>
+                <p th:each="paragraph : ${project.problem()}"><th:block th:replace="~{:: rich(${paragraph})}"/></p>
+            </div>
+        </section>
+        <section class="temps" aria-labelledby="methode" th:unless="${project.steps().isEmpty()}">
+            <h2 class="titre-section" id="methode" th:text="#{project.method}">La méthode</h2>
+            <ol class="etapes" data-steps>
+                <li th:each="step : ${project.steps()}">
+                    <h3><th:block th:replace="~{:: words(${step.title()})}"/></h3>
+                    <p><th:block th:replace="~{:: words(${step.text()})}"/></p>
+                    <em class="note etapes-formule" aria-hidden="true" th:unless="${step.formula().isEmpty()}"><i th:text="${step.formula()}">max cos θ</i></em>
+                </li>
+            </ol>
+        </section>
+        <section class="temps" aria-labelledby="solution" th:unless="${project.solution().isEmpty() && project.measures().isEmpty()}">
+            <h2 class="titre-section" id="solution"><th:block th:text="#{project.solution}">La solution</th:block><em class="note temps-note" aria-hidden="true"><th:block th:replace="~{:: qed}"/></em></h2>
+            <div class="recit-projet" data-solution>
+                <em class="note recit-cqfd" aria-hidden="true"><th:block th:replace="~{:: qed}"/></em>
+                <p th:each="paragraph : ${project.solution()}"><th:block th:replace="~{:: rich(${paragraph})}"/></p>
+                <dl class="chiffres" th:unless="${project.measures().isEmpty()}">
+                    <div th:each="measure : ${project.measures()}"><dt><th:block th:replace="~{:: words(${measure.label()})}"/></dt><dd><th:block th:replace="~{:: words(${measure.value()})}"/></dd></div>
+                </dl>
+            </div>
+        </section>
+    </div>
+
+    <section class="section" aria-labelledby="images" th:unless="${project.views().isEmpty()}">
+        <h2 class="titre-section" id="images" th:text="#{project.images}">En images</h2>
+        <ul class="vues">
+            <li th:each="view : ${project.views()}"><figure><button th:replace="~{:: enlarge(${view}, '(min-width: 1160px) 60vw, 92vw', '', true)}"></button><figcaption><th:block th:replace="~{:: words(${view.caption()})}"/></figcaption></figure></li>
+        </ul>
+    </section>
+
+    <nav class="suivant" th:if="${project.next()}" th:with="next=${project.next()}" th:attr="aria-label=#{project.next}">
+        <a th:href="${next.path()}">
+            <span><small th:text="#{project.next}">Projet suivant</small><b><th:block th:text="${next.beginning()}">Carnet </th:block><span class="nb"><th:block th:text="${next.lastWord()}">d’ordres</th:block><svg th:replace="~{fragments/drawings :: arrow('fleche--droite')}"></svg></span></b></span>
+            <span class="cadre cadre--gris" th:if="${next.image()}"><img alt="" loading="lazy" decoding="async" sizes="(min-width: 1160px) 28vw, 92vw" th:src="${next.image().source()}" th:srcset="${next.image().sources()}" th:width="${next.image().width()}" th:height="${next.image().height()}" th:classappend="${next.image().isTall()} ? 'haute'"></span>
+            <span class="couverture" th:unless="${next.image()}" th:classappend="${next.drawing().isLight()} ? 'couverture--claire'"><svg th:replace="~{fragments/drawings :: cover(${next.drawing()})}"></svg></span>
+        </a>
+    </nav>
+
+    <dialog class="loupe" data-lens th:attr="aria-label=#{project.lens}" th:if="${project.image() != null || !project.views().isEmpty()}">
+        <div class="loupe-barre">
+            <div>
+                <button type="button" class="rond" data-previous th:attr="aria-label=#{project.previous-image}"><svg th:replace="~{fragments/drawings :: arrow('fleche--gauche')}"></svg></button>
+                <button type="button" class="rond" data-following th:attr="aria-label=#{project.next-image}"><svg th:replace="~{fragments/drawings :: arrow('fleche--droite')}"></svg></button>
+            </div>
+            <button type="button" data-close th:text="#{project.close}">Fermer</button>
+        </div>
+        <div class="loupe-image" data-picture></div>
+        <p class="loupe-legende" aria-live="polite" data-caption></p>
+    </dialog>
+</article>
+
+<!--/* Un texte. Dans l'aperçu, une traduction absente reste en français, soulignée. */-->
+<th:block th:fragment="words(words)"><span class="absent" lang="fr" th:if="${words.borrowed()}" th:text="${words.text()}"></span><th:block th:unless="${words.borrowed()}" th:text="${words.text()}"/></th:block>
+
+<!--/* Un paragraphe, avec ses coups de marqueur. */-->
+<th:block th:fragment="rich(paragraph)"><span th:attr="lang=${paragraph.borrowed() ? 'fr' : null}" th:class="${paragraph.borrowed() ? 'absent' : null}" th:remove="${paragraph.borrowed() ? 'none' : 'tag'}"><th:block th:each="piece : ${paragraph.pieces()}"><mark class="marqueur" th:if="${piece.marked()}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="${piece.text()}">avec sa source</span></mark><th:block th:unless="${piece.marked()}" th:text="${piece.text()}"/></th:block></span></th:block>
+
+<!--/* La lettre q de Mynerve se lit comme un s : celle-ci est un o avec sa queue. */-->
+<th:block th:fragment="qed"><i><th:block th:if="${language.code() == 'fr'}">C.</th:block><span class="lettre-q">O<svg viewBox="0 0 10 10"><path d="M1.2 1C3.2 3.2 5 5.6 8.8 8.4"/></svg></span><th:block th:text="${language.code() == 'fr'} ? '.F.D.' : '.E.D.'"/></i></th:block>
+
+<!--/* Une image qui s'ouvre en grand. */-->
+<button type="button" class="cadre" th:fragment="enlarge(shot, sizes, kind, lazy)" th:classappend="${kind}" th:attr="data-large=${shot.large()},data-legend=${shot.caption().isEmpty() ? shot.description().text() : shot.caption().text()}"><span class="lu" th:text="#{project.enlarge}">Agrandir :</span> <img decoding="async" th:src="${shot.source()}" th:srcset="${shot.sources()}" th:sizes="${sizes}" th:width="${shot.width()}" th:height="${shot.height()}" th:alt="${shot.description().text()}" th:attr="loading=${lazy ? 'lazy' : null},fetchpriority=${lazy ? null : 'high'}" th:classappend="${shot.isTall()} ? 'haute'"></button>
+</body>
+</html>

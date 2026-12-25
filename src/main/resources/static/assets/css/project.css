@@ -1,0 +1,691 @@
+/* La fiche d'un projet, et les composants du design system qui la forment :
+   Faits, Cadre, Marqueur, Etapes, Chiffres, Couverture, ProjetSuivant et Loupe. */
+
+/* ---------- haut de la fiche ---------- */
+
+.fiche-tete {
+  position: relative;
+}
+.retour {
+  margin: calc(34px * var(--s)) 0 0 var(--bord);
+}
+.titre-projet {
+  --taille: 120;
+  margin: calc(6px * var(--s)) var(--bord) 0 calc(var(--bord) - 0.025em);
+  font-size: calc(var(--taille) * 1px * var(--s));
+  line-height: 1;
+  letter-spacing: -0.062em;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.titre-projet--long {
+  --taille: 96;
+}
+.titre-projet--tres-long {
+  --taille: 72;
+}
+.fiche-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: calc(24px * var(--s)) var(--bord) 0;
+}
+.fiche-categories {
+  font-size: max(19px, calc(25px * var(--s)));
+  letter-spacing: -0.01em;
+}
+.fiche-ligne .boutons {
+  flex: none;
+}
+
+/* ---------- Faits ---------- */
+
+.faits {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr 2fr;
+  gap: calc(var(--gouttiere) * var(--s));
+  margin: calc(34px * var(--s)) var(--bord) 0;
+  border-top: var(--trait-filet) solid var(--encre);
+}
+.faits:not(:has(> :nth-child(4))) {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+.faits dt {
+  padding-top: calc(18px * var(--s));
+  font-size: max(16px, calc(18px * var(--s)));
+  color: var(--gris-doux);
+}
+.faits dd {
+  margin-top: 6px;
+  font-size: calc(27px * var(--s));
+  line-height: 1.28;
+  letter-spacing: -0.032em;
+  font-weight: 500;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.faits small {
+  display: block;
+  margin-top: 4px;
+  font-size: max(16px, calc(17px * var(--s)));
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--gris-doux);
+  line-height: 1.45;
+}
+
+/* ---------- Cadre ---------- */
+
+/* L'image garde sa forme et la même marge, quel que soit son format. */
+.cadre {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  border-radius: var(--angle-image);
+  overflow: hidden;
+  background: var(--carte);
+}
+.cadre img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: auto;
+  height: auto;
+  max-width: 84%;
+  max-height: 84%;
+  border-radius: var(--angle-dans-cadre);
+  box-shadow: var(--ombre-image);
+  transition:
+    filter 0.45s,
+    transform var(--image) var(--souple);
+}
+.cadre img.haute {
+  inset: 9% 0 auto;
+  margin: 0 auto;
+  width: 44%;
+  max-height: none;
+}
+.cadre--large {
+  aspect-ratio: 1248 / 740;
+}
+button.cadre {
+  cursor: zoom-in;
+}
+button.cadre:hover img {
+  transform: scale(1.012);
+}
+.cadre--gris img {
+  max-width: 78%;
+  max-height: 76%;
+  filter: grayscale(1);
+}
+.cadre--gris img.haute {
+  width: 46%;
+}
+a:hover .cadre--gris img,
+a:focus-visible .cadre--gris img {
+  filter: none;
+}
+a:hover .cadre--gris img {
+  transform: scale(1.025);
+}
+.fiche-image {
+  position: relative;
+  z-index: 2;
+  margin: calc(48px * var(--s)) var(--bord) 0;
+}
+
+/* ---------- Marqueur ---------- */
+
+.marqueur {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 -0.04em;
+  padding: 0 0.2em;
+  background: none;
+  color: var(--sur-marqueur);
+  transition: color 0.25s 0.35s;
+}
+.marqueur svg {
+  position: absolute;
+  left: 0;
+  top: 0.05em;
+  width: 100%;
+  height: 100%;
+  fill: var(--marqueur);
+  clip-path: inset(-10% -2% -10% -2%);
+  transition: clip-path 0.7s var(--feutre) 0.15s;
+}
+.marqueur span {
+  position: relative;
+}
+.marqueur--attend {
+  color: var(--encre);
+}
+.marqueur--attend svg {
+  clip-path: inset(-10% 103% -10% -2%);
+}
+
+/* ---------- le récit et son fil ---------- */
+
+.recit {
+  position: relative;
+  padding-top: calc(156px * var(--s));
+}
+.corde path {
+  stroke-width: var(--fil-corde);
+}
+.corde-reste {
+  stroke: var(--filet);
+}
+.corde-debut {
+  stop-color: var(--encre);
+}
+.corde-fin {
+  stop-color: var(--bleu);
+}
+.corde circle {
+  fill: var(--fond);
+  stroke: var(--filet);
+  stroke-width: 3.5px;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill var(--courant),
+    stroke var(--courant),
+    scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.corde circle:last-child {
+  scale: 0.6;
+}
+.corde circle.atteint {
+  fill: var(--bleu);
+  stroke: var(--bleu);
+}
+.corde circle.atteint:last-child {
+  stroke: var(--fond);
+  scale: 1;
+}
+.temps {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 384fr) minmax(0, 824fr);
+  column-gap: calc(var(--gouttiere) * var(--s));
+  padding: 0 var(--bord);
+}
+.temps + .temps {
+  margin-top: calc(136px * var(--s));
+}
+.temps > h2 {
+  position: sticky;
+  top: calc(40px * var(--s));
+  align-self: start;
+  scroll-margin-top: 40px;
+}
+.temps-note {
+  display: none;
+}
+.recit-projet,
+.etapes {
+  position: relative;
+  padding-left: calc(178px * var(--s));
+}
+.recit-projet > p {
+  font-size: calc(29px * var(--s));
+  line-height: 1.48;
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.recit-projet > p + p {
+  margin-top: 0.85em;
+}
+.recit-inconnue {
+  position: absolute;
+  right: calc(100% + 18px * var(--s));
+  top: calc(54px * var(--s));
+  font-size: calc(38px * var(--s));
+}
+.recit-cqfd {
+  position: absolute;
+  right: calc(100% - 38px * var(--s));
+  top: var(--fin, 0);
+  translate: 0 -50%;
+  font-size: calc(38px * var(--s));
+}
+.lettre-q {
+  position: relative;
+}
+.note .lettre-q svg {
+  position: absolute;
+  left: 0.36em;
+  top: 0.52em;
+  width: 0.34em;
+  height: 0.34em;
+  margin: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+/* ---------- Etapes et Chiffres ---------- */
+
+.etapes li {
+  position: relative;
+}
+.etapes li + li {
+  margin-top: calc(58px * var(--s));
+}
+.etapes h3 {
+  font-size: calc(40px * var(--s));
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+.etapes p {
+  margin-top: calc(10px * var(--s));
+  font-size: max(17px, calc(22px * var(--s)));
+  line-height: 1.5;
+  color: var(--gris-doux);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.etapes-formule {
+  position: absolute;
+  right: calc(100% + 148px * var(--s));
+  top: calc(2px * var(--s));
+  font-size: calc(34px * var(--s));
+}
+.chiffres {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(44px * var(--s));
+  margin-top: calc(54px * var(--s));
+}
+.chiffres div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: calc(12px * var(--s));
+}
+.chiffres dd {
+  margin-left: -0.04em;
+  font-size: calc(108px * var(--s));
+  line-height: 0.95;
+  letter-spacing: -0.062em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chiffres dt {
+  font-size: max(17px, calc(21px * var(--s)));
+  line-height: 1.45;
+  color: var(--gris-doux);
+  text-wrap: pretty;
+}
+
+/* ---------- En images ---------- */
+
+.vues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(48px * var(--s)) calc(var(--gouttiere) * var(--s));
+  margin-top: calc(var(--sous-titre) * var(--s));
+}
+.vues li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.vues li:last-child:nth-child(odd) .cadre {
+  aspect-ratio: 1248 / 600;
+}
+.vues figcaption {
+  margin-top: calc(14px * var(--s));
+  font-size: max(16px, calc(18px * var(--s)));
+  color: var(--gris-doux);
+}
+
+/* ---------- ProjetSuivant et Couverture ---------- */
+
+.suivant {
+  margin: calc(var(--entre-sections) * var(--s)) var(--bord) 0;
+  border-top: var(--trait-filet) solid var(--encre);
+}
+.suivant a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(389px * var(--s));
+  align-items: center;
+  gap: calc(var(--gouttiere) * var(--s));
+  padding-top: calc(40px * var(--s));
+  text-decoration: none;
+}
+.suivant small {
+  display: block;
+  font-size: max(16px, calc(18px * var(--s)));
+  color: var(--gris-doux);
+}
+.suivant b {
+  display: block;
+  margin-top: calc(8px * var(--s));
+  font-size: calc(84px * var(--s));
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.suivant b svg {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.16em;
+  vertical-align: -0.02em;
+  transition: transform 0.3s var(--trace-souple);
+}
+.suivant a:hover b svg {
+  transform: translateY(0.12em);
+}
+.couverture {
+  display: grid;
+  align-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--angle-image);
+  overflow: hidden;
+  background: var(--image-sombre);
+}
+.couverture--claire {
+  background: var(--carte);
+}
+.couverture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform var(--image) var(--souple);
+}
+a:hover .couverture svg {
+  transform: scale(1.035);
+}
+
+/* ---------- Loupe ---------- */
+
+.loupe {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--fond);
+  color: var(--encre);
+}
+.loupe[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.loupe::backdrop {
+  background: var(--fond);
+}
+body:has(.loupe[open]) {
+  overflow: hidden;
+}
+.loupe-barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+}
+.loupe-barre > div {
+  display: flex;
+  gap: 8px;
+}
+.loupe-barre button:not(.rond) {
+  min-height: var(--cible);
+  margin-left: auto;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--angle);
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  font-weight: 600;
+  cursor: pointer;
+}
+.loupe-barre .rond {
+  border-radius: var(--angle);
+}
+.loupe-image {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  margin: 0 24px;
+  padding: 1px;
+  overflow: auto;
+}
+.loupe-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: var(--angle-dans-cadre);
+  box-shadow: var(--ombre-image);
+}
+.loupe-legende {
+  min-height: 60px;
+  padding: 16px 24px 20px;
+  text-align: center;
+  font-size: 17px;
+  color: var(--gris-doux);
+}
+
+/* ---------- aperçu : une traduction absente ---------- */
+
+.apercu {
+  scrollbar-width: none;
+}
+
+.absent {
+  text-decoration: underline;
+  text-decoration-color: var(--bleu);
+  text-decoration-thickness: var(--trait-focus);
+  text-underline-offset: 0.2em;
+}
+
+/* ---------- téléphone et tablette ---------- */
+
+@media (max-width: 1159.98px) {
+  .retour {
+    margin: 14px var(--marge-tel) 0;
+  }
+  .titre-projet {
+    margin: 4px var(--marge-tel) 0 calc(var(--marge-tel) - 0.025em);
+    font-size: min(calc(var(--taille) * 0.72px), calc(var(--taille) * 0.108vw));
+    hyphens: auto;
+  }
+  .fiche-ligne {
+    display: block;
+    margin: 14px var(--marge-tel) 0;
+  }
+  .fiche-categories {
+    font-size: 19px;
+  }
+  .fiche-ligne .boutons {
+    margin-top: 22px;
+    gap: 12px;
+  }
+  .faits,
+  .faits:not(:has(> :nth-child(4))) {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 24px;
+    margin: 32px var(--marge-tel) 0;
+  }
+  .faits dt {
+    padding-top: 16px;
+    font-size: 16px;
+  }
+  .faits dd {
+    margin-top: 2px;
+    font-size: 21px;
+  }
+  .faits small {
+    margin-top: 2px;
+    font-size: 16px;
+  }
+  .faits div:nth-child(n + 3) {
+    margin-top: 16px;
+    border-top: var(--trait-filet) solid var(--filet);
+  }
+  .fiche-image {
+    margin: 36px var(--marge-tel) 0;
+  }
+  .cadre--large {
+    aspect-ratio: 4 / 3;
+  }
+  .cadre img {
+    max-width: 88%;
+    max-height: 88%;
+  }
+  .cadre img.haute {
+    width: 48%;
+    max-height: none;
+  }
+  .recit {
+    padding-top: 124px;
+  }
+  .corde path {
+    stroke-width: 3px;
+  }
+  .corde circle {
+    stroke-width: 2.5px;
+  }
+  .temps {
+    display: block;
+    padding: 0 var(--marge-tel) 0 60px;
+  }
+  .temps + .temps {
+    margin-top: 76px;
+  }
+  .temps > h2 {
+    position: static;
+  }
+  .temps-note {
+    position: absolute;
+    display: inline-block;
+    margin: -0.1em 0 0 0.7em;
+    font-size: min(26px, 7vw);
+  }
+  .recit-projet,
+  .etapes {
+    margin-top: 16px;
+    padding: 0;
+  }
+  .etapes {
+    margin-top: 24px;
+  }
+  .recit-projet > p {
+    font-size: clamp(20px, 3.2vw, 26px);
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+  }
+  .recit-inconnue,
+  .recit-cqfd {
+    display: none;
+  }
+  .etapes h3 {
+    font-size: clamp(27px, 4.4vw, 36px);
+  }
+  .etapes p {
+    margin-top: 6px;
+    font-size: clamp(17px, 2.6vw, 21px);
+  }
+  .etapes li + li {
+    margin-top: 44px;
+  }
+  .etapes-formule {
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    font-size: 25px;
+  }
+  .chiffres {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 26px 28px;
+    margin-top: 34px;
+  }
+  .chiffres dd {
+    font-size: clamp(66px, 11vw, 92px);
+  }
+  .chiffres dt {
+    font-size: 17px;
+  }
+  .chiffres div {
+    gap: 6px;
+  }
+  .vues {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 32px 28px;
+    margin-top: 22px;
+  }
+  .vues figcaption {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  .suivant {
+    margin: 96px var(--marge-tel) 0;
+  }
+  .suivant a {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 18px;
+    padding-top: 24px;
+  }
+  .suivant b {
+    margin-top: 2px;
+    font-size: min(64px, 11.6vw);
+  }
+  .suivant small {
+    font-size: 17px;
+  }
+  .loupe-barre {
+    padding: 10px 12px;
+  }
+  .loupe-image {
+    margin: 0 12px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1159.98px) {
+  .suivant a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 38%;
+    align-items: center;
+    gap: 28px;
+    padding-top: 32px;
+  }
+}
+
+/* Sur un petit écran, une image large reste lisible : elle défile en largeur. */
+@media (max-width: 699.98px) {
+  .faits div:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .loupe-image:has(.large) {
+    grid-template-columns: 720px;
+  }
+  .loupe-image img.large {
+    width: 720px;
+    max-width: none;
+  }
+}

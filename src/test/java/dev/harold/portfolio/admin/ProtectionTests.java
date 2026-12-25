@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.harold.portfolio.admin.Browser.Answer;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,7 +44,8 @@ class ProtectionTests extends AdminTest {
     }
 
     private Answer call(Browser browser, Address address) {
-        return address.method().equals("GET") ? browser.get(address.path()) : browser.send(address.method(), address.path(), "{}");
+        String path = address.path().replaceAll("\\{\\w+}", UUID.randomUUID().toString());
+        return address.method().equals("GET") ? browser.get(path) : browser.send(address.method(), path, "{}");
     }
 
     @Test
@@ -58,6 +60,9 @@ class ProtectionTests extends AdminTest {
             } else if (address.path().startsWith("/api/")) {
                 assertThat(answer.status()).as(address.toString()).isEqualTo(401);
                 assertThat(answer.body()).isEqualTo("{\"problem\":\"SESSION\"}");
+            } else if (address.path().contains("/apercu/")) {
+                // SEC-13 : sans connexion, un aperçu n'existe pas.
+                assertThat(answer.status()).as(address.toString()).isEqualTo(404);
             } else {
                 assertThat(answer.status()).as(address.toString()).isEqualTo(302);
                 assertThat(answer.header("Location")).endsWith("/connexion");

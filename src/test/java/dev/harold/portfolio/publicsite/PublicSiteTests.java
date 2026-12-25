@@ -3,6 +3,8 @@ package dev.harold.portfolio.publicsite;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -10,8 +12,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.harold.portfolio.core.Language;
+import dev.harold.portfolio.core.page.Pages;
+import dev.harold.portfolio.core.settings.SiteSettings;
 import java.util.Arrays;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,14 +26,29 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PublicSiteController.class)
-@Import(PublicSiteConfiguration.class)
+@Import({PublicSiteConfiguration.class, PageFrame.class})
 class PublicSiteTests {
 
     @Autowired
     private MockMvc site;
+
+    @MockitoBean
+    private ProjectPages projects;
+
+    @MockitoBean
+    private Pages pages;
+
+    @MockitoBean
+    private SiteSettings settings;
+
+    @BeforeEach
+    void nothingIsWrittenYet() {
+        when(settings.get(any())).thenReturn("");
+    }
 
     static Stream<Arguments> publishedPages() {
         return Arrays.stream(SitePage.values())

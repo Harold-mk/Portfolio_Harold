@@ -23,9 +23,9 @@
         <span class="signature-fin" data-footer-signature th:text="#{site.owner}">Harold</span>
     </div>
     <div class="pied-liens">
-        <a th:href="|mailto:${links.email()}|" th:text="#{footer.email}">E-mail</a>
-        <a th:href="${links.github()}" th:text="#{footer.github}">GitHub</a>
-        <a th:href="${links.linkedin()}" th:text="#{footer.linkedin}">LinkedIn</a>
+        <a th:if="${!links.email().isEmpty()}" th:href="|mailto:${links.email()}|" th:text="#{footer.email}">E-mail</a>
+        <a th:if="${!links.github().isEmpty()}" th:href="${links.github()}" th:text="#{footer.github}">GitHub</a>
+        <a th:if="${!links.linkedin().isEmpty()}" th:href="${links.linkedin()}" th:text="#{footer.linkedin}">LinkedIn</a>
         <a th:each="item : ${ {pages.LEGAL_NOTICE, pages.PRIVACY_POLICY} }" th:href="${item.path(language)}" th:attr="aria-current=${item == page ? 'page' : null}" th:text="#{${item.messageKey()}}">Mentions légales</a>
     </div>
 </footer>

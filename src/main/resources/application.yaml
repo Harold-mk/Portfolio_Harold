@@ -34,12 +34,8 @@ spring:
           cache-public: true
 
 site:
+  address: ${SITE_ADDRESS:http://localhost:8080}
   show-components: ${SITE_SHOW_COMPONENTS:false}
-  # Coordonnées inventées. Les vraies seront saisies dans l'administration, à l'étape 3.
-  links:
-    email: contact@example.com
-    github: https://github.com/example
-    linkedin: https://www.linkedin.com/in/example
 
 server:
   servlet:
@@ -61,6 +57,10 @@ access:
   # SEC-02 : la clé qui chiffre celle de l'application de codes. Elle n'est ni dans le dépôt, ni dans la base.
   key-file: ${ACCESS_KEY_FILE:access.key}
   create-key: ${ACCESS_KEY_CREATE:false}
+
+files:
+  # SEC-17 : les images et le CV, dans un dossier à part. Aucun n'est dans l'image du site, ni dans le dépôt.
+  folder: ${FILES_FOLDER:files}
 
 # Envoi des e-mails en attente et nettoyage du journal. Éteint pour les tests et pour la commande d'accès.
 regular-tasks: ${REGULAR_TASKS:true}

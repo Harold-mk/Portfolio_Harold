@@ -5,13 +5,13 @@
     <a class="signature" th:href="${home.path(language)}" th:attr="aria-label=#{site.home-link}"><th:block th:text="#{site.owner}">Harold</th:block><svg th:replace="~{fragments/drawings :: signature-line}"></svg></a>
     <div class="outils outils--larges">
         <nav class="menu" id="menu" th:attr="aria-label=#{header.navigation}">
-            <a th:each="item : ${menu}" th:href="${item.path(language)}" th:attr="aria-current=${item == page ? 'page' : null}">
+            <a th:each="item : ${menu}" th:href="${item.path(language)}" th:attr="aria-current=${item != page ? null : path == item.path(language) ? 'page' : 'true'}">
                 <span class="ici" th:if="${item == page}"><th:block th:text="#{${item.messageKey()}}">Accueil</th:block><svg th:replace="~{fragments/drawings :: current-line}"></svg></span>
                 <th:block th:unless="${item == page}" th:text="#{${item.messageKey()}}">Accueil</th:block>
             </a>
         </nav>
         <div class="outils">
-            <a class="langue" data-choose-language th:href="${page.path(language.other())}" th:hreflang="${language.other().code()}" th:lang="${language.other().code()}" th:text="#{header.other-language}">EN</a>
+            <a class="langue" data-choose-language th:href="${otherPath}" th:hreflang="${language.other().code()}" th:lang="${language.other().code()}" th:text="#{header.other-language}">EN</a>
             <button class="rond" type="button" data-toggle-theme th:attr="aria-label=#{header.mode}"><svg th:replace="~{fragments/drawings :: mode}"></svg></button>
             <button class="ouvrir" type="button" aria-expanded="false" aria-controls="menu" data-toggle-menu th:attr="data-open=#{header.menu},data-close=#{header.close}" th:text="#{header.menu}">Menu</button>
         </div>

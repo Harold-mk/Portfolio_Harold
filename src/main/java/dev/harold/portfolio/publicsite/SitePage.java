@@ -1,8 +1,10 @@
 package dev.harold.portfolio.publicsite;
 
 import dev.harold.portfolio.core.Language;
+import dev.harold.portfolio.core.page.EditablePage;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Les pages du site public, avec leur adresse dans chaque langue (V-01). */
@@ -39,6 +41,16 @@ public enum SitePage {
     public String path(Language language) {
         String slug = slug(language);
         return slug.isEmpty() ? "/" + language.code() : "/" + language.code() + "/" + slug;
+    }
+
+    /** La page de l'administration où Harold écrit ses textes. Les pages légales l'auront à l'étape 8. */
+    Optional<EditablePage> written() {
+        return Arrays.stream(EditablePage.values()).filter(page -> page.name().equals(name())).findFirst();
+    }
+
+    /** Son adresse dans chaque langue. */
+    Map<Language, String> paths() {
+        return Map.of(Language.FRENCH, path(Language.FRENCH), Language.ENGLISH, path(Language.ENGLISH));
     }
 
     static Optional<SitePage> find(Language language, String slug) {

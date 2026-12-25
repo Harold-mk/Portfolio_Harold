@@ -28,8 +28,11 @@ services:
       # SEC-02 : créée au premier lancement, dans un volume de Docker. Elle n'entre ni dans l'image, ni dans le dépôt.
       ACCESS_KEY_FILE: /keys/access.key
       ACCESS_KEY_CREATE: "true"
+      # SEC-17 : les images et le CV ont leur propre volume.
+      FILES_FOLDER: /files
     volumes:
       - keys:/keys
+      - files:/files
     ports:
       # Visible depuis cet ordinateur seulement.
       - "127.0.0.1:8080:8080"
@@ -67,6 +70,8 @@ services:
       - ./browser-tests:/work
       - browser-tests-modules:/work/node_modules
       - access-links:/access-links
+      # Le dossier des fichiers du site d'essai : un test vérifie que rien ne s'y lance (SEC-17).
+      - files-tests:/files
     ipc: host
     # Le même réseau que le site d'essai : les adresses localhost et admin.localhost y marchent comme sur l'ordinateur.
     network_mode: service:site-tests
@@ -74,7 +79,7 @@ services:
       site-tests:
         condition: service_healthy
       access-links-tests:
-        condition: service_started
+        condition: service_healthy
     entrypoint: ["sh", "-c", "npm ci --silent --no-audit --no-fund && npx tsc && npx playwright test \"$$@\"", "--"]
 
   # Le site des tests a sa propre base, vide à chaque lancement : le compte de Harold n'est jamais touché.
@@ -90,6 +95,9 @@ services:
       REGULAR_TASKS: "false"
       ACCESS_KEY_FILE: /tmp/access.key
       ACCESS_KEY_CREATE: "true"
+      FILES_FOLDER: /files
+    volumes:
+      - files-tests:/files
     extra_hosts:
       - "admin.localhost:127.0.0.1"
     depends_on:
@@ -117,7 +125,7 @@ services:
       timeout: 3s
       retries: 30
 
-  # Lance la vraie commande du serveur (SEC-06) quand un test demande un lien.
+  # Charge des textes inventés avec la vraie commande, puis lance celle du lien (SEC-06) quand un test le demande.
   access-links-tests:
     image: portfolio-site
     pull_policy: never
@@ -127,19 +135,28 @@ services:
       DATABASE_USER: portfolio
       ACCESS_KEY_FILE: /tmp/access.key
       ACCESS_KEY_CREATE: "true"
+      FILES_FOLDER: /tmp/files
     volumes:
       - access-links:/access-links
+      - ./browser-tests/texts.json:/texts.json:ro
     init: true
     entrypoint:
       - sh
       - -c
       - |
+        load-texts /texts.json || exit 1
+        touch /tmp/ready
         while sleep 0.3; do
           if [ -e /access-links/ask ]; then
             rm /access-links/ask
             access-link > /access-links/answer.part && mv /access-links/answer.part /access-links/answer
           fi
         done
+    healthcheck:
+      test: ["CMD", "test", "-e", "/tmp/ready"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
     depends_on:
       site-tests:
         condition: service_healthy
@@ -148,7 +165,14 @@ volumes:
   database:
   keys:
   mail:
+  files:
   browser-tests-modules:
+  # En mémoire : les images des tests disparaissent avec eux.
+  files-tests:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: mode=0777
   # En mémoire, et ouvert aux deux conteneurs qui s'échangent un lien.
   access-links:
     driver_opts:
