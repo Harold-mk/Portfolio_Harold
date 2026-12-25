@@ -23,6 +23,8 @@
         <java-otp.version>1.0.0</java-otp.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <zxing.version>3.5.4</zxing.version>
+        <vips-ffm.version>1.11.2</vips-ffm.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
     </properties>
 
     <dependencyManagement>
@@ -87,6 +89,18 @@
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>
             <version>${zxing.version}</version>
+        </dependency>
+
+        <!-- Fichiers : libvips refait les images, PDFBox examine le CV -->
+        <dependency>
+            <groupId>com.lopcode.vips-ffm</groupId>
+            <artifactId>vips-ffm-core</artifactId>
+            <version>${vips-ffm.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
 
         <!-- Alertes par e-mail -->

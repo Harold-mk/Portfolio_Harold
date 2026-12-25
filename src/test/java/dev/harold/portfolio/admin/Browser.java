@@ -3,9 +3,11 @@ package dev.harold.portfolio.admin;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +66,16 @@ final class Browser {
 
     Answer send(String method, String path, String body) {
         var request = request(path).method(method, HttpRequest.BodyPublishers.ofString(body)).header("Content-Type", "application/json");
+        if (token != null) {
+            request.header("X-CSRF-TOKEN", token);
+        }
+        return send(request);
+    }
+
+    /** Envoie un fichier comme l'écran : son contenu seul, et son nom dans l'adresse. */
+    Answer upload(String path, String name, byte[] content) {
+        var request = request(path + "?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(content)).header("Content-Type", "application/octet-stream");
         if (token != null) {
             request.header("X-CSRF-TOKEN", token);
         }

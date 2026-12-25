@@ -6,5 +6,6 @@
 !src
 !admin-ui
 !tools/access-link
+!tools/load-texts
 admin-ui/node_modules
 admin-ui/dist

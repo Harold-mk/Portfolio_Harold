@@ -2,24 +2,44 @@ package dev.harold.portfolio.publicsite;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dev.harold.portfolio.core.page.Pages;
+import dev.harold.portfolio.core.settings.SiteSettings;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = PublicSiteController.class, properties = "site.show-components=true")
-@Import(PublicSiteConfiguration.class)
+@Import({PublicSiteConfiguration.class, PageFrame.class})
 class ComponentsPageTests {
 
     @Autowired
     private MockMvc site;
+
+    @MockitoBean
+    private ProjectPages projects;
+
+    @MockitoBean
+    private Pages pages;
+
+    @MockitoBean
+    private SiteSettings settings;
+
+    @BeforeEach
+    void nothingIsWrittenYet() {
+        when(settings.get(any())).thenReturn("");
+    }
 
     @ParameterizedTest
     @DisplayName("Fiche 1 : la page des composants s'affiche sur l'ordinateur de développement")

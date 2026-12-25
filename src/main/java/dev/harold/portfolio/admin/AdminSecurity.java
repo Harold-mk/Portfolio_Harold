@@ -73,11 +73,14 @@ class AdminSecurity {
                         .requestMatchers(HttpMethod.POST, "/api/security/backup-codes").access(Factors.confirmed(Action.BACKUP_CODES, clock))
                         .requestMatchers("/api/**").access(Factors.signedIn())
                         .requestMatchers(HttpMethod.GET, AdminPageController.SECTIONS.toArray(String[]::new)).access(Factors.signedIn())
+                        .requestMatchers(HttpMethod.GET, AdminPageController.PROJECT_EDITOR + "*", AdminPageController.PAGE_EDITOR + "*",
+                                PreviewController.FRENCH + "*", PreviewController.ENGLISH + "*")
+                        .access(Factors.signedIn())
                         .anyRequest().denyAll())
                 .securityContext(context -> context.securityContextRepository(contexts))
                 .csrf(csrf -> csrf.csrfTokenRepository(tokens).csrfTokenRequestHandler(tokenHandler))
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(errors).accessDeniedHandler(errors))
-                .headers(headers -> SecurityHeaders.apply(headers)
+                .headers(headers -> SecurityHeaders.applyToAdministration(headers, PreviewController::isPreview)
                         // A-01 : aucune page de l'administration n'entre dans Google.
                         .addHeaderWriter(new StaticHeadersWriter("X-Robots-Tag", "noindex, nofollow")))
                 .requestCache(AbstractHttpConfigurer::disable)

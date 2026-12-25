@@ -1,0 +1,128 @@
+import { type ReactNode, type RefObject, useState } from "react";
+import type { Problem } from "./api";
+import { Dialog } from "./Dialog";
+import { AddButton, Gestures } from "./editing";
+import { Buttons } from "./parts";
+import type { Text } from "./projects";
+import { explain, quoted } from "./texts";
+import { useSubmit } from "./useSubmit";
+
+/** Une ligne de la boîte. Une ligne nouvelle n'a pas encore d'identifiant. */
+export interface NamedLine {
+  id: string | null;
+  name: Text;
+}
+
+interface ListBoxProps<T extends NamedLine> {
+  title: string;
+  lines: T[];
+  onLines: (lines: T[]) => void;
+  newLine: () => T;
+  /** Le nombre de colonnes, quand il y en a plus que les deux langues. */
+  layout?: string;
+  before?: { head: ReactNode; cell: (line: T, index: number) => ReactNode };
+  after?: { head: ReactNode; cell: (line: T, index: number) => ReactNode };
+  /** Pourquoi cette ligne ne peut pas partir, ou rien. */
+  keeps: (line: T) => string;
+  /** La phrase d'une liste vide, si elle est refusée. */
+  neverEmpty?: string;
+  save: (lines: T[]) => Promise<void>;
+  explainRefusal?: (problem: Problem) => string | undefined;
+  list: RefObject<HTMLUListElement | null>;
+  onClose: () => void;
+}
+
+/** Place le curseur dans la liste, après son affichage. */
+export const focusIn = (list: RefObject<HTMLElement | null>, selector: string) =>
+  setTimeout(() => list.current?.querySelector<HTMLElement>(selector)?.focus());
+
+/** Des noms dans les deux langues, dans l'ordre du site : catégories des projets, domaines de compétences. */
+export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
+  const { title, lines, onLines, newLine, layout = "", before, after, keeps, neverEmpty, save, explainRefusal, list, onClose } = props;
+  const [error, setError] = useState("");
+  const rename = (index: number, name: Partial<Text>) =>
+    onLines(lines.map((line, i) => (i === index ? { ...line, name: { ...line.name, ...name } } : line)));
+
+  const { submit, busy } = useSubmit(
+    async () => {
+      const written = lines.filter(({ name }) => name.fr.trim() || name.en.trim());
+      const untranslated = lines.findIndex(({ name }) => Boolean(name.fr.trim()) !== Boolean(name.en.trim()));
+      if (untranslated >= 0) {
+        const { name } = lines[untranslated]!;
+        setError(name.fr.trim() ? `Il manque l’anglais de ${quoted(name.fr.trim())}.` : `Il manque le français de ${quoted(name.en.trim())}.`);
+        focusIn(list, `li:nth-child(${untranslated + 1}) input[name=${name.fr.trim() ? "english" : "french"}]`);
+        return;
+      }
+      if (!written.length && neverEmpty) {
+        setError(neverEmpty);
+        return;
+      }
+      await save(written);
+    },
+    (problem) => setError(explainRefusal?.(problem) ?? explain(problem)),
+  );
+
+  const input = (line: T, i: number, language: keyof Text, label: string) => (
+    <input
+      className="ad-saisie"
+      name={language === "fr" ? "french" : "english"}
+      lang={language === "en" ? "en" : undefined}
+      aria-label={`${label}, ligne ${i + 1}`}
+      placeholder={label}
+      value={line.name[language]}
+      onChange={(event) => rename(i, { [language]: event.target.value })}
+    />
+  );
+  return (
+    <Dialog title={title} large onClose={onClose}>
+      <form noValidate onSubmit={submit}>
+        <div>
+          <div className={`ad-rangee ad-rangee--tete ${layout}`} aria-hidden="true">
+            {before?.head}
+            <span>Français</span>
+            <span>English</span>
+            {after?.head}
+            <span />
+          </div>
+          <ul ref={list}>
+            {lines.map((line, i) => (
+              <li key={i} className={`ad-rangee ${layout}`}>
+                {before?.cell(line, i)}
+                {input(line, i, "fr", "Français")}
+                {input(line, i, "en", "English")}
+                {after?.cell(line, i)}
+                <Gestures
+                  list={lines}
+                  index={i}
+                  name={line.name.fr.trim() || "cette ligne"}
+                  upOnly
+                  onChange={(changed) => {
+                    const refusal = changed.length < lines.length ? keeps(line) : "";
+                    setError(refusal);
+                    if (!refusal) {
+                      onLines(changed);
+                    }
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+          <AddButton
+            onClick={() => {
+              onLines([...lines, newLine()]);
+              focusIn(list, "li:last-child input");
+            }}
+          >
+            Ligne
+          </AddButton>
+        </div>
+        {error && (
+          <p className="ad-erreur" role="alert">
+            {error}
+          </p>
+        )}
+        <Buttons verb="Enregistrer" busy={busy} onClose={onClose} />
+      </form>
+    </Dialog>
+  );
+}

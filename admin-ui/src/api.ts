@@ -13,11 +13,25 @@ export interface Session {
   endsIn: number | null;
 }
 
+export interface MissingText {
+  /** Par exemple « steps.0.title ». */
+  field: string;
+  language: "FRENCH" | "ENGLISH";
+}
+
 export interface Problem {
   problem: string;
   remaining?: number;
   missing?: number;
   until?: string;
+  /** Poids en octets ou nombre de pixels d'un fichier refusé. */
+  count?: number;
+  /** Contenus qui empêchent une suppression. */
+  uses?: string[];
+  /** Champs vides ou non traduits, qui empêchent une mise en ligne. */
+  fields?: MissingText[];
+  /** Heure de l'enregistrement fait sur un autre appareil. */
+  changedAt?: string;
 }
 
 /** Une demande refusée, avec la raison donnée par le serveur. */
@@ -36,6 +50,11 @@ let onSessionLost = () => {};
 /** Appelé quand le serveur répond que la session est fermée. */
 export function whenSessionIsLost(action: () => void): void {
   onSessionLost = action;
+}
+
+/** Relit la session et met à jour l'écran. */
+export function refreshSession(): void {
+  onSessionLost();
 }
 
 async function request(path: string, options: RequestInit): Promise<Response> {
@@ -81,13 +100,45 @@ export function get<T>(path: string): Promise<T> {
   return send<T>(path, {});
 }
 
-export async function post<T = void>(path: string, body: object = {}): Promise<T> {
-  const attempt = () =>
+export function post<T = void>(path: string, body: object = {}): Promise<T> {
+  return withFreshToken(() =>
     send<T>(path, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": token },
       body: JSON.stringify(body),
+    }),
+  );
+}
+
+/** Envoie un fichier seul, avec son nom dans l'adresse. fetch ne dit pas où en est un envoi : XMLHttpRequest le dit. */
+export function upload<T>(path: string, file: File, onProgress: (share: number) => void, signal?: AbortSignal): Promise<T> {
+  const attempt = () =>
+    new Promise<T>((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open("POST", `${path}?name=${encodeURIComponent(file.name)}`);
+      request.setRequestHeader("Content-Type", "application/octet-stream");
+      request.setRequestHeader("X-CSRF-TOKEN", token);
+      request.responseType = "json";
+      request.upload.onprogress = ({ loaded, total }) => onProgress(loaded / total);
+      request.upload.onload = () => onProgress(1);
+      request.onerror = request.onabort = () => reject(new Refusal({ problem: "NETWORK" }));
+      request.onload = () => {
+        if (request.status === 200) {
+          resolve(request.response as T);
+          return;
+        }
+        if (request.status === 401) {
+          onSessionLost();
+        }
+        reject(new Refusal((request.response as Problem | null) ?? { problem: "SERVER" }));
+      };
+      signal?.addEventListener("abort", () => request.abort());
+      request.send(file);
     });
+  return withFreshToken(attempt);
+}
+
+async function withFreshToken<T>(attempt: () => Promise<T>): Promise<T> {
   try {
     return await attempt();
   } catch (error) {

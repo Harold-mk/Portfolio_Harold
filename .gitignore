@@ -14,6 +14,9 @@ COMMENCER-ICI.md
 .vscode/
 .DS_Store
 
+# Images et CV d'un site lancé sans Docker
+/files/
+
 # Fichiers produits
 target/
 node_modules/

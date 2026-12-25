@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessLink, ExpiredLink } from "./AccessLink";
 import { type Closing, type Session, loadSession, post, whenSessionIsLost } from "./api";
 import { Frame, HOME, isSection } from "./Frame";
+import { canLeave, isHeld } from "./held";
 import { SignIn } from "./SignIn";
 import { explain } from "./texts";
 
@@ -31,16 +32,27 @@ export function App() {
   const [failure, setFailure] = useState("");
   const [blockedUntil, setBlockedUntil] = useState("");
   const started = useRef(false);
+  const shown = useRef(path);
+  shown.current = path;
 
+  /** Change à chaque page ouverte. Une adresse seulement corrigée garde la même page. */
+  const [visit, setVisit] = useState(0);
   const go = useCallback((target: string, replace = false) => {
     history[replace ? "replaceState" : "pushState"](null, "", target);
-    setPath(target);
+    setPath(location.pathname);
+    if (!replace) {
+      setVisit((count) => count + 1);
+    }
   }, []);
 
   /** Relit la session et montre l'écran qui convient. Répond non si le site est injoignable. */
   const refresh = useCallback(async (): Promise<boolean> => {
     try {
       const current = await loadSession();
+      // Un texte attend encore d'être enregistré : sa page reste ouverte, et dit elle-même que la session est fermée.
+      if (current.step !== "SIGNED_IN" && isHeld()) {
+        return true;
+      }
       if (current.closing) {
         setNotice(CLOSED[current.closing]);
       }
@@ -74,7 +86,18 @@ export function App() {
   }, [refresh]);
 
   useEffect(() => {
-    const follow = () => setPath(location.pathname);
+    const follow = async () => {
+      const target = location.pathname;
+      if (target === shown.current) {
+        return;
+      }
+      if (await canLeave()) {
+        setPath(target);
+        setVisit((count) => count + 1);
+      } else {
+        history.pushState(null, "", shown.current);
+      }
+    };
     // Un nouveau lien collé dans le même onglet change seulement la fin de l'adresse : la page se recharge pour le lire.
     const readLink = () => location.pathname === ACCESS_LINK && location.hash.length > 1 && location.reload();
     addEventListener("popstate", follow);
@@ -145,6 +168,7 @@ export function App() {
         session={session}
         failure={failure}
         path={path}
+        visit={visit}
         navigate={go}
         refresh={refresh}
         onSignOut={() => restart()}

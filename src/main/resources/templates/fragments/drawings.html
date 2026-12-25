@@ -19,6 +19,11 @@
 <svg th:fragment="current-line" class="dessin-ici" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true">
     <path fill="var(--bleu)" d="M2.9 13.1L9.0 14.5L15.1 15.7L21.2 16.8L27.3 17.9L33.4 18.8L39.6 19.3L45.8 19.8L52.0 20.4L58.2 20.9L64.4 21.5L70.7 22.0L77.1 22.4L83.5 22.7L90.0 22.8L96.1 22.6L102.3 22.3L108.4 21.9L114.6 21.3L120.9 20.7L127.1 20.1L133.3 19.6L139.6 19.1L145.9 18.7L152.2 18.2L158.6 17.8L164.9 17.3L171.2 16.8L177.5 16.3L183.8 15.8L190.2 15.4L196.3 15.1L202.5 15.0L208.8 14.9L215.0 14.9L221.3 15.0L227.6 15.1L233.9 15.1L240.2 14.9L246.5 14.5L252.8 14.0L259.2 13.4L265.5 12.9L271.8 12.4L278.1 11.9L284.4 11.4L290.7 10.8L297.0 10.0L297.0 8.0L290.7 7.5L284.3 7.3L278.0 7.1L271.7 6.9L265.3 6.7L259.0 6.4L252.7 6.2L246.3 6.0L240.0 5.8L233.7 5.9L227.4 6.3L221.1 6.7L214.8 7.2L208.5 7.6L202.3 8.0L196.1 8.4L189.8 8.6L183.5 8.9L177.1 9.1L170.7 9.5L164.3 9.9L158.0 10.4L151.6 11.0L145.3 11.6L139.1 12.1L132.8 12.6L126.6 13.0L120.4 13.2L114.2 13.4L108.1 13.4L102.0 13.4L96.0 13.3L90.0 13.2L83.7 13.1L77.4 13.0L71.2 12.9L65.0 12.7L58.8 12.4L52.6 12.1L46.5 11.6L40.3 11.0L34.2 10.4L28.0 10.2L21.8 10.1L15.6 10.2L9.4 10.4L3.1 10.9Z"/>
 </svg>
+<svg th:fragment="marker" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M1 6.4C80 3.3 210 6.2 299 3.6L298.7 31.4L300 61.1L299.1 93.6C210 96.4 90 97.0 1.5 97.8L1.1 65.9L1.7 33.9Z"/>
+</svg>
+<!-- Le dessin d'une catégorie, à la place de l'image d'un projet qui n'en a pas. -->
+<svg th:fragment="cover(drawing)" aria-hidden="true"><use th:href="|@{/assets/drawings/covers.svg}#${drawing.code()}|"/></svg>
 <svg th:fragment="mode" viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
     <path fill="currentColor" d="M12 2.8a9.2 9.2 0 0 1 0 18.4z"/>

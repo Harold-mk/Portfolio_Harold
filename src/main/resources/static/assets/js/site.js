@@ -44,22 +44,22 @@ document.addEventListener("click", (event) => {
   }
 });
 
-// Notes manuscrites : elles s'écrivent à leur arrivée à l'écran, sauf si le visiteur réduit les animations
+// Notes manuscrites et coups de marqueur : ils s'écrivent à leur arrivée à l'écran, sauf si le visiteur réduit les animations
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const arrival = new IntersectionObserver(
     (entries) => {
       for (const { isIntersecting, target } of entries) {
         if (isIntersecting) {
-          target.classList.remove("note--attend");
+          target.classList.remove("note--attend", "marqueur--attend");
           arrival.unobserve(target);
         }
       }
     },
     { threshold: 0.6 },
   );
-  for (const note of document.querySelectorAll(".note")) {
-    note.classList.add("note--attend");
-    arrival.observe(note);
+  for (const drawn of document.querySelectorAll(".note, .marqueur")) {
+    drawn.classList.add(drawn.classList.contains("note") ? "note--attend" : "marqueur--attend");
+    arrival.observe(drawn);
   }
 }
 

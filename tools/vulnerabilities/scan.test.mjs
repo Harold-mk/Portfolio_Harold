@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { readMavenList, scanJavaTools, severeFlaws } from "./scan.mjs";
+import { checkLibvipsCommit, readLibvips, readMavenList, scanJavaTools, scanLibvips, severeFlaws } from "./scan.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const report = (id, severity) => ({
@@ -48,6 +48,15 @@ test("SEC-25 : la liste de Maven garde chaque outil avec sa version", () => {
 
 test("SEC-25 : une liste vide est une erreur, pas un succès", () => {
   assert.throws(() => readMavenList("The following files have been resolved:\n   none\n"), /Aucun outil/);
+});
+
+test("SEC-25 : un libvips ancien est refusé, et celui du site est bien reconnu", () => {
+  const old = { version: "8.15.0", commit: "64ee84f842dceb77cfa862d57271672d85ebe3a7" };
+  assert.ok(scanLibvips(old).some((flaw) => flaw.id === "CVE-2025-29769"));
+  const current = readLibvips(readFileSync(join(root, "Dockerfile"), "utf8"));
+  assert.doesNotThrow(() => checkLibvipsCommit(current));
+  assert.throws(() => checkLibvipsCommit({ ...current, commit: old.commit }), /Dockerfile/);
+  assert.throws(() => readLibvips("ARG LIBVIPS_VERSION=8.19.0"), /illisible/);
 });
 
 test("SEC-26 : chaque famille d'outils est suivie chaque mois, avec 7 jours d'attente", () => {

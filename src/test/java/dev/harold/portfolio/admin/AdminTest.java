@@ -7,6 +7,7 @@ import dev.harold.portfolio.TestClock;
 import dev.harold.portfolio.TestDatabase;
 import dev.harold.portfolio.core.access.AccessLinks;
 import dev.harold.portfolio.core.alert.TestMailbox;
+import dev.harold.portfolio.core.media.TestImageTool;
 import java.security.InvalidKeyException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -28,8 +29,8 @@ import tools.jackson.databind.JsonNode;
  * Le site entier, avec une vraie base et une vraie messagerie d'essai. L'administration répond à 127.0.0.1,
  * le site public à localhost. Chaque test commence sans compte, à la même heure.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "admin.address=http://127.0.0.1")
-@Import({TestDatabase.class, TestMailbox.class, AdminTest.Time.class})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"admin.address=http://127.0.0.1", "files.folder=target/test-files"})
+@Import({TestDatabase.class, TestMailbox.class, TestImageTool.class, AdminTest.Time.class})
 abstract class AdminTest {
 
     static final String EMAIL = "harold@example.com";
@@ -68,7 +69,14 @@ abstract class AdminTest {
     @BeforeEach
     void startAgain() {
         clock.reset();
-        database.sql("truncate administrator, backup_code, known_device, attempt_counter, access_link, journal, alert_digest, outgoing_email").update();
+        database.sql("""
+                truncate administrator, backup_code, known_device, attempt_counter, access_link, journal, alert_digest, outgoing_email, image, cv,
+                         project, skill_domain, skill, skill_project, milestone, page_text, site_setting
+                """).update();
+        // Les catégories de départ viennent de la migration : chaque test les retrouve.
+        database.sql("create table if not exists first_category as select * from category").update();
+        database.sql("delete from category").update();
+        database.sql("insert into category select * from first_category").update();
         database.sql("insert into attempt_counter (device_id) values (null)").update();
         inbox.empty();
     }

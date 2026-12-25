@@ -1,0 +1,3 @@
+#!/bin/sh
+# Charge les textes validés depuis un fichier privé : load-texts /tmp/textes.json. Il est copié dans l'image du site.
+exec java -XX:TieredStopAtLevel=1 -Dstdout.encoding=UTF-8 -jar /app/portfolio.jar load-texts "$1"

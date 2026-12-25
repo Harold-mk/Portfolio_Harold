@@ -3,7 +3,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{})}">
 <body>
 <div class="section content">
-    <h1 class="titre-page" th:text="#{${page.messageKey()}}">Titre</h1>
+    <h1 class="titre-page" th:text="${heading}">Titre</h1>
 </div>
 </body>
 </html>

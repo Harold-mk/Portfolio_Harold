@@ -1,10 +1,16 @@
 package dev.harold.portfolio.admin;
 
+import dev.harold.portfolio.core.ChangedElsewhereException;
+import dev.harold.portfolio.core.MissingTextsException;
+import dev.harold.portfolio.core.RefusedChangeException;
+import dev.harold.portfolio.core.media.RefusedFileException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -24,6 +30,39 @@ class AdminErrors implements AuthenticationEntryPoint, AccessDeniedHandler {
     @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
     Problem refused(ProblemException exception) {
         return exception.problem();
+    }
+
+    /** Le fichier envoyé n'est pas accepté. */
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+    Problem refused(RefusedFileException exception) {
+        return Problem.refusedFile(exception.reason().name(), exception.count());
+    }
+
+    /** R-06 : une langue ou un champ manque. */
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+    Problem refused(MissingTextsException exception) {
+        return Problem.incomplete(exception.missing());
+    }
+
+    /** Une règle du site s'y oppose. */
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+    Problem refused(RefusedChangeException exception) {
+        return Problem.refusedChange(exception.reason().name(), exception.uses());
+    }
+
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.CONFLICT)
+    Problem refused(ChangedElsewhereException exception) {
+        return Problem.changedElsewhere(exception.changedAt());
+    }
+
+    /** Le contenu demandé n'existe pas, ou plus. */
+    @ExceptionHandler(NoSuchElementException.class)
+    ResponseEntity<Problem> missing() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Problem.of("GONE"));
     }
 
     /** Aucune session. */
@@ -52,7 +91,7 @@ class AdminErrors implements AuthenticationEntryPoint, AccessDeniedHandler {
     private static void refuseWithoutSession(HttpServletRequest request, HttpServletResponse response) throws IOException {
         if (isAction(request)) {
             write(response, HttpStatus.UNAUTHORIZED, "SESSION");
-        } else if (AdminPageController.SECTIONS.contains(request.getRequestURI())) {
+        } else if (AdminPageController.isSection(request.getRequestURI())) {
             response.sendRedirect(AdminPageController.SIGN_IN);
         } else {
             response.sendError(HttpStatus.NOT_FOUND.value());

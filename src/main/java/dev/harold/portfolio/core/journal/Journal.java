@@ -23,10 +23,16 @@ public class Journal {
     }
 
     public void record(JournalAction action, String device) {
-        database.sql("insert into journal (happened_at, action, device) values (:now, :action, :device)")
+        record(action, device, null);
+    }
+
+    /** @param subject le contenu concerné, par son nom */
+    public void record(JournalAction action, String device, String subject) {
+        database.sql("insert into journal (happened_at, action, device, subject) values (:now, :action, :device, :subject)")
                 .param("now", Dates.toDatabase(clock.instant()))
                 .param("action", action.name())
                 .param("device", device)
+                .param("subject", subject)
                 .update();
     }
 

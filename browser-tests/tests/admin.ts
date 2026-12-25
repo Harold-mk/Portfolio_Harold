@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
-import { type Page, expect } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
 export const admin = process.env.ADMIN_URL ?? "http://admin.localhost:8080";
 
@@ -16,8 +16,13 @@ export default function cleanExchange(): void {
   }
 }
 
-/** Il n'y a qu'un compte : les tests qui s'y connectent passent l'un après l'autre. */
+const LONGEST_QUEUE = 15 * 60_000;
+
+/** Il n'y a qu'un compte : les tests qui s'y connectent passent l'un après l'autre. L'attente ne compte pas dans la durée du test. */
 export async function withAccount(work: () => Promise<void>): Promise<void> {
+  const { timeout } = test.info();
+  const arrival = Date.now();
+  test.setTimeout(timeout + LONGEST_QUEUE);
   for (;;) {
     try {
       mkdirSync(`${exchange}/lock`);
@@ -29,6 +34,7 @@ export async function withAccount(work: () => Promise<void>): Promise<void> {
       await wait(200);
     }
   }
+  test.setTimeout(timeout + Date.now() - arrival);
   try {
     await work();
   } finally {
@@ -57,6 +63,79 @@ export function appCode(key: string, shift = 0): string {
   return String((hash.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
+interface Answered<T> {
+  status: number;
+  headers: Record<string, string>;
+  body: T;
+}
+
+/** Une demande au vrai serveur, faite par la page elle-même : sa session et son jeton sont ceux du navigateur. */
+export async function call<T = unknown>(page: Page, path: string, body?: object): Promise<Answered<T>> {
+  return ask(page, path, body && { type: "application/json", content: Buffer.from(JSON.stringify(body)) });
+}
+
+/** Envoie un fichier comme le fait l'écran Médias. */
+export async function send<T = unknown>(page: Page, path: string, name: string, content: Buffer): Promise<Answered<T>> {
+  return ask(page, `${path}?name=${encodeURIComponent(name)}`, { type: "application/octet-stream", content });
+}
+
+async function ask<T>(page: Page, path: string, body?: { type: string; content: Buffer }): Promise<Answered<T>> {
+  return page.evaluate(
+    async ([address, type, content]) => {
+      const { token } = await (await fetch("/api/session")).json();
+      const answer = await fetch(
+        address,
+        type === null
+          ? {}
+          : {
+              method: "POST",
+              headers: { "Content-Type": type, "X-CSRF-TOKEN": token },
+              body: Uint8Array.from(atob(content), (letter) => letter.charCodeAt(0)),
+            },
+      );
+      const isJson = answer.headers.get("Content-Type")?.includes("json");
+      return { status: answer.status, headers: Object.fromEntries(answer.headers), body: isJson ? await answer.json() : null };
+    },
+    [path, body?.type ?? null, body?.content.toString("base64") ?? ""] as const,
+  );
+}
+
+/** Crée le compte puis s'y connecte, sans passer par les écrans : le parcours complet a son propre test. */
+export async function signInForReal(page: Page): Promise<void> {
+  const link = new URL(await askForLink());
+  await page.goto(`${admin}/connexion`);
+  const step = async <T>(path: string, body: object): Promise<T> => {
+    const answer = await call<T>(page, path, body);
+    expect(answer.status, `${path} : ${JSON.stringify(answer.body)}`).toBeLessThan(300);
+    return answer.body;
+  };
+  const email = "harold@example.com";
+  const password = `Trois pommes ${Date.now()} jaunes`;
+  await step("/api/access-link", { token: link.hash.slice(1) });
+  const { key } = await step<{ key: string }>("/api/setup/password", { email, password });
+  await step("/api/setup/phone", { code: appCode(key) });
+  await step("/api/setup/finish", {});
+  await step("/api/sign-in/password", { email, password });
+  await step("/api/sign-in/code", { code: appCode(key, 1) });
+}
+
+type Drawing = { width: number; height: number; type: string; colorSpace?: "srgb" | "display-p3"; corner: string; rest: string };
+
+/** Une image inventée, dont le coin en haut à gauche a une autre couleur. */
+export async function draw(page: Page, drawing: Drawing): Promise<Buffer> {
+  const encoded = await page.evaluate(async ({ width, height, type, colorSpace, corner, rest }) => {
+    const canvas = Object.assign(document.createElement("canvas"), { width, height });
+    const context = canvas.getContext("2d", { colorSpace: colorSpace ?? "srgb" })!;
+    context.fillStyle = rest;
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = corner;
+    context.fillRect(0, 0, width / 2, height / 2);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.95));
+    return btoa(String.fromCharCode(...new Uint8Array(await blob!.arrayBuffer())));
+  }, drawing);
+  return Buffer.from(encoded, "base64");
+}
+
 // ---------- Les écrans, avec des réponses inventées ----------
 
 export interface Session {
@@ -69,7 +148,8 @@ export interface Session {
 const signedOut: Session = { step: "SIGNED_OUT", closing: null, inactiveIn: null, endsIn: null };
 export const signedIn: Session = { step: "SIGNED_IN", closing: null, inactiveIn: 1800, endsIn: 43_200 };
 
-type Answer = object | null | ((body: Record<string, unknown>) => object | null);
+type Answer = object | null | ((body: Record<string, unknown>) => object | null | Promise<object | null>);
+/** Une réponse par adresse. « POST /api/images » ne répond qu'à un envoi. */
 type Answers = Record<string, Answer>;
 
 export class Refused {
@@ -81,6 +161,9 @@ export class Refused {
     this.status = status;
   }
 }
+
+/** Le réseau est coupé : la demande n'arrive jamais au serveur. */
+export const noNetwork = {};
 
 const codes = [
   "7K3M-92QD",
@@ -113,7 +196,203 @@ function drawing(): { size: number; path: string } {
 
 export const phone = { key: "JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP", qrCode: drawing() };
 
+/** Une réponse qui n'arrive jamais : l'écran reste pendant l'envoi. */
+const never = () => new Promise<null>(() => {});
+
+const picture = (shape: string, width: number, height: number) => {
+  const address = `/api/images/files/${shape}-${width}x${height}.svg`;
+  return { small: address, large: address, width, height };
+};
+
+/** Images inventées : sept descriptions complètes, une à moitié et une vide. */
+export const images = [
+  ["courbe-apprentissage.png", "courbe", 1600, 1000, "La courbe d’erreur baisse, puis se stabilise.", "The error curve drops, then levels off.", ["Prévision de trafic"]],
+  ["ecran-assistant.png", "cadres", 1200, 1500, "L’assistant répond à une question.", "The assistant answers a question.", ["Assistant documentaire", "Accueil"]],
+  ["schema-donnees.webp", "cadres", 1800, 900, "Le chemin des données.", "", ["Assistant documentaire"]],
+  ["atelier.jpg", "courbe", 1500, 1000, "Une table et des carnets.", "A table and notebooks.", []],
+  ["mesures.png", "courbe", 1400, 1400, "Quatre mesures côte à côte.", "Four measures side by side.", ["Tableau de bord"]],
+  ["capture-2026-12-20.png", "cadres", 1600, 900, "", "", []],
+].map(([name, shape, width, height, french, inEnglish, uses], i) => ({
+  id: `00000000-0000-4000-8000-00000000000${i}`,
+  name,
+  weight: 1_970_000 / (i + 1),
+  picture: picture(shape as string, width as number, height as number),
+  english: i === 0 ? picture("cadres", width as number, height as number) : null,
+  french,
+  inEnglish,
+  uses,
+}));
+
+function pictureFor(path: string): string {
+  const [, shape, width, height] = /(\w+)-(\d+)x(\d+)\.svg$/.exec(path)!;
+  const line =
+    shape === "courbe"
+      ? '<path d="M8 14C22 60 40 74 92 78" fill="none" stroke="#1f4fd8" stroke-width="3"/>'
+      : '<path d="M10 14h34v26H10zM56 14h34v26H56zM10 56h80v28H10z" fill="#b9c8f2"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0h100v100H0z" fill="#eef2fd"/>${line}</svg>`;
+}
+
+const text = (fr = "", en = "") => ({ fr, en });
+
+export const categories = [
+  { id: "c0000000-0000-4000-8000-000000000001", name: text("Machine Learning", "Machine learning"), formula: "min Σ(y − ŷ)²", drawing: "LEARNING" },
+  { id: "c0000000-0000-4000-8000-000000000002", name: text("Développement", "Development"), formula: "O(n log n)", drawing: "DEVELOPMENT" },
+  { id: "c0000000-0000-4000-8000-000000000003", name: text("Finance", "Finance"), formula: "", drawing: "FINANCE" },
+];
+
+/** Un projet inventé, traduit en entier. Les tests en changent une copie. */
+export const project = {
+  id: "a0000000-0000-4000-8000-000000000001",
+  version: 4,
+  status: "ONLINE",
+  online: true,
+  homePlace: 1,
+  addresses: { french: "/fr/realisations/prevision-de-trafic", english: "/en/work/traffic-forecast" },
+  missing: [] as { field: string; language: "FRENCH" | "ENGLISH" }[],
+  changedAt: "2026-12-25T10:00:00Z",
+  content: {
+    title: text("Prévision de trafic", "Traffic forecast"),
+    phrase: text("Le trafic de demain, station par station.", "Tomorrow’s traffic, station by station."),
+    categories: [categories[0]!.id],
+    month: "2026-10",
+    duration: text("6 semaines", "6 weeks"),
+    role: text("Seul", "On my own"),
+    part: text(),
+    technologies: "Python, PostgreSQL",
+    demo: "",
+    code: "https://example.com/trafic",
+    image: images[0]!.id as string | null,
+    problem: text("Les agents partent [[sans prévision]].\n\nLe matin, il est trop tard pour changer le plan.", "Teams leave [[without a forecast]].\n\nIn the morning, it is too late to change the plan."),
+    steps: [
+      { title: text("Nettoyer", "Clean"), text: text("Les mesures impossibles sont écartées.", "Impossible readings are removed."), formula: "" },
+      { title: text("Prévoir", "Forecast"), text: text("Un modèle apprend les trajets de l’année.", "A model learns the year’s journeys."), formula: "y = f(x) + ε" },
+    ],
+    solution: text("La carte du lendemain est prête à 18 h.", "Tomorrow’s map is ready at 6 p.m."),
+    measures: [{ value: text("12 %", "12%"), label: text("d’erreur en moyenne", "average error") }],
+    views: [{ image: images[3]!.id as string, caption: text("Le premier essai.", "The first trial."), description: text("Une table et des carnets.", "A table and notebooks.") }],
+  },
+};
+
+const row = (title: string, status: string, month: string, homePlace: number, category: number, image: string | null = null) => ({
+  id: title === "Prévision de trafic" ? project.id : `b0000000-0000-4000-8000-0000000000${title.length}`,
+  title,
+  categories: [categories[category]!.id],
+  status,
+  month,
+  homePlace,
+  image,
+  drawing: categories[category]!.drawing,
+});
+
+const projects = [
+  row("Carnet de dépenses", "DRAFT", "2026-12", 0, 0),
+  row("", "DRAFT", "2026-11", 0, 1),
+  row("Prévision de trafic", "ONLINE", "2026-10", 1, 0, images[0]!.picture.small),
+  row("Un titre bien plus long que les autres, pour voir ce que fait la ligne", "CHANGED", "2026-09", 2, 2),
+  row("Comparateur", "ONLINE", "2026-08", 0, 1),
+];
+
+const skill = (id: number, fr: string, en: string, used = false) => ({
+  id: `d0000000-0000-4000-8000-0000000000${10 + id}`,
+  name: text(fr, en),
+  projects: used ? [project.id] : [],
+  used,
+});
+
+/** Des domaines inventés : le dernier est vide, donc absent du site. */
+export const domains = [
+  {
+    id: "e0000000-0000-4000-8000-000000000001",
+    name: text("Données", "Data"),
+    skills: [skill(1, "Python", "Python", true), skill(2, "SQL", "SQL", true), skill(3, "Statistiques", "Statistics"), skill(4, "Séries temporelles", "Time series")],
+  },
+  {
+    id: "e0000000-0000-4000-8000-000000000002",
+    name: text("Logiciel", "Software"),
+    skills: [skill(5, "Java et Spring Boot", "Java and Spring Boot"), skill(6, "PostgreSQL", "PostgreSQL", true), skill(7, "Tests", "Testing")],
+  },
+  { id: "e0000000-0000-4000-8000-000000000003", name: text("Finance", "Finance"), skills: [] },
+];
+
+/** Un parcours inventé, dans l'ordre du serveur. */
+export const milestones = [
+  { kind: "INTERNSHIP", title: text("Stage à dater"), description: text(), organisation: "", city: "", start: "", end: "", online: false },
+  {
+    kind: "EDUCATION",
+    title: text("Quatrième année", "Fourth year"),
+    description: text("Spécialité données.", "Majoring in data."),
+    organisation: "École du Nord",
+    city: "",
+    start: "2026-09",
+    end: "",
+    online: true,
+  },
+  {
+    kind: "INTERNSHIP",
+    title: text("Stage en données", "Data internship"),
+    description: text("Un tableau de bord suivi chaque matin par quarante personnes.", "A dashboard followed every morning by forty people."),
+    organisation: "Atelier Nord",
+    city: "Lille",
+    start: "2026-05",
+    end: "2026-08",
+    online: true,
+  },
+  {
+    kind: "HACKATHON",
+    title: text("Nuit du code", "Code night"),
+    description: text("Une application livrée au matin.", "An application delivered by morning."),
+    organisation: "Ville de Lille",
+    city: "Lille",
+    start: "2025-11",
+    end: "",
+    online: true,
+  },
+  {
+    kind: "INTERNSHIP",
+    title: text("Stage de découverte"),
+    description: text("Deux mois auprès d’une équipe."),
+    organisation: "Atelier Sud",
+    city: "",
+    start: "2024-12",
+    end: "2025-01",
+    online: false,
+  },
+].map((milestone, i) => ({ id: `f0000000-0000-4000-8000-00000000000${i}`, ...milestone }));
+
+/** Les textes inventés que la commande « load-texts » charge aussi dans le site d'essai. */
+const loaded: Record<string, Record<string, { fr: string; en: string }>> = JSON.parse(readFileSync(new URL("../texts.json", import.meta.url), "utf8")).pages;
+
+export const sitePage = (id: string) => ({
+  id,
+  version: 3,
+  status: "ONLINE",
+  content: { texts: structuredClone(loaded[id]!), searchShown: true },
+  missing: [] as { field: string; language: "FRENCH" | "ENGLISH" }[],
+  changedAt: "2026-12-25T10:00:00Z",
+});
+
+const sitePages = Object.entries({ HOME: "ONLINE", ABOUT: "TO_TRANSLATE", WORK: "CHANGED", BLOG: "ONLINE", CONTACT: "TO_WRITE" }).map(([id, status]) => ({
+  id,
+  title: status === "TO_WRITE" ? "" : loaded[id]!["top.phrase"]!.fr,
+  status,
+}));
+
+const contact = { email: "bonjour@example.com", linkedin: "https://www.linkedin.com/in/exemple", github: "https://github.com/exemple" };
+
+const cv = { name: "cv-essai.pdf", weight: 219_000, addedAt: "2026-12-20T10:00:00Z" };
+const png = { name: "vacances.png", mimeType: "image/png", buffer: Buffer.from("image") };
+
 const usual: Answers = {
+  "/api/images": images,
+  "/api/categories": categories,
+  "/api/projects": projects,
+  [`/api/projects/${project.id}`]: project,
+  "/api/domains": domains,
+  "/api/milestones": milestones,
+  "/api/pages": sitePages,
+  ...Object.fromEntries(Object.keys(loaded).map((id) => [`/api/pages/${id}`, sitePage(id)])),
+  "/api/contact": contact,
+  "/api/cv": cv,
   "/api/sign-out": null,
   "/api/session/extend": null,
   "/api/security": {
@@ -143,12 +422,20 @@ export async function pretend(page: Page, session: Session, answers: Answers = {
       }
       return;
     }
-    state.sent.push(path);
-    let answer = { ...usual, ...answers }[path];
-    if (typeof answer === "function") {
-      answer = answer(request.postDataJSON() ?? {});
+    if (path.startsWith("/api/images/files/")) {
+      await route.fulfill({ contentType: "image/svg+xml", body: pictureFor(path) });
+      return;
     }
-    if (answer instanceof Refused) {
+    state.sent.push(path);
+    const all = { ...usual, ...answers };
+    let answer = request.method() === "POST" && `POST ${path}` in all ? all[`POST ${path}`] : all[path];
+    if (typeof answer === "function") {
+      const isJson = request.headers()["content-type"]?.includes("json");
+      answer = await answer(isJson ? request.postDataJSON() : { name: new URL(request.url()).searchParams.get("name") });
+    }
+    if (answer === noNetwork) {
+      await route.abort();
+    } else if (answer instanceof Refused) {
       await route.fulfill({ status: answer.status, json: answer.body });
     } else if (answer) {
       await route.fulfill({ json: answer });
@@ -159,19 +446,76 @@ export async function pretend(page: Page, session: Session, answers: Answers = {
   return state;
 }
 
-export async function openSettings(page: Page): Promise<void> {
+/** Ouvre une rubrique par le menu, comme Harold. */
+export async function openSection(page: Page, name: string): Promise<void> {
   await page.goto(`${admin}/connexion`);
   await expect(page.getByRole("heading", { name: "Articles", level: 1 })).toBeVisible();
   const menu = page.getByRole("button", { name: "Menu", exact: true });
   if (await menu.isVisible()) {
     await menu.click();
   }
-  await page.getByRole("link", { name: "Réglages" }).click();
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+}
+
+export async function openMedia(page: Page, answers: Answers = {}): Promise<{ session: Session; sent: string[] }> {
+  const server = await pretend(page, signedIn, answers);
+  await openSection(page, "Médias");
+  await expect(page.getByText("10\u00a0Mo au plus")).toBeVisible();
+  return server;
+}
+
+/** Ouvre un projet dans son éditeur. Le serveur inventé garde ce qu'il reçoit, comme le vrai. */
+export async function openProject(page: Page, changes: Partial<typeof project> = {}, answers: Answers = {}) {
+  let kept = structuredClone({ ...project, ...changes });
+  const path = `/api/projects/${project.id}`;
+  const server = await pretend(page, signedIn, {
+    [path]: () => kept,
+    [`POST ${path}`]: ({ content, homePlace }) => {
+      kept = { ...kept, content: content as typeof project.content, homePlace: homePlace as number, version: kept.version + 1 };
+      return kept;
+    },
+    ...answers,
+  });
+  // Le vrai serveur renvoie à la connexion une adresse ouverte sans session : on passe par la liste.
+  await openSection(page, "Projets");
+  await page.getByRole("link", { name: /Prévision de trafic/ }).click();
+  await expect(page.getByRole("heading", { name: "La méthode" })).toBeVisible();
+  return Object.assign(server, { kept: () => kept });
+}
+
+/** Ouvre l'éditeur d'une page. Le serveur inventé garde ce qu'il reçoit, comme le vrai. */
+export async function openPage(page: Page, id: string, name: string, changes: Partial<ReturnType<typeof sitePage>> = {}, answers: Answers = {}) {
+  let kept = { ...sitePage(id), ...changes };
+  const server = await pretend(page, signedIn, {
+    [`/api/pages/${id}`]: () => kept,
+    [`POST /api/pages/${id}`]: ({ content }) => {
+      kept = { ...kept, content: content as typeof kept.content, version: kept.version + 1, status: "CHANGED" };
+      return kept;
+    },
+    [`/api/pages/${id}/publish`]: () => (kept = { ...kept, version: kept.version + 1, status: "ONLINE" }),
+    ...answers,
+  });
+  await openSection(page, "Pages");
+  await page.getByRole("link", { name }).last().click();
+  await expect(page.getByRole("heading", { name: "Dans Google" })).toBeVisible();
+  return Object.assign(server, { kept: () => kept });
+}
+
+export async function openProfile(page: Page, tab: string, answers: Answers = {}): Promise<{ session: Session; sent: string[] }> {
+  const server = await pretend(page, signedIn, answers);
+  await openSection(page, "Profil");
+  await button(page, tab).click();
+  return server;
+}
+
+export async function openSettings(page: Page): Promise<void> {
+  await openSection(page, "Réglages");
   await expect(page.getByRole("button", { name: "Codes de secours" })).toBeVisible();
 }
 
-async function openBox(page: Page, line: string): Promise<void> {
-  await pretend(page, signedIn);
+export async function openBox(page: Page, line: string, answers: Answers = {}): Promise<void> {
+  await pretend(page, signedIn, answers);
   await openSettings(page);
   await page.getByRole("button", { name: line }).click();
 }
@@ -255,6 +599,196 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   reglages: async (page) => {
     await pretend(page, signedIn);
     await openSettings(page);
+  },
+  medias: async (page) => {
+    await openMedia(page);
+  },
+  "medias-premier-jour": async (page) => {
+    await openMedia(page, { "/api/images": [] });
+    await expect(page.getByText("Aucune image pour l’instant.")).toBeVisible();
+  },
+  "medias-envoi": async (page) => {
+    await openMedia(page, { "POST /api/images": never });
+    await page.locator("input[type=file]").setInputFiles(["premiere-image.png", "une-image-au-nom-vraiment-tres-long-2026.jpg"].map((name) => ({ ...png, name })));
+    await expect(page.getByText("En attente")).toBeVisible();
+    await expect(page.getByRole("progressbar")).toHaveCount(2);
+  },
+  "medias-refus": async (page) => {
+    const reasons: Record<string, object> = {
+      "panorama.png": { problem: "TOO_MANY_PIXELS", count: 64_000_000 },
+      "capture.jpg": { problem: "NOT_AN_IMAGE" },
+      "schema.svg": { problem: "NOT_AN_IMAGE" },
+    };
+    await openMedia(page, { "POST /api/images": ({ name }) => new Refused(reasons[name as string]!) });
+    await page.locator("input[type=file]").setInputFiles([
+      { ...png, name: "atelier.jpg", buffer: Buffer.alloc(14 * 1024 * 1024) },
+      ...Object.keys(reasons).map((name) => ({ ...png, name })),
+    ]);
+    await expect(page.getByRole("alert").getByRole("listitem")).toHaveCount(4);
+  },
+  image: async (page) => {
+    await openMedia(page);
+    await button(page, "atelier.jpg").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  },
+  "image-sans-description": async (page) => {
+    await openMedia(page);
+    await button(page, "capture-2026-12-20.png, description à écrire").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  },
+  "image-remplacer": async (page) => {
+    await openMedia(page);
+    await button(page, "ecran-assistant.png").click();
+    await button(page, "Remplacer").click();
+    await expect(page.getByRole("dialog", { name: "Remplacer cette image" })).toBeVisible();
+  },
+  "image-utilisee": async (page) => {
+    await openMedia(page);
+    await button(page, "ecran-assistant.png").click();
+    await button(page, "Supprimer").click();
+    await expect(page.getByRole("dialog", { name: "Cette image est utilisée" })).toBeVisible();
+  },
+  cv: async (page) => {
+    await openBox(page, "CV");
+    await expect(page.getByRole("dialog", { name: "CV" })).toBeVisible();
+  },
+  "cv-envoi": async (page) => {
+    await openBox(page, "CV", { "POST /api/cv": never });
+    await page.locator("input[type=file]").setInputFiles({ name: "cv-2027.pdf", mimeType: "application/pdf", buffer: Buffer.from("cv") });
+    await expect(page.getByRole("progressbar", { name: "cv-2027.pdf" })).toBeVisible();
+  },
+  "cv-refus": async (page) => {
+    await openBox(page, "CV", { "POST /api/cv": new Refused({ problem: "PDF_WITH_SCRIPT" }) });
+    await page.locator("input[type=file]").setInputFiles({ name: "cv-2027.pdf", mimeType: "application/pdf", buffer: Buffer.from("cv") });
+    await expect(page.getByRole("alert")).toContainText("Le CV actuel reste sur le site.");
+  },
+  projets: async (page) => {
+    await pretend(page, signedIn);
+    await openSection(page, "Projets");
+    await expect(page.getByText("Comparateur")).toBeVisible();
+  },
+  "projets-premier-jour": async (page) => {
+    await pretend(page, signedIn, { "/api/projects": [] });
+    await openSection(page, "Projets");
+    await expect(page.getByText("Aucun projet pour l’instant.")).toBeVisible();
+  },
+  "projet-nouveau": async (page) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 25, 14, 30));
+    await screens["projets-premier-jour"]!(page);
+    await button(page, "Ajouter").click();
+    await expect(page.getByPlaceholder("Titre du projet")).toBeVisible();
+  },
+  projet: async (page) => {
+    await openProject(page);
+  },
+  "projet-a-traduire": async (page) => {
+    const content = structuredClone(project.content);
+    content.phrase.en = content.steps[1]!.text.en = content.solution.en = "";
+    const missing = ["phrase", "steps.1.text", "solution"].map((field) => ({ field, language: "ENGLISH" as const }));
+    await openProject(page, { content, missing, status: "CHANGED" });
+    await page.getByRole("button", { name: /^English.*3 à traduire$/ }).click();
+  },
+  "projet-manques": async (page) => {
+    await screens["projet-a-traduire"]!(page);
+    await button(page, "Mettre à jour").click();
+    await expect(page.getByRole("dialog", { name: "Il manque 3 éléments" })).toBeVisible();
+  },
+  "projet-publier": async (page) => {
+    await openProject(page, { status: "DRAFT", online: false });
+    await button(page, "Publier").click();
+    await expect(page.getByRole("dialog", { name: "Publier ce projet" })).toBeVisible();
+  },
+  "projet-hors-ligne": async (page) => {
+    await openProject(page, {}, { [`POST /api/projects/${project.id}`]: noNetwork });
+    await page.getByLabel("Titre", { exact: true }).fill("Un autre titre");
+    await expect(page.getByRole("alert")).toContainText("Pas de réseau.");
+  },
+  "projet-ailleurs": async (page) => {
+    const refused = new Refused({ problem: "CHANGED_ELSEWHERE", changedAt: new Date(2026, 11, 25, 14, 32).toISOString() }, 409);
+    await openProject(page, {}, { [`POST /api/projects/${project.id}`]: refused });
+    await page.getByLabel("Titre", { exact: true }).fill("Un autre titre");
+    await expect(page.getByRole("dialog", { name: "Ce projet a changé ailleurs" })).toBeVisible();
+  },
+  "choisir-image": async (page) => {
+    await openProject(page);
+    await button(page, "Changer").click();
+    await expect(page.getByRole("dialog", { name: "Choisir une image" })).toBeVisible();
+  },
+  categories: async (page) => {
+    await openBox(page, "Catégories des projets");
+    await expect(page.getByRole("dialog", { name: "Catégories des projets" })).toBeVisible();
+  },
+  "categories-dessin": async (page) => {
+    await screens.categories!(page);
+    await button(page, "Changer le dessin de Finance").click();
+    await expect(page.getByRole("dialog", { name: "Choisir un dessin" })).toBeVisible();
+  },
+  profil: async (page) => {
+    await openProfile(page, "Compétences");
+    await expect(page.getByText("Vide, donc absent du site.")).toBeVisible();
+  },
+  "profil-premier-jour": async (page) => {
+    await openProfile(page, "Compétences", { "/api/domains": [], "/api/milestones": [] });
+    await expect(page.getByText("Aucune compétence pour l’instant.")).toBeVisible();
+  },
+  competence: async (page) => {
+    await openProfile(page, "Compétences");
+    await page.getByRole("button", { name: "Python" }).click();
+    await expect(page.getByRole("dialog", { name: "Python" })).toBeVisible();
+  },
+  experiences: async (page) => {
+    await openProfile(page, "Expériences");
+    await expect(page.getByText("Mai à août 2026")).toBeVisible();
+  },
+  experience: async (page) => {
+    await screens.experiences!(page);
+    await page.getByRole("button", { name: /Stage en données/ }).click();
+    await expect(page.getByRole("dialog", { name: "Stage en données" })).toBeVisible();
+  },
+  "experience-a-traduire": async (page) => {
+    await screens.experiences!(page);
+    await page.getByRole("button", { name: /Stage de découverte/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "English" }).click();
+  },
+  "experience-retirer": async (page) => {
+    await screens.experience!(page);
+    await button(page, "Retirer du site").click();
+    await expect(page.getByRole("dialog", { name: "Retirer cette expérience du site" })).toBeVisible();
+  },
+  formation: async (page) => {
+    await openProfile(page, "Formations");
+    await button(page, "Ajouter").click();
+    await expect(page.getByRole("dialog", { name: "Nouvelle formation" })).toBeVisible();
+  },
+  pages: async (page) => {
+    await pretend(page, signedIn);
+    await openSection(page, "Pages");
+    await expect(page.getByText("À traduire")).toBeVisible();
+  },
+  page: async (page) => {
+    await openPage(page, "HOME", "Accueil");
+  },
+  "page-a-traduire": async (page) => {
+    const { content } = sitePage("ABOUT");
+    content.texts["story.text"]!.en = content.texts["values.sharing"]!.en = "";
+    const missing = ["story.text", "values.sharing"].map((field) => ({ field, language: "ENGLISH" as const }));
+    await openPage(page, "ABOUT", "À propos", { content, missing, status: "TO_TRANSLATE" });
+    await page.getByRole("button", { name: /^English.*2 à traduire$/ }).click();
+  },
+  "reglages-premier-jour": async (page) => {
+    await pretend(page, signedIn, { "/api/cv": null, "/api/domains": [], "/api/contact": { email: "", linkedin: "", github: "" } });
+    await openSettings(page);
+    await expect(page.getByText("À écrire")).toHaveCount(3);
+  },
+  "e-mail-affiche": async (page) => {
+    await openBox(page, "E-mail affiché", { "POST /api/contact": new Refused({ problem: "NOT_AN_EMAIL" }) });
+    await page.getByLabel("Adresse").fill("bonjour@example");
+    await button(page, "Enregistrer").click();
+    await expect(page.getByRole("alert")).toBeVisible();
+  },
+  domaines: async (page) => {
+    await openBox(page, "Domaines de compétences");
+    await expect(page.getByRole("dialog", { name: "Domaines de compétences" })).toBeVisible();
   },
   confirmer: (page) => openBox(page, "Mot de passe"),
   "nouveau-mot-de-passe": async (page) => {

@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
+import dev.harold.portfolio.core.media.TestFiles;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,10 +38,24 @@ class JournalTests extends AdminTest {
         clock.advance(Duration.ofSeconds(30));
         assertThat(harold.post("/api/security/confirmation", "action", "BACKUP_CODES", "password", PASSWORD, "backupCode", backupCodes.getFirst()).status()).isEqualTo(204);
         harold.post("/api/security/backup-codes");
+        String image = harold.upload("/api/images", "photo.png", TestFiles.image("png", 20, 20)).json().path("id").asString();
+        harold.upload("/api/images/" + image + "/file", "autre.png", TestFiles.image("png", 20, 20));
+        harold.post("/api/images/" + image + "/delete");
+        harold.upload("/api/cv", "cv.pdf", TestFiles.plainPdf());
+        var project = harold.post("/api/projects", "content", ProjectForms.minimal("Projet", "Project", "2026-10",
+                harold.get("/api/categories").json().get(0).path("id").asString())).json();
+        String address = "/api/projects/" + project.path("id").asString();
+        harold.post(address + "/publish", "version", 1);
+        harold.post(address + "/publish", "version", 2);
+        harold.post(address + "/withdraw");
+        harold.post(address + "/delete");
+        harold.post("/api/categories", "categories", List.of(Map.of("name", ProjectForms.text("Une seule", "Only one"))));
         confirm(harold, "PASSWORD");
         harold.post("/api/security/password", "password", "encore une longue phrase d'essai");
         assertThat(journal()).containsExactly("ACCESS_LINK_CREATED", "ACCESS_RESTORED", "ACCESS_LINK_REFUSED",
-                "SIGNED_IN_FROM_NEW_DEVICE", "SIGNED_OUT", "SIGNED_IN", "PHONE_LINKED", "BACKUP_CODE_USED", "BACKUP_CODES_CREATED", "PASSWORD_CHANGED");
+                "SIGNED_IN_FROM_NEW_DEVICE", "SIGNED_OUT", "SIGNED_IN", "PHONE_LINKED", "BACKUP_CODE_USED", "BACKUP_CODES_CREATED",
+                "IMAGE_REPLACED", "IMAGE_DELETED", "CV_CHANGED", "CONTENT_PUBLISHED", "CONTENT_UPDATED", "CONTENT_WITHDRAWN", "CONTENT_DELETED", "SETTINGS_CHANGED",
+                "PASSWORD_CHANGED");
 
         createAccount(firefox(), EMAIL, PASSWORD);
         givePassword(stranger);

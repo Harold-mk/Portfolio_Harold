@@ -1,9 +1,17 @@
 <!doctype html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:fragment="page(content, extraHead)" th:lang="${language.code()}">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:fragment="page(content, extraHead)" th:lang="${language.code()}" th:classappend="${preview} ? 'apercu'">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="#{site.title(#{${page.messageKey()}})}">Harold</title>
+    <title th:text="${title}">Harold</title>
+    <meta name="description" th:if="${description}" th:content="${description}">
+    <meta name="robots" content="noindex, nofollow" th:if="${preview}">
+    <!--/* Q-05 : chaque page cite ses deux versions, et l'adresse principale pour les autres langues. */-->
+    <th:block th:if="${siteAddress}">
+        <link rel="alternate" hreflang="fr" th:href="|${siteAddress}${frenchPath}|">
+        <link rel="alternate" hreflang="en" th:href="|${siteAddress}${englishPath}|">
+        <link rel="alternate" hreflang="x-default" th:href="|${siteAddress}/|">
+    </th:block>
     <link rel="icon" type="image/svg+xml" th:href="@{/assets/icons/icon.svg}">
     <link rel="apple-touch-icon" th:href="@{/assets/icons/icon-180.png}">
     <script th:src="@{/assets/js/preferences.js}"></script>
@@ -13,6 +21,7 @@
     <link rel="stylesheet" th:href="@{/assets/css/components.css}">
     <th:block th:replace="${extraHead}"/>
     <script type="module" th:src="@{/assets/js/site.js}"></script>
+    <script type="module" th:if="${preview}" th:src="@{/assets/js/preview.js}"></script>
 </head>
 <body class="quadrille">
 <a class="saut" href="#contenu" th:text="#{site.skip}">Aller au contenu</a>

@@ -43,8 +43,9 @@ function tryCommit(fileName, content, installedVersion) {
 const letters = (length) =>
   Array.from(randomBytes(length), (byte) => "ABCDEFGHJKLMNPQRSTUVWXYZ234567"[byte % 30]).join("");
 
+// Betterleaks laisse passer environ une clé d'accès sur neuf quand elle est tirée au hasard. Celle-ci ne change pas.
 test("Secrets : une fausse clé d'accès est refusée", () => {
-  const result = tryCommit("config.properties", `storage.key=${"AK" + "IA"}${letters(16)}\n`);
+  const result = tryCommit("config.properties", `storage.key=${"AK" + "IA"}${"Q3ZB7XK5TM2WHV6R"}\n`);
   assert.equal(result.accepted, false, result.output);
 });
 

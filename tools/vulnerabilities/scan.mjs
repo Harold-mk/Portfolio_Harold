@@ -74,11 +74,37 @@ export function scanJavaTools(tools) {
   });
 }
 
+// libvips est fabriqué dans l'image du site : aucun registre ne le connaît. Il est contrôlé par la version exacte de son code.
+export function readLibvips(dockerfile) {
+  const read = (name) => new RegExp(`^ARG LIBVIPS_${name}=(\\S+)$`, "m").exec(dockerfile)?.[1];
+  const libvips = { version: read("VERSION"), commit: read("COMMIT") };
+  if (!/^\d+\.\d+\.\d+$/.test(libvips.version) || !/^[0-9a-f]{40}$/.test(libvips.commit)) throw new Error("La version de libvips est illisible.");
+  return libvips;
+}
+
+export function scanLibvips({ commit }) {
+  return inTemporaryFolder((folder) => {
+    const file = join(folder, "osv-scanner.json");
+    writeFileSync(file, JSON.stringify({ results: [{ packages: [{ package: { name: "libvips", commit } }] }] }));
+    return runScanner("source", "--lockfile", `osv-scanner:${file}`);
+  });
+}
+
+// Un numéro de code changé par erreur donnerait un contrôle réussi, mais vide.
+export function checkLibvipsCommit({ version, commit }) {
+  const run = spawnSync("git", ["ls-remote", "https://github.com/libvips/libvips", `refs/tags/v${version}`, `refs/tags/v${version}^{}`], { encoding: "utf8" });
+  if (run.status !== 0) throw new Error(`Le dépôt de libvips ne répond pas : ${run.error ?? run.stderr}`);
+  if (!run.stdout.split("\n").some((line) => line.startsWith(commit))) throw new Error(`Le Dockerfile ne donne pas le code de libvips ${version}.`);
+}
+
 function main(images) {
   const checks = images.map((image) => [`Image ${image}`, () => runScanner("image", image)]);
   if (checks.length === 0) {
     const javaTools = listJavaTools();
     checks.push([`${javaTools.length} outils Java`, () => scanJavaTools(javaTools)]);
+    const libvips = readLibvips(readFileSync(join(root, "Dockerfile"), "utf8"));
+    checkLibvipsCommit(libvips);
+    checks.push([`libvips ${libvips.version}`, () => scanLibvips(libvips)]);
     checks.push(["Outils de l'administration", () => runScanner("source", "--lockfile", join(root, "admin-ui/package-lock.json"))]);
     checks.push(["Outils des tests du navigateur", () => runScanner("source", "--lockfile", join(root, "browser-tests/package-lock.json"))]);
   }
