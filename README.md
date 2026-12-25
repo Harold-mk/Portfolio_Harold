@@ -10,12 +10,19 @@ Il faut [Docker](https://docs.docker.com/get-started/get-docker/). Une commande 
 docker compose up --build --wait
 ```
 
-Le site est alors sur <http://localhost:8080>. Pour l'arrêter : `docker compose down`. Pour effacer aussi la base, les accès et les e-mails : `docker compose down --volumes`.
+Le site est alors sur <http://localhost:8080>. Pour l'arrêter : `docker compose down`. Pour effacer aussi la base, les accès, les images et les e-mails : `docker compose down --volumes`.
 
 L'administration est sur <http://admin.localhost:8080>. Elle s'ouvre avec un mot de passe et le code d'une application comme Google Authenticator. Au premier accès, ou si l'un des deux est perdu, cette commande affiche un lien vers leurs réglages, valable 15 minutes et une seule fois :
 
 ```
 docker compose exec site access-link
+```
+
+Les textes des pages s'écrivent dans l'administration, rubrique Pages. Un fichier préparé peut les remplir une première fois, sans jamais remplacer un texte déjà écrit. Le site d'essai s'en sert : `browser-tests/texts.json` montre sa forme.
+
+```
+docker compose cp textes.json site:/tmp/textes.json
+docker compose exec site load-texts /tmp/textes.json
 ```
 
 Les e-mails du site ne partent pas : une messagerie d'essai les garde sur l'ordinateur, sur <http://localhost:8025>.
@@ -50,7 +57,7 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 | --- | --- | --- |
 | `core` | Logique métier : les règles de gestion | Aucun autre module |
 | `publicsite` | Pages vues par les visiteurs | `core` |
-| `admin` | Administration : connexion et réglages de sécurité | `core` |
+| `admin` | Administration : connexion, contenus et réglages | `core` |
 
 - `src/main/resources/db/migration` : les changements de la base, un fichier daté par changement.
 - `src/main/resources/templates` et `static` : les pages et les styles, repris du design system du site.
@@ -59,7 +66,7 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 - `tools` : le blocage des secrets et le contrôle des failles connues.
 - `database` et `mail` : les images de PostgreSQL et de la messagerie d'essai, avec leurs corrections de sécurité.
 
-Construit avec Spring Boot, Spring Security, Thymeleaf, React, PostgreSQL et Playwright.
+Construit avec Spring Boot, Spring Security, Thymeleaf, React, PostgreSQL, libvips, PDFBox et Playwright.
 
 ## Licences
 
