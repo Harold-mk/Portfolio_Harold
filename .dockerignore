@@ -4,3 +4,7 @@
 !mvnw
 !pom.xml
 !src
+!admin-ui
+!tools/access-link
+admin-ui/node_modules
+admin-ui/dist

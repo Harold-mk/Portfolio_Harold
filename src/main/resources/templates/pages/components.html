@@ -19,7 +19,7 @@
             <h2 class="titre-section" id="colors" th:text="#{components.colors}">Couleurs</h2>
             <ul class="swatches">
                 <li class="swatch" th:each="token : ${ {'fond','quadrillage','filet','carte','encre','gris-doux','gris-moyen','bleu','marqueur','bouton','bande','sur-bande-bleu'} }">
-                    <i th:style="|background: var(--${token})|"></i><code th:text="${token}">encre</code>
+                    <i th:data-token="${token}"></i><code th:text="${token}">encre</code>
                 </li>
             </ul>
         </div>
@@ -40,10 +40,10 @@
         <div class="colonnes">
             <h2 class="titre-section" id="spaces" th:text="#{components.spaces}">Espaces</h2>
             <ul class="specimen">
-                <li class="space"><span th:text="#{components.space-margin}"></span><i style="width: var(--marge)"></i></li>
-                <li class="space"><span th:text="#{components.space-heading}"></span><i style="width: var(--sous-titre)"></i></li>
-                <li class="space"><span th:text="#{components.space-gutter}"></span><i style="width: var(--gouttiere)"></i></li>
-                <li class="space"><span th:text="#{components.space-button}"></span><i style="width: var(--entre-boutons)"></i></li>
+                <li class="space"><span th:text="#{components.space-margin}"></span><i data-space="marge"></i></li>
+                <li class="space"><span th:text="#{components.space-heading}"></span><i data-space="sous-titre"></i></li>
+                <li class="space"><span th:text="#{components.space-gutter}"></span><i data-space="gouttiere"></i></li>
+                <li class="space"><span th:text="#{components.space-button}"></span><i data-space="entre-boutons"></i></li>
             </ul>
         </div>
     </section>
@@ -80,12 +80,12 @@
     <section class="section" aria-labelledby="fields">
         <div class="colonnes">
             <h2 class="titre-section" id="fields" th:text="#{components.fields}">Champs</h2>
-            <form class="form" novalidate onsubmit="return false">
+            <div class="form" role="group" aria-labelledby="fields">
                 <div class="champ"><label for="name" th:text="#{components.field-name}">Nom</label><input class="saisie" id="name" autocomplete="off"></div>
                 <div class="champ"><label for="company"><th:block th:text="#{components.field-company}"></th:block><small th:text="#{components.field-optional}"></small></label><input class="saisie" id="company" autocomplete="off"></div>
                 <div class="champ"><label for="email" th:text="#{components.field-email}">E-mail</label><input class="saisie" id="email" type="email" autocomplete="off" value="camille.martin@" aria-invalid="true" aria-describedby="email-error">
                     <p class="faute" id="email-error" th:text="#{components.field-error}"></p></div>
-            </form>
+            </div>
         </div>
     </section>
 

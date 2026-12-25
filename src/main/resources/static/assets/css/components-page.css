@@ -82,3 +82,53 @@
     margin-bottom: var(--ligne-haut);
   }
 }
+
+/* Une couleur et une largeur par jeton. La page ne contient aucun style : le navigateur les refuse (SEC-10). */
+[data-token="fond"] {
+  background: var(--fond);
+}
+[data-token="quadrillage"] {
+  background: var(--quadrillage);
+}
+[data-token="filet"] {
+  background: var(--filet);
+}
+[data-token="carte"] {
+  background: var(--carte);
+}
+[data-token="encre"] {
+  background: var(--encre);
+}
+[data-token="gris-doux"] {
+  background: var(--gris-doux);
+}
+[data-token="gris-moyen"] {
+  background: var(--gris-moyen);
+}
+[data-token="bleu"] {
+  background: var(--bleu);
+}
+[data-token="marqueur"] {
+  background: var(--marqueur);
+}
+[data-token="bouton"] {
+  background: var(--bouton);
+}
+[data-token="bande"] {
+  background: var(--bande);
+}
+[data-token="sur-bande-bleu"] {
+  background: var(--sur-bande-bleu);
+}
+[data-space="marge"] {
+  width: var(--marge);
+}
+[data-space="sous-titre"] {
+  width: var(--sous-titre);
+}
+[data-space="gouttiere"] {
+  width: var(--gouttiere);
+}
+[data-space="entre-boutons"] {
+  width: var(--entre-boutons);
+}

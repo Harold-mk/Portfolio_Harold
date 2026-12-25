@@ -5,3 +5,4 @@
 *.png binary
 *.webp binary
 *.woff2 binary
+tools/access-link text eol=lf
