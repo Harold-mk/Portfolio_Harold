@@ -1,8 +1,15 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type Problem, get, post } from "./api";
+import { CategoriesBox } from "./CategoriesBox";
+import { CONTACTS, type Contact, ContactBox } from "./ContactBox";
+import { type Cv, CvBox } from "./CvBox";
 import { Dialog } from "./Dialog";
+import { DomainsBox } from "./DomainsBox";
 import { BackupCodeField, CodeField, CopyButton, PasswordField, codeProblem, valueOf } from "./fields";
 import { BackupCodeList, type Phone, PhoneKey } from "./phone";
+import { Buttons, CancelButton, Line, Title } from "./parts";
+import type { Domain } from "./career";
+import type { Category } from "./projects";
 import { REQUIRED_PASSWORD, day, explain } from "./texts";
 import { useSubmit } from "./useSubmit";
 
@@ -16,6 +23,10 @@ interface Status {
 }
 
 type Box =
+  | { kind: "cv" }
+  | { kind: "contact"; field: keyof Contact }
+  | { kind: "categories" }
+  | { kind: "domains" }
   | { kind: "confirm"; action: Action }
   | { kind: "password" }
   | { kind: "phone"; phone: Phone }
@@ -37,15 +48,30 @@ interface SettingsProps {
   onBlocked: (until: string) => void;
 }
 
-/** Réglages. À cette étape, seul le groupe Sécurité existe. */
+/** Réglages : une ligne, une boîte. */
 export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: SettingsProps) {
   const [status, setStatus] = useState<Status | null>(null);
+  const [cv, setCv] = useState<Cv | null>(null);
+  const [contact, setContact] = useState<Contact>({ email: "", linkedin: "", github: "" });
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [domains, setDomains] = useState<Domain[]>([]);
   const [error, setError] = useState("");
   const [openBox, setBox] = useState<Box | null>(null);
   const box = paused ? null : openBox;
   const refresh = useCallback(async () => {
     try {
-      setStatus(await get<Status>("/api/security"));
+      const [security, document, allCategories, allDomains, links] = await Promise.all([
+        get<Status>("/api/security"),
+        get<Cv | undefined>("/api/cv"),
+        get<Category[]>("/api/categories"),
+        get<Domain[]>("/api/domains"),
+        get<Contact>("/api/contact"),
+      ]);
+      setCategories(allCategories);
+      setDomains(allDomains);
+      setContact(links);
+      setCv(document ?? null);
+      setStatus(security);
       setError("");
     } catch {
       setError(explain({ problem: "NETWORK" }));
@@ -54,6 +80,10 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
   useEffect(() => void refresh(), [refresh]);
 
   const close = () => setBox(null);
+  const saved = () => {
+    close();
+    onToast("Le site est à jour.");
+  };
   const confirmed = async (action: Action) => {
     if (action === "PASSWORD") {
       setBox({ kind: "password" });
@@ -72,13 +102,39 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
 
   return (
     <>
+      <Title name="Réglages" />
+      {error && (
+        <p className="ad-erreur" role="alert">
+          {error}
+        </p>
+      )}
+      <section className="ad-groupe">
+        <h2>Site</h2>
+        {status && (
+          <ul className="ad-liste">
+            <Line name="CV" value={cv?.name ?? <span className="ad-etat ad-etat--brouillon">À ajouter</span>} onOpen={() => setBox({ kind: "cv" })} />
+            {(Object.keys(CONTACTS) as (keyof Contact)[]).map((field) => (
+              <Line
+                key={field}
+                name={CONTACTS[field]}
+                value={contact[field].replace(/^https:\/\/(www\.)?/, "") || <span className="ad-etat ad-etat--brouillon">À écrire</span>}
+                onOpen={() => setBox({ kind: "contact", field })}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="ad-groupe">
+        <h2>Listes</h2>
+        {status && (
+          <ul className="ad-liste">
+            <Line name="Catégories des projets" value={categories.length} onOpen={() => setBox({ kind: "categories" })} />
+            <Line name="Domaines de compétences" value={domains.length} onOpen={() => setBox({ kind: "domains" })} />
+          </ul>
+        )}
+      </section>
       <section className="ad-groupe">
         <h2>Sécurité</h2>
-        {error && (
-          <p className="ad-erreur" role="alert">
-            {error}
-          </p>
-        )}
         {status && (
           <ul className="ad-liste">
             <Line
@@ -99,6 +155,47 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
           </ul>
         )}
       </section>
+      {box?.kind === "cv" && (
+        <CvBox
+          cv={cv}
+          onChanged={(changed) => {
+            setCv(changed);
+            onToast("Le CV est à jour.");
+          }}
+          onClose={close}
+        />
+      )}
+      {box?.kind === "categories" && (
+        <CategoriesBox
+          categories={categories}
+          onSaved={(changed) => {
+            setCategories(changed);
+            saved();
+          }}
+          onClose={close}
+        />
+      )}
+      {box?.kind === "domains" && (
+        <DomainsBox
+          domains={domains}
+          onSaved={(changed) => {
+            setDomains(changed);
+            saved();
+          }}
+          onClose={close}
+        />
+      )}
+      {box?.kind === "contact" && (
+        <ContactBox
+          field={box.field}
+          value={contact[box.field]}
+          onSaved={(changed) => {
+            setContact(changed);
+            saved();
+          }}
+          onClose={close}
+        />
+      )}
       {box?.kind === "confirm" && <ConfirmBox action={box.action} onConfirmed={confirmed} onBlocked={onBlocked} onClose={close} />}
       {box?.kind === "password" && <PasswordBox onChanged={onPasswordChanged} onClose={close} />}
       {box?.kind === "phone" && <PhoneBox phone={box.phone} onLinked={linked} onClose={close} />}
@@ -130,37 +227,6 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
         </Dialog>
       )}
     </>
-  );
-}
-
-function Line({ name, value, onOpen }: { name: string; value: string; onOpen: () => void }) {
-  return (
-    <li>
-      <button type="button" className="ad-ligne" onClick={onOpen}>
-        <b>{name}</b>
-        <small>{value}</small>
-      </button>
-    </li>
-  );
-}
-
-function CancelButton({ onClose }: { onClose: () => void }) {
-  return (
-    <button type="button" className="ad-action" onClick={onClose}>
-      Annuler
-    </button>
-  );
-}
-
-function Buttons({ verb, busy, onClose, children }: { verb: string; busy: boolean; onClose: () => void; children?: ReactNode }) {
-  return (
-    <div className="ad-actions">
-      <button className="ad-bouton" aria-disabled={busy}>
-        {verb}
-      </button>
-      <CancelButton onClose={onClose} />
-      {children}
-    </div>
   );
 }
 

@@ -1,7 +1,15 @@
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Session, post } from "./api";
 import { Dialog } from "./Dialog";
 import { BrushMark, SignatureLine } from "./drawings";
+import { Media } from "./Media";
+import { PageEditor } from "./PageEditor";
+import { PageList } from "./PageList";
+import { pageAt } from "./pages";
+import { PageLink, Title } from "./parts";
+import { Profile } from "./Profile";
+import { ProjectEditor } from "./ProjectEditor";
+import { NEW_PROJECT, ProjectList } from "./ProjectList";
 import { Settings } from "./Settings";
 import { time } from "./texts";
 import { useInactivity } from "./useInactivity";
@@ -19,8 +27,11 @@ const SECTIONS = [
 
 export const HOME = "/articles";
 
+const PROJECT = /^\/projets\/([^/]+)$/;
+
+/** Une adresse de l'administration : une rubrique, ou un contenu ouvert dans son éditeur. */
 export function isSection(path: string): boolean {
-  return SECTIONS.some((section) => section.path === path);
+  return SECTIONS.some((section) => section.path === path) || PROJECT.test(path) || pageAt(path) !== undefined;
 }
 
 interface FrameProps {
@@ -28,7 +39,9 @@ interface FrameProps {
   /** Le site ne répond plus. Le message reste jusqu'à la prochaine réponse. */
   failure: string;
   path: string;
-  navigate: (path: string) => void;
+  /** Change à chaque page ouverte : l'éditeur repart alors de zéro. */
+  visit: number;
+  navigate: (path: string, replace?: boolean) => void;
   refresh: () => Promise<boolean>;
   onSignOut: () => Promise<void>;
   onPasswordChanged: () => Promise<void>;
@@ -36,7 +49,7 @@ interface FrameProps {
 }
 
 /** Le cadre de l'administration : le menu, puis la rubrique ouverte. */
-export function Frame({ session, failure, path, navigate, refresh, onSignOut, onPasswordChanged, onBlocked }: FrameProps) {
+export function Frame({ session, failure, path, visit, navigate, refresh, onSignOut, onPasswordChanged, onBlocked }: FrameProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const main = useRef<HTMLElement>(null);
@@ -54,9 +67,14 @@ export function Frame({ session, failure, path, navigate, refresh, onSignOut, on
     }
   };
 
+  const project = PROJECT.exec(path)?.[1];
+  const page = pageAt(path);
+  const isEditor = Boolean(project ?? page);
   useEffect(() => {
-    document.title = `${section.name} – Administration`;
-  }, [section]);
+    if (!isEditor) {
+      document.title = `${section.name} – Administration`;
+    }
+  }, [section, isEditor]);
   useEffect(() => {
     if (!toast) {
       return;
@@ -79,37 +97,29 @@ export function Frame({ session, failure, path, navigate, refresh, onSignOut, on
     };
   }, [menuOpen]);
 
-  const open = (event: MouseEvent<HTMLAnchorElement>, target: string) => {
-    // Un nouvel onglet demandé par Harold reste un nouvel onglet.
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+  const open = (target: string, replace?: boolean) => {
+    navigate(target, replace);
+    if (replace) {
       return;
     }
-    event.preventDefault();
     setMenuOpen(false);
-    navigate(target);
     main.current?.focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: "instant" });
   };
   const signature = (
-    <a className="ad-signature" href={HOME} aria-label="Harold, administration" onClick={(event) => open(event, HOME)}>
+    <PageLink className="ad-signature" to={HOME} label="Harold, administration" navigate={open}>
       Harold
       <SignatureLine />
-    </a>
+    </PageLink>
   );
   const links = SECTIONS.map(({ path: target, name, startsGroup }) => (
-    <a
-      key={target}
-      href={target}
-      className={startsGroup ? "ad-nav-groupe" : undefined}
-      aria-current={target === section.path ? "page" : undefined}
-      onClick={(event) => open(event, target)}
-    >
+    <PageLink key={target} to={target} className={startsGroup ? "ad-nav-groupe" : undefined} current={target === section.path} navigate={open}>
       {target === section.path && <BrushMark />}
       <span>{name}</span>
-    </a>
+    </PageLink>
   ));
-
-  return (
+  const paused = closingAt !== null;
+  const frame = (
     <div className="ad-cadre">
       <a className="saut" href="#contenu">
         Aller au contenu
@@ -134,14 +144,33 @@ export function Frame({ session, failure, path, navigate, refresh, onSignOut, on
           <BottomLinks onSignOut={onSignOut} />
         </nav>
       </header>
-      <main className="ad-colonne" id="contenu" tabIndex={-1} ref={main}>
-        <div className="ad-titre">
-          <h1>{section.name}</h1>
-        </div>
-        {section.path === "/reglages" && (
-          <Settings paused={closingAt !== null} onToast={setToast} onPasswordChanged={onPasswordChanged} onBlocked={onBlocked} />
+      <main className="ad-colonne ad-depot" id="contenu" tabIndex={-1} ref={main}>
+        {section.path === "/medias" ? (
+          <Media paused={paused} onToast={setToast} />
+        ) : section.path === "/projets" ? (
+          <ProjectList navigate={open} />
+        ) : section.path === "/profil" ? (
+          <Profile paused={paused} onToast={setToast} />
+        ) : section.path === "/pages" ? (
+          <PageList navigate={open} />
+        ) : section.path === "/reglages" ? (
+          <Settings paused={paused} onToast={setToast} onPasswordChanged={onPasswordChanged} onBlocked={onBlocked} />
+        ) : (
+          <Title name={section.name} />
         )}
       </main>
+    </div>
+  );
+
+  return (
+    <>
+      {project ? (
+        <ProjectEditor key={visit} id={path === NEW_PROJECT ? null : project} paused={paused} navigate={open} onToast={setToast} />
+      ) : page ? (
+        <PageEditor key={visit} id={page} paused={paused} navigate={open} onToast={setToast} />
+      ) : (
+        frame
+      )}
       {closingAt && (
         <Dialog title={"Toujours là\u00a0?"} onClose={stay}>
           <p>Sans réponse, votre session se ferme à {time(closingAt)}.</p>
@@ -163,7 +192,7 @@ export function Frame({ session, failure, path, navigate, refresh, onSignOut, on
       <p className={`ad-avis ${failure || toast ? "ad-visible" : ""}`} role="status">
         {failure || toast}
       </p>
-    </div>
+    </>
   );
 }
 
