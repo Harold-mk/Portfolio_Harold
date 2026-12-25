@@ -24,17 +24,36 @@ services:
       DATABASE_URL: jdbc:postgresql://database:5432/portfolio
       DATABASE_USER: portfolio
       SITE_SHOW_COMPONENTS: "true"
+      MAIL_HOST: mail
+      # SEC-02 : créée au premier lancement, dans un volume de Docker. Elle n'entre ni dans l'image, ni dans le dépôt.
+      ACCESS_KEY_FILE: /keys/access.key
+      ACCESS_KEY_CREATE: "true"
+    volumes:
+      - keys:/keys
     ports:
       # Visible depuis cet ordinateur seulement.
       - "127.0.0.1:8080:8080"
     depends_on:
       database:
         condition: service_healthy
+      mail:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/fr"]
       interval: 2s
       timeout: 3s
       retries: 45
+
+  # Messagerie d'essai : elle garde les e-mails du site sur cet ordinateur, et n'en envoie aucun. http://localhost:8025
+  mail:
+    build: mail
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_DISABLE_VERSION_CHECK: "true"
+    volumes:
+      - mail:/data
+    ports:
+      - "127.0.0.1:8025:8025"
 
   # Tests dans le navigateur : docker compose run --rm browser-tests
   # Le conteneur donne les mêmes captures d'écran partout, sous Windows comme sur GitHub.
@@ -43,17 +62,96 @@ services:
     profiles: [tests]
     working_dir: /work
     environment:
-      SITE_URL: http://site:8080
       CI: ${CI:-}
     volumes:
       - ./browser-tests:/work
       - browser-tests-modules:/work/node_modules
+      - access-links:/access-links
     ipc: host
+    # Le même réseau que le site d'essai : les adresses localhost et admin.localhost y marchent comme sur l'ordinateur.
+    network_mode: service:site-tests
     depends_on:
-      site:
+      site-tests:
         condition: service_healthy
+      access-links-tests:
+        condition: service_started
     entrypoint: ["sh", "-c", "npm ci --silent --no-audit --no-fund && npx tsc && npx playwright test \"$$@\"", "--"]
+
+  # Le site des tests a sa propre base, vide à chaque lancement : le compte de Harold n'est jamais touché.
+  site-tests:
+    image: portfolio-site
+    pull_policy: never
+    profiles: [tests]
+    environment:
+      DATABASE_URL: jdbc:postgresql://database-tests:5432/portfolio
+      DATABASE_USER: portfolio
+      SITE_SHOW_COMPONENTS: "true"
+      # Les alertes des tests n'arrivent pas dans la messagerie d'essai de Harold. Les tests Java les vérifient.
+      REGULAR_TASKS: "false"
+      ACCESS_KEY_FILE: /tmp/access.key
+      ACCESS_KEY_CREATE: "true"
+    extra_hosts:
+      - "admin.localhost:127.0.0.1"
+    depends_on:
+      database-tests:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/fr"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+
+  database-tests:
+    image: portfolio-database
+    pull_policy: never
+    profiles: [tests]
+    environment:
+      POSTGRES_DB: portfolio
+      POSTGRES_USER: portfolio
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql:mode=1777
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "portfolio", "-d", "portfolio"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Lance la vraie commande du serveur (SEC-06) quand un test demande un lien.
+  access-links-tests:
+    image: portfolio-site
+    pull_policy: never
+    profiles: [tests]
+    environment:
+      DATABASE_URL: jdbc:postgresql://database-tests:5432/portfolio
+      DATABASE_USER: portfolio
+      ACCESS_KEY_FILE: /tmp/access.key
+      ACCESS_KEY_CREATE: "true"
+    volumes:
+      - access-links:/access-links
+    init: true
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while sleep 0.3; do
+          if [ -e /access-links/ask ]; then
+            rm /access-links/ask
+            access-link > /access-links/answer.part && mv /access-links/answer.part /access-links/answer
+          fi
+        done
+    depends_on:
+      site-tests:
+        condition: service_healthy
 
 volumes:
   database:
+  keys:
+  mail:
   browser-tests-modules:
+  # En mémoire, et ouvert aux deux conteneurs qui s'échangent un lien.
+  access-links:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: mode=0777
