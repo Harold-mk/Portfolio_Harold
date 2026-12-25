@@ -1,5 +1,5 @@
 // Compare les outils du projet à la liste publique des failles connues (SEC-25).
-//   node tools/vulnerabilities/scan.mjs                    outils Java et outils des tests
+//   node tools/vulnerabilities/scan.mjs                    outils Java, de l'administration et des tests
 //   node tools/vulnerabilities/scan.mjs image:latest ...   composants d'une image Docker
 // Une faille notée 7 sur 10 ou plus est un échec. Une faille sans note aussi : c'est le cas des outils piégés.
 import { spawnSync } from "node:child_process";
@@ -79,6 +79,7 @@ function main(images) {
   if (checks.length === 0) {
     const javaTools = listJavaTools();
     checks.push([`${javaTools.length} outils Java`, () => scanJavaTools(javaTools)]);
+    checks.push(["Outils de l'administration", () => runScanner("source", "--lockfile", join(root, "admin-ui/package-lock.json"))]);
     checks.push(["Outils des tests du navigateur", () => runScanner("source", "--lockfile", join(root, "browser-tests/package-lock.json"))]);
   }
   for (const [name, check] of checks) {

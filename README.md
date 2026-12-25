@@ -10,7 +10,15 @@ Il faut [Docker](https://docs.docker.com/get-started/get-docker/). Une commande 
 docker compose up --build --wait
 ```
 
-Le site est alors sur <http://localhost:8080>. Pour l'arrêter : `docker compose down`. Pour effacer aussi la base : `docker compose down --volumes`.
+Le site est alors sur <http://localhost:8080>. Pour l'arrêter : `docker compose down`. Pour effacer aussi la base, les accès et les e-mails : `docker compose down --volumes`.
+
+L'administration est sur <http://admin.localhost:8080>. Elle s'ouvre avec un mot de passe et le code d'une application comme Google Authenticator. Au premier accès, ou si l'un des deux est perdu, cette commande affiche un lien vers leurs réglages, valable 15 minutes et une seule fois :
+
+```
+docker compose exec site access-link
+```
+
+Les e-mails du site ne partent pas : une messagerie d'essai les garde sur l'ordinateur, sur <http://localhost:8025>.
 
 La page <http://localhost:8080/fr/composants> montre les composants communs. Elle n'existe que sur un ordinateur de développement.
 
@@ -19,12 +27,12 @@ La page <http://localhost:8080/fr/composants> montre les composants communs. Ell
 | Contrôle | Commande |
 | --- | --- |
 | Règles, modules et base de données (Java 25 et Docker) | `./mvnw verify` |
-| Chrome, Firefox et Safari, accessibilité, captures d'écran | `docker compose up --build --wait` puis `docker compose run --rm browser-tests` |
+| Chrome, Firefox et Safari, accessibilité, captures d'écran | `docker compose build` puis `docker compose run --rm browser-tests` |
 | Blocage des secrets (Node 26 et [Betterleaks](https://github.com/betterleaks/betterleaks) 1.10.1) | `node --test tools/secrets/` |
 | Failles connues des outils (Node 26, Java 25 et [OSV-Scanner](https://github.com/google/osv-scanner)) | `node tools/vulnerabilities/scan.mjs` |
-| Failles connues des images, une fois le site lancé | `node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest` |
+| Failles connues des images, une fois le site lancé | `node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-mail:latest` |
 
-GitHub lance les mêmes contrôles à chaque envoi.
+Les tests du navigateur ont leur propre site et leur propre base : le compte créé sur l'ordinateur ne change pas. GitHub lance les mêmes contrôles à chaque envoi.
 
 ## Avant le premier commit
 
@@ -42,16 +50,19 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 | --- | --- | --- |
 | `core` | Logique métier : les règles de gestion | Aucun autre module |
 | `publicsite` | Pages vues par les visiteurs | `core` |
-| `admin` | Administration, à venir | `core` |
+| `admin` | Administration : connexion et réglages de sécurité | `core` |
 
 - `src/main/resources/db/migration` : les changements de la base, un fichier daté par changement.
 - `src/main/resources/templates` et `static` : les pages et les styles, repris du design system du site.
+- `admin-ui` : les écrans de l'administration. Docker les fabrique avec le site.
 - `browser-tests` : les tests dans les navigateurs.
 - `tools` : le blocage des secrets et le contrôle des failles connues.
-- `database` : l'image de PostgreSQL, avec ses corrections de sécurité.
+- `database` et `mail` : les images de PostgreSQL et de la messagerie d'essai, avec leurs corrections de sécurité.
 
-Construit avec Spring Boot, Thymeleaf, PostgreSQL et Playwright.
+Construit avec Spring Boot, Spring Security, Thymeleaf, React, PostgreSQL et Playwright.
 
 ## Licences
 
 Les polices Schibsted Grotesk, Mynerve, Handlee et Noto Sans Math sont sous [SIL Open Font License](https://openfontlicense.org). Leur licence est à côté de chaque fichier, dans `src/main/resources/static/assets/fonts`.
+
+La liste des mots de passe volés vient de [SecLists](https://github.com/danielmiessler/SecLists), sous licence MIT. Le dépôt n'en garde que des empreintes. `tools/stolen-passwords/build.mjs` les refait.

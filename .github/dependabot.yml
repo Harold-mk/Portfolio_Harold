@@ -23,6 +23,13 @@ updates:
     cooldown:
       default-days: 7
 
+  - package-ecosystem: npm
+    directory: /admin-ui
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: maven
     directory: /
     schedule:
@@ -31,7 +38,7 @@ updates:
       default-days: 7
 
   - package-ecosystem: docker
-    directories: ["/", "/database"]
+    directories: ["/", "/database", "/mail"]
     schedule:
       interval: monthly
     cooldown:

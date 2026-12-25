@@ -63,7 +63,7 @@ jobs:
           sudo install /tmp/osv-scanner /usr/local/bin/osv-scanner
       - name: Vérifier que le contrôle refuse un outil ancien
         run: node --test tools/vulnerabilities/
-      - name: Outils Java et outils des tests
+      - name: Outils Java, de l'administration et des tests
         run: node tools/vulnerabilities/scan.mjs
 
   application:
@@ -96,8 +96,8 @@ jobs:
           node-version: 26
       - name: Installer OSV-Scanner
         run: *install-osv-scanner
-      - name: Failles connues dans les images du site et de la base
-        run: node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest
+      - name: Failles connues dans les images du site, de la base et de la messagerie
+        run: node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-mail:latest
       - name: Chrome, Firefox et Safari
         # Une faille dans une image ne doit pas cacher le résultat de ces tests.
         if: success() || failure()
@@ -111,4 +111,4 @@ jobs:
           retention-days: 7
       - name: Garder les journaux du site
         if: failure()
-        run: docker compose logs site
+        run: docker compose --profile tests logs site site-tests access-links-tests
