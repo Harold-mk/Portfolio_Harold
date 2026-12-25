@@ -1,0 +1,110 @@
+<!doctype html>
+<!--/* À propos (P-03, P-08, U-03). Un bloc sans contenu ne s'affiche pas. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/career.css}">
+        <link rel="stylesheet" th:href="@{/assets/css/about.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/career.js}"></script>
+    </th:block>
+</head>
+<body>
+<div class="content">
+    <div class="ouverture" data-opening>
+        <h1 class="titre-page" th:classappend="${about.isLong()} ? 'titre-page--long'"><th:block th:replace="~{fragments/texts :: words(${about.title()})}"/></h1>
+        <p class="introduction" th:unless="${about.phrase().isEmpty()}"><th:block th:replace="~{fragments/texts :: words(${about.phrase()})}"/></p>
+        <div class="boutons" th:if="${about.hasCv()}"><a class="bouton bouton--plein" href="/cv" download><th:block th:text="#{home.cv}">Télécharger mon CV</th:block><svg th:replace="~{fragments/drawings :: arrow('')}"></svg></a></div>
+        <em class="note en-volume" aria-hidden="true" th:unless="${about.isLong()}"><i><th:block th:text="#{about.me}">moi,</th:block> <br><th:block th:text="#{about.in-3d}">en 3D</th:block><svg th:replace="~{fragments/notes :: to-portrait}"></svg></i></em>
+        <svg class="fil" data-thread="opening" aria-hidden="true"></svg>
+        <img class="portrait" width="700" height="1508" fetchpriority="high" sizes="(min-width: 1160px) 21vw, (min-width: 576px) 380px, 66vw" th:src="@{/assets/avatar/standing-700.webp}" th:srcset="|@{/assets/avatar/standing-420.webp} 420w, @{/assets/avatar/standing-560.webp} 560w, @{/assets/avatar/standing-700.webp} 700w|" th:alt="#{about.portrait}">
+    </div>
+
+    <section class="histoire bande" aria-labelledby="histoire" th:unless="${about.story().isEmpty()}">
+        <div class="colonnes">
+            <h2 class="titre-section" id="histoire"><th:block th:text="#{about.story}">Mon histoire</th:block><em class="note note--expo" aria-hidden="true"><i>t = 0</i></em></h2>
+            <div class="recit-histoire"><p th:each="paragraph : ${about.story()}"><th:block th:replace="~{fragments/texts :: rich(${paragraph})}"/></p></div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="formation" th:unless="${about.education().isEmpty()}">
+        <div class="colonnes">
+            <h2 class="titre-section" id="formation" th:text="#{about.education}">Ma formation</h2>
+            <div class="parcours parcours--formation" data-career="education">
+                <svg class="fil" aria-hidden="true"></svg>
+                <ol>
+                    <li th:each="stage, place : ${about.education()}" th:class="${stage.ongoing()} ? 'en-cours'">
+                        <span class="quand"><th:block th:text="${stage.when()}">En cours</th:block><em class="note present" aria-hidden="true" th:if="${place.first and stage.ongoing()}"><i><th:block th:text="#{about.here}">j’en suis ici</th:block><svg th:replace="~{fragments/notes :: here}"></svg></i></em></span>
+                        <h3 th:text="${stage.title()}">Mon école</h3>
+                        <p class="fait" th:text="${stage.text()}">Le diplôme et la spécialité.</p>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="valeurs" th:unless="${about.values().isEmpty()}">
+        <h2 class="titre-section" id="valeurs" th:text="#{about.values}">Ce à quoi je tiens</h2>
+        <dl class="valeurs">
+            <div th:each="value : ${about.values()}" th:switch="${value.key()}">
+                <dt th:text="#{|about.${value.key()}|}">Rigueur</dt>
+                <dd><th:block th:replace="~{fragments/texts :: words(${value.text()})}"/></dd>
+                <dd class="note" aria-hidden="true" th:case="'rigour'"><i>A<svg th:replace="~{fragments/notes :: implies}"></svg>B<svg th:replace="~{fragments/notes :: implies}"></svg>C</i></dd>
+                <dd class="note" aria-hidden="true" th:case="'excellence'"><i>x &gt; μ</i></dd>
+                <dd class="note" aria-hidden="true" th:case="'sharing'"><i><th:block th:text="#{about.sharing-from}">f : moi</th:block><svg th:replace="~{fragments/notes :: gives}"></svg><th:block th:text="#{about.sharing-to}">vous</th:block></i></dd>
+                <dd class="note" aria-hidden="true" th:case="'curiosity'"><i>n + 1</i></dd>
+            </div>
+        </dl>
+    </section>
+
+    <!--/* Sans JavaScript, tous les domaines sont ouverts et chaque compétence montre ses projets. */-->
+    <section class="section" aria-labelledby="competences" th:unless="${about.domains().isEmpty()}">
+        <h2 class="titre-section" id="competences" th:text="#{about.skills}">Mes compétences</h2>
+        <p class="mode-emploi" data-help hidden th:if="${about.hasProof()}" th:text="#{about.skills-help}">Choisissez une compétence : le fil mène aux projets où je l’utilise.</p>
+        <div class="preuves" data-skills>
+            <svg class="fil" aria-hidden="true"></svg>
+            <div class="domaines">
+                <div class="domaine" data-domain th:each="domain, place : ${about.domains()}">
+                    <h3 th:text="${domain.name()}">Data et Machine Learning</h3>
+                    <div class="volet" th:id="|domaine-${place.count}|">
+                        <div th:unless="${domain.proven().isEmpty()}">
+                            <h4 th:text="#{about.proven}">Dans mes projets</h4>
+                            <ul class="prouvees">
+                                <li th:each="skill : ${domain.proven()}" data-skill th:data-proofs="${skill.proofs()}">
+                                    <span class="competence"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="${skill.name()}">Python</span></span>
+                                    <div class="deplie"><div><ul>
+                                        <li th:each="project : ${skill.projects()}"><a th:href="${project.path()}"><b th:text="${project.title().text()}">Un projet</b><small th:text="${project.categories()}">Finance</small></a></li>
+                                    </ul></div></div>
+                                </li>
+                            </ul>
+                        </div>
+                        <div th:unless="${domain.known().isEmpty()}">
+                            <h4 th:text="#{about.known}">Mes connaissances</h4>
+                            <ul class="notions"><li th:each="name : ${domain.known()}" th:text="${name}">Régression</li></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="preuves-projets" data-proofs hidden th:if="${about.hasProof()}">
+                <a class="preuve" th:each="project : ${about.proofs()}" th:href="${project.path()}" th:data-project="${project.id()}">
+                    <th:block th:replace="~{fragments/texts :: cover(${project}, '142px', '', false)}"/>
+                    <span><b th:text="${project.title().text()}">Un projet</b><small th:text="${project.categories()}">Finance</small></span>
+                </a>
+            </div>
+        </div>
+        <p class="lu" role="status" data-skills-status></p>
+    </section>
+
+    <section class="section" aria-labelledby="projet" th:unless="${about.goal().isEmpty() and about.search().isEmpty()}">
+        <h2 class="titre-section" id="projet" th:text="#{about.goal}">Mon projet</h2>
+        <p class="grande-phrase" th:unless="${about.goal().isEmpty()}"><th:block th:replace="~{fragments/texts :: sentences(${about.goal()})}"/></p>
+        <dl class="recherche" th:unless="${about.search().isEmpty()}">
+            <div th:each="line, place : ${about.search()}">
+                <dt th:text="#{|about.${line.key()}|}">Stage</dt>
+                <dd><th:block th:replace="~{fragments/texts :: words(${line.value()})}"/><small th:unless="${line.detail().isEmpty()}"><th:block th:replace="~{fragments/texts :: words(${line.detail()})}"/></small></dd>
+                <dd class="note puis" aria-hidden="true" th:if="${line.key() == 'internship' and about.search().size() > 1 and about.search().get(1).key() == 'apprenticeship'}"><i th:text="#{about.then}">puis</i><i><svg th:replace="~{fragments/notes :: then-wide}"></svg><svg th:replace="~{fragments/notes :: then-narrow}"></svg></i></dd>
+            </div>
+        </dl>
+    </section>
+</div>
+</body>
+</html>

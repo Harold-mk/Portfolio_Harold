@@ -1,0 +1,61 @@
+<!doctype html>
+<!--/* L'accueil (P-01, P-02, U-01). Un bloc sans contenu ne s'affiche pas. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/home.css}">
+    </th:block>
+</head>
+<body>
+<div class="content" th:with="pages=${T(dev.harold.portfolio.publicsite.SitePage)}">
+    <div class="scene">
+        <div class="toile">
+            <svg th:replace="~{fragments/avatar :: thread-wide}"></svg>
+            <svg th:replace="~{fragments/avatar :: thread-narrow}"></svg>
+            <img class="avatar" width="1674" height="878" fetchpriority="high" sizes="(min-width: 1160px) 58vw, 93vw" th:src="@{/assets/avatar/lying-1674.webp}" th:srcset="|@{/assets/avatar/lying-840.webp} 840w, @{/assets/avatar/lying-1674.webp} 1674w|" th:alt="#{home.avatar}">
+            <em class="note cafe" aria-hidden="true"><i>E = mc²</i><i th:text="#{home.coffee}">c = café</i><i class="cafe-fleche"><svg th:replace="~{fragments/avatar :: arrow-to-mug}"></svg></i></em>
+        </div>
+        <div class="texte">
+            <h1 class="titre-accueil" th:classappend="${home.isLong()} ? 'titre-accueil--long'"><th:block th:replace="~{fragments/texts :: words(${home.title()})}"/></h1>
+            <p class="introduction sous" th:unless="${home.phrase().isEmpty()}"><th:block th:replace="~{fragments/texts :: rich(${home.phrase().line()})}"/></p>
+            <p class="dispo" th:unless="${home.search().isEmpty()}"><th:block th:replace="~{fragments/texts :: strong(${home.search().line()})}"/></p>
+            <div class="boutons">
+                <a class="bouton bouton--plein" href="/cv" download th:if="${home.hasCv()}"><th:block th:text="#{home.cv}">Télécharger mon CV</th:block><svg th:replace="~{fragments/drawings :: arrow('')}"></svg></a>
+                <a class="bouton bouton--cadre" th:href="${pages.CONTACT.path(language)}"><svg th:replace="~{fragments/drawings :: frame-wide}"></svg><svg th:replace="~{fragments/drawings :: frame-narrow}"></svg><span th:text="#{footer.contact}">Me contacter</span></a>
+            </div>
+        </div>
+    </div>
+
+    <section class="section projet-pro" aria-labelledby="projet" th:unless="${home.goal().isEmpty()}">
+        <h2 class="titre-section" id="projet" th:text="#{home.goal}">Mon projet</h2>
+        <p class="grande-phrase"><th:block th:replace="~{fragments/texts :: sentences(${home.goal()})}"/></p>
+        <em class="note note--formule" aria-hidden="true"><i>y = f(x) + ε</i></em>
+    </section>
+
+    <section class="section moities" aria-labelledby="competences" th:unless="${home.domains().isEmpty()}">
+        <div>
+            <h2 class="titre-section" id="competences" th:text="#{home.skills}">Mes compétences</h2>
+            <a class="lien" th:href="${pages.ABOUT.path(language)}" th:text="#{home.all-skills}">Voir toutes mes compétences</a>
+        </div>
+        <ul class="liste domaines-courts">
+            <li th:each="domain : ${home.domains()}"><th:block th:text="${domain.name()}">Data et Machine Learning</th:block><em class="note" aria-hidden="true" th:unless="${domain.formula().isEmpty()}"><i th:text="${domain.formula()}">min Σ(y − ŷ)²</i></em></li>
+        </ul>
+    </section>
+
+    <section class="section" aria-labelledby="phares" th:unless="${home.featured().isEmpty()}">
+        <div class="tete">
+            <h2 class="titre-section titre-phares" id="phares"><th:block th:text="#{home.featured}">Mes projets phares</th:block><em class="note note--expo" aria-hidden="true" th:if="${home.isFull()}"><i>top-k, k = 3</i></em></h2>
+            <a class="lien" th:href="${pages.WORK.path(language)}" th:text="#{home.all-work}">Voir toutes mes réalisations</a>
+        </div>
+        <div class="phares">
+            <a class="phare" th:each="card, place : ${home.featured()}" th:href="${card.path()}">
+                <th:block th:replace="~{fragments/texts :: cover(${card}, ${place.first ? '(min-width: 1160px) 55vw, 92vw' : '(min-width: 1160px) 29vw, 92vw'}, '', false)}"/>
+                <span class="details"><span th:text="${card.categories()}">Intelligence artificielle</span><span class="nb" th:text="${card.date()}">octobre 2026</span></span>
+                <h3><th:block th:replace="~{fragments/texts :: words(${card.title()})}"/></h3>
+                <p><th:block th:replace="~{fragments/texts :: words(${card.phrase()})}"/></p>
+            </a>
+        </div>
+    </section>
+</div>
+</body>
+</html>

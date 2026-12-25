@@ -1,6 +1,7 @@
 package dev.harold.portfolio.publicsite;
 
 import java.util.Map;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.resource.ResourceUrlProvider;
 import org.thymeleaf.context.IExpressionContext;
@@ -13,6 +14,7 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
  * Spring le fait déjà en écrivant la réponse. Ici, il n'y a pas encore de réponse.
  */
 @Component
+@ConditionalOnWebApplication
 class AssetLinks extends AbstractLinkBuilder {
 
     private final ResourceUrlProvider files;

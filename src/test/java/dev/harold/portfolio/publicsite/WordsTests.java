@@ -37,10 +37,23 @@ class WordsTests {
     @DisplayName("Page d'un projet : une ligne vide sépare deux paragraphes, et deux crochets portent le marqueur")
     void paragraphs() {
         assertThat(Words.of(new Text("Il fallait [[une source]].\n\n\nEnsuite", ""), Language.FRENCH).paragraphs()).containsExactly(
-                new Paragraph(List.of(new Piece("Il fallait ", false), new Piece("une source", true), new Piece(".", false)), false),
-                new Paragraph(List.of(new Piece("Ensuite", false)), false));
+                new Paragraph(List.of(new Piece("Il fallait ", false, ""), new Piece("une source", true, ".")), false),
+                new Paragraph(List.of(new Piece("Ensuite", false, "")), false));
         assertThat(Words.of(new Text(" \n ", ""), Language.FRENCH).paragraphs()).isEmpty();
         assertThat(Words.of(new Text("un [[ouvert et ]] vide [[]]", ""), Language.FRENCH).paragraphs()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Accueil : la ponctuation reste collée aux mots marqués, et la première phrase se sépare de la suite")
+    void signsAndSentences() {
+        assertThat(Words.of(new Text("Connais-tu [[ce mot]] ? Non, [[pas lui]] !", ""), Language.FRENCH).line().pieces()).containsExactly(
+                new Piece("Connais-tu ", false, ""), new Piece("ce mot", true, "\u00a0?"), new Piece(" Non, ", false, ""), new Piece("pas lui", true, "\u00a0!"));
+        List<Paragraph> two = Words.of(new Text("Une phrase [[finie]]. Puis une autre. Et une fin.", ""), Language.FRENCH).sentences();
+        assertThat(two).hasSize(2);
+        assertThat(two.getFirst().pieces().getLast()).isEqualTo(new Piece("finie", true, "."));
+        assertThat(two.getLast().pieces()).containsExactly(new Piece("Puis une autre. Et une fin.", false, ""));
+        assertThat(Words.of(new Text("Version 2.0 seule", ""), Language.FRENCH).sentences()).hasSize(1);
+        assertThat(Words.NONE.sentences()).isEmpty();
     }
 
     @Test

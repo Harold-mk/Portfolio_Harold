@@ -31,7 +31,7 @@ import tools.jackson.databind.JsonNode;
  * Le site entier, avec une vraie base et une vraie messagerie d'essai. L'administration répond à 127.0.0.1,
  * le site public à localhost. Chaque test commence sans compte, à la même heure.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"admin.address=http://127.0.0.1", "files.folder=target/test-files"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"admin.address=http://127.0.0.1", "files.folder=${test.files:target/test-files}"})
 @Import({TestDatabase.class, TestMailbox.class, TestImageTool.class, AdminTest.Time.class})
 abstract class AdminTest {
 

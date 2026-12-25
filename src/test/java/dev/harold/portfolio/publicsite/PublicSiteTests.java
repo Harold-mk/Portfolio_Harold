@@ -13,8 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dev.harold.portfolio.core.Language;
 import dev.harold.portfolio.core.SiteChanges;
+import dev.harold.portfolio.core.media.CurriculumVitae;
 import dev.harold.portfolio.core.media.Images;
 import dev.harold.portfolio.core.page.Pages;
+import dev.harold.portfolio.core.profile.Milestones;
+import dev.harold.portfolio.core.profile.Skills;
 import dev.harold.portfolio.core.settings.SiteSettings;
 import java.util.Arrays;
 import java.util.stream.Stream;
@@ -32,7 +35,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PublicSiteController.class)
-@Import({PublicSiteConfiguration.class, PageFrame.class, PublicPages.class, PreparedPages.class, AssetLinks.class})
+@Import({PublicSiteConfiguration.class, PageFrame.class, PublicPages.class, SitePages.class, Career.class, PreparedPages.class, AssetLinks.class})
 class PublicSiteTests {
 
     @Autowired
@@ -49,6 +52,18 @@ class PublicSiteTests {
 
     @MockitoBean
     private Images images;
+
+    @MockitoBean
+    private CurriculumVitae cv;
+
+    @MockitoBean
+    private Skills skills;
+
+    @MockitoBean
+    private Milestones milestones;
+
+    @MockitoBean
+    private ShareImages shareImages;
 
     @MockitoBean
     private SiteChanges changes;

@@ -1,5 +1,5 @@
 /** Site public : les pages vues par les visiteurs. */
-@ApplicationModule(displayName = "Site public", allowedDependencies = {"core", "core :: media", "core :: page", "core :: project", "core :: settings"})
+@ApplicationModule(displayName = "Site public", allowedDependencies = {"core", "core :: media", "core :: page", "core :: profile", "core :: project", "core :: settings"})
 package dev.harold.portfolio.publicsite;
 
 import org.springframework.modulith.ApplicationModule;

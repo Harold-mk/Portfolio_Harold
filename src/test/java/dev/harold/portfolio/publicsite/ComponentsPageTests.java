@@ -9,8 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.harold.portfolio.core.SiteChanges;
+import dev.harold.portfolio.core.media.CurriculumVitae;
 import dev.harold.portfolio.core.media.Images;
 import dev.harold.portfolio.core.page.Pages;
+import dev.harold.portfolio.core.profile.Milestones;
+import dev.harold.portfolio.core.profile.Skills;
 import dev.harold.portfolio.core.settings.SiteSettings;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = PublicSiteController.class, properties = "site.show-components=true")
-@Import({PublicSiteConfiguration.class, PageFrame.class, PublicPages.class, PreparedPages.class, AssetLinks.class})
+@Import({PublicSiteConfiguration.class, PageFrame.class, PublicPages.class, SitePages.class, Career.class, PreparedPages.class, AssetLinks.class})
 class ComponentsPageTests {
 
     @Autowired
@@ -40,6 +43,18 @@ class ComponentsPageTests {
 
     @MockitoBean
     private Images images;
+
+    @MockitoBean
+    private CurriculumVitae cv;
+
+    @MockitoBean
+    private Skills skills;
+
+    @MockitoBean
+    private Milestones milestones;
+
+    @MockitoBean
+    private ShareImages shareImages;
 
     @MockitoBean
     private SiteChanges changes;

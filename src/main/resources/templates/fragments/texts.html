@@ -1,0 +1,23 @@
+<!doctype html>
+<!--/* Les textes des contenus. Chacun est échappé : aucune balise saisie n'arrive dans la page (SEC-07). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Un texte. Dans l'aperçu, une traduction absente reste en français, soulignée. */-->
+<th:block th:fragment="words(words)"><span class="absent" lang="fr" th:if="${words.borrowed()}" th:text="${words.text()}"></span><th:block th:unless="${words.borrowed()}" th:text="${words.text()}"/></th:block>
+
+<!--/* Un paragraphe, avec ses coups de marqueur. La ponctuation reste collée aux mots marqués. */-->
+<th:block th:fragment="rich(paragraph)"><span th:attr="lang=${paragraph.borrowed() ? 'fr' : null}" th:class="${paragraph.borrowed() ? 'absent' : null}" th:remove="${paragraph.borrowed() ? 'none' : 'tag'}"><th:block th:each="piece : ${paragraph.pieces()}"><span class="nb" th:if="${piece.marked()}"><mark class="marqueur"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="${piece.text()}">avec sa source</span></mark><th:block th:text="${piece.sign()}"/></span><th:block th:unless="${piece.marked()}" th:text="${piece.text()}"/></th:block></span></th:block>
+
+<!--/* Une grande phrase : la première en encre, la suite en gris. */-->
+<th:block th:fragment="sentences(words)"><th:block th:each="sentence, place : ${words.sentences()}"><th:block th:if="${place.first}"><th:block th:replace="~{fragments/texts :: rich(${sentence})}"/></th:block><i th:unless="${place.first}"><th:block th:replace="~{fragments/texts :: rich(${sentence})}"/></i>[[${place.last ? '' : ' '}]]</th:block></th:block>
+
+<!--/* Un paragraphe dont les mots choisis sortent en gras. */-->
+<th:block th:fragment="strong(paragraph)"><span th:attr="lang=${paragraph.borrowed() ? 'fr' : null}" th:class="${paragraph.borrowed() ? 'absent' : null}" th:remove="${paragraph.borrowed() ? 'none' : 'tag'}"><th:block th:each="piece : ${paragraph.pieces()}"><th:block th:if="${piece.marked()}"><b th:text="${piece.text()}">stage</b><th:block th:text="${piece.sign()}"/></th:block><th:block th:unless="${piece.marked()}" th:text="${piece.text()}"/></th:block></span></th:block>
+
+<!--/* L'image d'un projet dans une liste, ou le dessin de sa catégorie. Le titre est juste à côté : l'image n'a pas à le répéter. */-->
+<th:block th:fragment="cover(card, sizes, kind, first)">
+    <span class="cadre" th:if="${card.image()}" th:classappend="${kind}"><img alt="" th:loading="${first} ? 'eager' : 'lazy'" th:fetchpriority="${first} ? 'high'" decoding="async" th:sizes="${sizes}" th:src="${card.image().source()}" th:srcset="${card.image().sources()}" th:width="${card.image().width()}" th:height="${card.image().height()}" th:classappend="${card.image().isTall()} ? 'haute'"></span>
+    <span class="couverture" th:unless="${card.image()}" th:classappend="${card.drawing().isLight()} ? 'couverture--claire'"><svg th:replace="~{fragments/drawings :: cover(${card.drawing()})}"></svg></span>
+</th:block>
+</body>
+</html>

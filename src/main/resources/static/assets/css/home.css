@@ -1,0 +1,379 @@
+/* L'accueil, et les composants du design system qui le forment : Fil, GrandePhrase, ListeCourte et CartePhare. */
+
+/* ---------- haut de la page : l'avatar sur son fil, et l'accroche ---------- */
+
+.haut {
+  position: relative;
+  z-index: 5;
+}
+.scene {
+  position: relative;
+  overflow: hidden;
+  /* L'en-tête est posé sur la scène. */
+  margin-top: calc(-24px * var(--s) - var(--cible));
+  height: max(calc(840px * var(--s)), 100vh);
+  height: max(calc(840px * var(--s)), 100svh);
+}
+.toile {
+  position: absolute;
+  inset: 0;
+}
+.fil-avatar {
+  --origine: calc(var(--bord) - var(--marge) * var(--s));
+  position: absolute;
+  top: 0;
+  left: var(--origine);
+  overflow: visible;
+}
+.fil-avatar--large {
+  width: calc(1440px * var(--s));
+  height: calc(900px * var(--s));
+}
+.fil-avatar--etroit {
+  display: none;
+  width: calc(390px * var(--s));
+  height: calc(236px * var(--s));
+}
+.teinte-0 {
+  stop-color: var(--encre);
+}
+.teinte-25 {
+  stop-color: color-mix(in srgb, var(--bleu) 25%, var(--encre));
+}
+.teinte-50 {
+  stop-color: color-mix(in srgb, var(--bleu) 50%, var(--encre));
+}
+.teinte-75 {
+  stop-color: color-mix(in srgb, var(--bleu) 75%, var(--encre));
+}
+.teinte-100 {
+  stop-color: var(--bleu);
+}
+.avatar {
+  position: absolute;
+  left: calc(var(--bord) + 485px * var(--s));
+  top: calc(374px * var(--s));
+  width: calc(837px * var(--s));
+  height: auto;
+}
+.cafe {
+  position: absolute;
+  left: calc(var(--bord) + 993px * var(--s));
+  top: calc(360px * var(--s));
+  font-size: calc(40px * var(--s));
+  line-height: 1.05;
+  color: var(--gris-doux);
+  rotate: -4deg;
+}
+.cafe i {
+  display: block;
+}
+.cafe i + i {
+  margin-left: 0.5em;
+  font-size: 0.7em;
+  transition-delay: 0.9s;
+}
+.cafe i:last-child {
+  position: absolute;
+  left: calc(-62px * var(--s));
+  top: calc(66px * var(--s));
+  margin: 0;
+  line-height: 0;
+}
+.cafe svg {
+  height: calc(46px * var(--s));
+  margin: 0;
+  fill: currentColor;
+}
+/* La flèche se trace de droite à gauche, vers la tasse. */
+.cafe.note--attend i:last-child {
+  clip-path: inset(-60% -8% -60% 106%);
+}
+.texte {
+  position: absolute;
+  z-index: 2;
+  left: var(--bord);
+  top: calc(118px * var(--s));
+}
+.titre-accueil {
+  margin-left: -0.055em;
+  font-size: calc(176px * var(--s));
+  line-height: 0.95;
+  letter-spacing: -0.062em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.titre-accueil--long {
+  max-width: 10em;
+  font-size: calc(104px * var(--s));
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.sous {
+  width: max(calc(478px * var(--s)), 372px);
+  margin-top: calc(34px * var(--s));
+}
+.dispo {
+  width: max(calc(446px * var(--s)), 352px);
+  margin-top: calc(18px * var(--s));
+  font-size: max(calc(17px * var(--s)), 16px);
+  color: var(--gris-doux);
+  text-wrap: pretty;
+}
+.dispo b {
+  font-weight: 600;
+  color: var(--encre);
+}
+.texte .boutons {
+  margin-top: calc(26px * var(--s));
+}
+
+/* ---------- sections ---------- */
+
+.scene + .section {
+  padding-top: calc(110px * var(--s));
+}
+.projet-pro {
+  display: grid;
+  grid-template-columns: minmax(0, 860fr) minmax(0, 348fr);
+  column-gap: calc(var(--gouttiere) * var(--s));
+  align-items: end;
+}
+.projet-pro h2 {
+  grid-column: 1 / -1;
+  margin-bottom: calc(30px * var(--s));
+}
+.projet-pro .note {
+  justify-self: start;
+}
+.moities {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: calc(80px * var(--s));
+}
+.moities .lien {
+  margin-top: 12px;
+}
+
+/* ---------- ListeCourte ---------- */
+
+.liste > li {
+  border-top: var(--trait-filet) solid var(--filet);
+}
+.liste > li:first-child {
+  border-color: var(--encre);
+}
+.domaines-courts li {
+  position: relative;
+  padding: calc(24px * var(--s)) 0;
+  font-size: calc(44px * var(--s));
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+.domaines-courts .note {
+  position: absolute;
+  right: calc(100% + 30px * var(--s));
+  top: 50%;
+  translate: 0 -50%;
+  font-size: calc(35px * var(--s));
+}
+.domaines-courts li:not(:hover) .note i {
+  clip-path: inset(-60% 106% -60% -8%);
+}
+
+/* ---------- CartePhare ---------- */
+
+.titre-phares {
+  position: relative;
+}
+.note--expo {
+  position: absolute;
+  margin: -0.1em 0 0 0.7em;
+}
+.phares {
+  display: grid;
+  grid-template-columns: 1.9fr 1fr;
+  grid-template-rows: auto 1fr;
+  gap: calc(var(--sous-titre) * var(--s));
+  margin-top: calc(var(--sous-titre) * var(--s));
+}
+.phares > :first-child {
+  grid-row: 1/3;
+}
+.phare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--serre);
+  text-decoration: none;
+}
+.phare .cadre,
+.phare .couverture {
+  aspect-ratio: 8 / 5;
+}
+.phares > :first-child .cadre,
+.phares > :first-child .couverture {
+  aspect-ratio: 400 / 352;
+}
+.phare .cadre img {
+  transition: transform var(--image) var(--souple);
+}
+.phare:hover .cadre img {
+  transform: scale(1.025);
+}
+.phare .details {
+  margin-top: 10px;
+  font-size: 16px;
+  align-items: normal;
+}
+.phare h3 {
+  font-size: calc(29px * var(--s));
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+.phares > :first-child h3 {
+  font-size: calc(46px * var(--s));
+}
+.phare p {
+  font-size: max(16px, calc(18px * var(--s)));
+  color: var(--gris-doux);
+}
+
+/* ---------- téléphone et tablette ---------- */
+
+@media (max-width: 1159.98px) {
+  .scene {
+    --centre: max(0px, calc((100vw - 390px * var(--s)) / 2));
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+    height: auto;
+    margin-top: 0;
+  }
+  .texte {
+    display: contents;
+  }
+  .titre-accueil,
+  .sous,
+  .dispo,
+  .scene .boutons {
+    position: relative;
+    z-index: 2;
+    margin-inline: var(--marge-tel);
+  }
+  .titre-accueil {
+    margin-top: 26px;
+    font-size: min(72px, calc(18.6 * 1vw));
+    line-height: 0.96;
+    white-space: normal;
+  }
+  .titre-accueil--long {
+    font-size: min(64px, calc(13 * 1vw));
+  }
+  .sous {
+    width: auto;
+    max-width: 34ch;
+    margin-top: 20px;
+  }
+  /* La dernière ligne s'arrête avant la note de l'avatar, ou passe à la ligne suivante. */
+  .sous::after {
+    content: "";
+    display: inline-block;
+    width: max(0px, calc(100% + var(--marge-tel) - var(--centre) - 246px * var(--s)));
+  }
+  .toile {
+    position: relative;
+    inset: auto;
+    order: 3;
+    height: calc(236px * var(--s));
+    margin-top: 26px;
+  }
+  .fil-avatar {
+    --origine: var(--centre);
+  }
+  .fil-avatar--large {
+    display: none;
+  }
+  .fil-avatar--etroit {
+    display: block;
+  }
+  .avatar {
+    left: calc(var(--centre) + 28.2px * var(--s));
+    top: calc(4.6px * var(--s));
+    width: calc(360.8px * var(--s));
+  }
+  .cafe {
+    left: calc(var(--centre) + 256.2px * var(--s));
+    top: calc(-30.3px * var(--s));
+    font-size: calc(23px * var(--s));
+  }
+  .cafe i:last-child {
+    left: calc(-33px * var(--s));
+    top: calc(40px * var(--s));
+  }
+  .cafe svg {
+    height: calc(31px * var(--s));
+  }
+  .dispo {
+    order: 4;
+    width: auto;
+    max-width: 46ch;
+    margin-top: 6px;
+    font-size: clamp(17px, calc(2.4 * 1vw), 20px);
+  }
+  .scene .boutons {
+    order: 5;
+    margin-top: 22px;
+  }
+  .scene + .section {
+    padding-top: clamp(var(--entre-sections-tel), calc(14 * 1vw), 120px);
+  }
+  .projet-pro,
+  .moities {
+    display: block;
+  }
+  .projet-pro h2 {
+    margin-bottom: 18px;
+  }
+  .projet-pro .note {
+    margin-top: 30px;
+  }
+  .liste {
+    margin-top: 16px;
+  }
+  .domaines-courts li {
+    padding: 16px 0;
+    font-size: clamp(27px, calc(4.6 * 1vw), 38px);
+  }
+  .domaines-courts .note {
+    display: none;
+  }
+  .note--expo {
+    right: 0;
+    bottom: 100%;
+    margin: 0;
+  }
+  .phares {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    grid-template-rows: none;
+    gap: 44px 28px;
+    margin-top: 22px;
+  }
+  .phares > :first-child {
+    grid-row: auto;
+    grid-column: 1/-1;
+  }
+  .phare h3 {
+    font-size: 29px;
+  }
+  .phares > :first-child h3 {
+    font-size: clamp(30px, calc(5 * 1vw), 42px);
+  }
+  .phare p {
+    font-size: 17px;
+  }
+}

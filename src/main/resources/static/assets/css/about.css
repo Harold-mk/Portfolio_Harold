@@ -1,0 +1,646 @@
+/* À propos, et les composants du design system qui la forment : Fil, Valeurs et Competences. */
+
+/* ---------- haut de la page : le titre, le portrait et le fil qui passe derrière ---------- */
+
+.haut {
+  position: relative;
+  z-index: 5;
+}
+.ouverture {
+  display: flow-root;
+  position: relative;
+  overflow: clip;
+  /* L'en-tête est posé sur l'ouverture. */
+  height: calc(748px * var(--s) - 24px * var(--s) - var(--cible));
+}
+.ouverture > :is(.titre-page, .introduction, .boutons) {
+  position: relative;
+  z-index: 3;
+}
+.ouverture .titre-page {
+  max-width: 6.4em;
+  margin: calc(62px * var(--s)) 0 0 calc(var(--bord) - 0.05em);
+  font-size: calc(136px * var(--s));
+  line-height: 0.96;
+  text-wrap: balance;
+}
+.ouverture .titre-page--long {
+  max-width: 11em;
+  font-size: calc(84px * var(--s));
+}
+.ouverture .introduction {
+  width: calc(560px * var(--s));
+  margin: calc(34px * var(--s)) 0 0 var(--bord);
+}
+.ouverture .boutons {
+  margin: calc(30px * var(--s)) 0 0 var(--bord);
+}
+.ouverture .fil {
+  z-index: 1;
+}
+.en-volume {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--bord) + 654px * var(--s));
+  top: calc(146px * var(--s) - 24px * var(--s) - var(--cible));
+  font-size: calc(38px * var(--s));
+}
+.en-volume br {
+  display: none;
+}
+.en-volume .fleche-longue {
+  height: 1.35em;
+  margin: 0 0 0 0.2em;
+  vertical-align: -0.62em;
+}
+.portrait {
+  position: absolute;
+  z-index: 2;
+  right: calc(var(--bord) - 6px * var(--s));
+  bottom: -2px;
+  display: block;
+  width: auto;
+  height: calc(640px * var(--s));
+}
+
+/* ---------- Mon histoire ---------- */
+
+.histoire {
+  position: relative;
+  z-index: 2;
+  padding: calc(96px * var(--s)) var(--bord) calc(104px * var(--s));
+}
+.note--expo {
+  position: absolute;
+  margin: -0.1em 0 0 0.7em;
+}
+.recit-histoire {
+  font-size: calc(35px * var(--s));
+  line-height: 1.34;
+  letter-spacing: -0.028em;
+  font-weight: 500;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.recit-histoire p + p {
+  margin-top: 0.9em;
+}
+
+/* ---------- Valeurs : chacune a sa formule ---------- */
+
+.valeurs {
+  margin-top: calc(40px * var(--s));
+}
+.valeurs div {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, calc(50% - 20px * var(--s)));
+  align-items: baseline;
+  padding: calc(20px * var(--s)) 0 calc(24px * var(--s));
+  border-top: var(--trait-filet) solid var(--filet);
+}
+.valeurs div:first-child {
+  border-color: var(--encre);
+}
+.valeurs dt {
+  font-size: calc(76px * var(--s));
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  font-weight: 600;
+}
+.valeurs .note {
+  grid-area: 1/2;
+  justify-self: start;
+  align-self: start;
+  margin: calc(12px * var(--s)) 0 0 calc(16px * var(--s));
+  font-size: calc(28px * var(--s));
+}
+.valeurs dd:not(.note) {
+  grid-area: 1/3;
+  max-width: 25em;
+  font-size: max(18px, calc(24px * var(--s)));
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+/* ---------- Competences ---------- */
+
+.mode-emploi {
+  margin-top: 14px;
+  font-size: max(17px, calc(20px * var(--s)));
+  color: var(--gris-doux);
+}
+.preuves {
+  position: relative;
+  margin-top: calc(46px * var(--s));
+}
+.preuves > .fil {
+  z-index: 0;
+}
+.domaines,
+.preuves-projets {
+  position: relative;
+  z-index: 1;
+}
+.domaine {
+  display: grid;
+  grid-template-columns: calc(330px * var(--s)) minmax(0, 1fr);
+  padding: calc(24px * var(--s)) 0;
+  border-top: var(--trait-filet) solid var(--filet);
+}
+.domaine:first-child {
+  border-color: var(--encre);
+}
+.domaine h3,
+.domaine h3 button {
+  font-size: calc(27px * var(--s));
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+}
+.domaine h3 button {
+  display: inline-flex;
+  align-items: center;
+  min-height: max(var(--cible), calc(56px * var(--s)));
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--gris-doux);
+  text-decoration: underline transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+  transition: color var(--rapide);
+}
+.domaine h3 button:hover {
+  color: var(--encre);
+}
+.domaine h3 [aria-expanded="true"] {
+  color: var(--encre);
+  font-weight: 600;
+  text-decoration-color: var(--bleu);
+}
+.domaine h3 svg {
+  display: none;
+}
+.volet h4 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--gris-doux);
+}
+.volet > div + div {
+  margin-top: calc(30px * var(--s));
+}
+.competence,
+.prouvees button {
+  position: relative;
+  display: inline-block;
+  font-size: calc(29px * var(--s));
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+}
+.competence svg {
+  display: none;
+}
+.prouvees button {
+  min-height: max(var(--cible), calc(48px * var(--s)));
+  margin-left: -0.3em;
+  padding: 0 0.3em;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.prouvees button svg {
+  position: absolute;
+  left: 0;
+  top: 14%;
+  width: 100%;
+  height: 72%;
+  fill: var(--marqueur);
+  clip-path: inset(-10% 103% -10% -2%);
+  transition: clip-path var(--marque) var(--feutre);
+}
+.prouvees button span {
+  position: relative;
+  text-decoration: underline transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  transition: color var(--rapide);
+}
+.prouvees button:hover span {
+  text-decoration-color: var(--bleu);
+}
+.prouvees [aria-pressed="true"] svg {
+  clip-path: inset(-10% -2% -10% -2%);
+}
+.prouvees [aria-pressed="true"] span {
+  color: var(--sur-marqueur);
+  text-decoration-color: transparent;
+}
+.notions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px calc(22px * var(--s));
+  max-width: calc(326px * var(--s));
+}
+.notions li {
+  display: flex;
+  align-items: center;
+  min-height: max(32px, calc(36px * var(--s)));
+  font-size: max(17px, calc(20px * var(--s)));
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.deplie a {
+  display: block;
+  padding: 9px 0;
+  text-decoration: none;
+}
+.deplie b {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.deplie a:hover b,
+.preuve:hover b {
+  text-decoration: underline;
+  text-decoration-color: var(--bleu);
+  text-decoration-thickness: var(--trait-survol);
+  text-underline-offset: 5px;
+}
+.deplie small {
+  font-size: 16px;
+  color: var(--gris-doux);
+}
+.preuve {
+  display: grid;
+  grid-template-columns: calc(142px * var(--s)) minmax(0, 1fr);
+  column-gap: calc(22px * var(--s));
+  align-items: center;
+  text-decoration: none;
+  transition: opacity 0.3s;
+}
+.preuve .cadre,
+.preuve .couverture {
+  aspect-ratio: 142 / 104;
+}
+.preuve .couverture--claire svg {
+  width: 78%;
+  margin: auto;
+}
+.preuve b {
+  display: block;
+  font-size: calc(26px * var(--s));
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+.preuve small {
+  display: block;
+  margin-top: 5px;
+  font-size: 16px;
+  color: var(--gris-doux);
+}
+.preuve--eteinte:not(:hover, :focus-visible) {
+  opacity: 0.32;
+}
+
+/* Sur ordinateur, le domaine choisi s'ouvre au milieu et ses projets sont à droite. */
+@media (min-width: 1160px) {
+  .preuves--vives {
+    display: grid;
+    grid-template-columns: calc(652px * var(--s)) minmax(0, 1fr) calc(400px * var(--s));
+    align-items: start;
+    padding-top: calc(30px * var(--s));
+    border-top: var(--trait-filet) solid var(--encre);
+  }
+  .preuves--vives .preuves-projets {
+    grid-column: 3;
+    display: grid;
+    gap: calc(26px * var(--s));
+  }
+  .preuves--vives .domaines {
+    display: grid;
+    grid-template-columns: calc(330px * var(--s)) minmax(0, 1fr);
+    grid-template-rows: repeat(var(--domaines), auto) 1fr;
+  }
+  .preuves--vives .domaine {
+    display: contents;
+  }
+  .preuves--vives h3 {
+    grid-column: 1;
+  }
+  /* Tous les volets occupent la même place : la page garde sa hauteur quand on change de domaine. */
+  .preuves--vives .volet {
+    grid-area: 1/2/-1/3;
+    visibility: hidden;
+    padding-top: calc(6px * var(--s));
+  }
+  .preuves--vives .ouvert .volet {
+    visibility: visible;
+  }
+  .preuves--vives .deplie {
+    display: none;
+  }
+}
+
+/* ---------- Ma recherche ---------- */
+
+.section > .grande-phrase {
+  max-width: none;
+  margin-top: calc(30px * var(--s));
+}
+.recherche {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--gouttiere) * var(--s));
+  margin-top: calc(64px * var(--s));
+  border-top: var(--trait-filet) solid var(--encre);
+}
+.recherche div {
+  position: relative;
+}
+.recherche dt {
+  padding-top: calc(20px * var(--s));
+  font-size: max(16px, calc(18px * var(--s)));
+  color: var(--gris-doux);
+}
+.recherche dd:not(.note) {
+  margin-top: 8px;
+  font-size: calc(31px * var(--s));
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.recherche small {
+  display: block;
+  margin-top: 8px;
+  font-size: max(16px, calc(18px * var(--s)));
+  line-height: 1.45;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--gris-doux);
+}
+.puis {
+  position: absolute;
+  right: calc(26px * var(--s));
+  top: calc(30px * var(--s));
+  font-size: calc(32px * var(--s));
+  line-height: 1.1;
+  text-align: center;
+  rotate: -2deg;
+}
+.puis i {
+  display: block;
+}
+.puis i + i {
+  transition-delay: 0.6s;
+}
+.puis .puis-large {
+  height: 0.86em;
+  margin: 0;
+}
+.puis .puis-haute {
+  display: none;
+}
+
+/* ---------- téléphone et tablette ---------- */
+
+@media (max-width: 1159.98px) {
+  .ouverture {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .ouverture .titre-page {
+    max-width: none;
+    margin: 26px var(--marge-tel) 0 calc(var(--marge-tel) - 0.05em);
+    font-size: min(78px, calc(14.2 * 1vw));
+    line-height: 0.98;
+  }
+  .ouverture .titre-page--long {
+    font-size: min(64px, calc(11 * 1vw));
+  }
+  .ouverture .introduction {
+    width: auto;
+    max-width: 34ch;
+    margin: 18px var(--marge-tel) 0;
+  }
+  .ouverture .boutons {
+    margin: 22px var(--marge-tel) 0;
+  }
+  .ouverture .bouton {
+    flex: 0 1 340px;
+  }
+  .portrait {
+    --largeur: min(calc(66 * 1vw), 380px);
+    position: relative;
+    right: auto;
+    bottom: auto;
+    align-self: center;
+    width: var(--largeur);
+    height: auto;
+    margin: 30px 0 -2px calc(8 * 1vw);
+  }
+  .en-volume {
+    --largeur: min(calc(66 * 1vw), 380px);
+    left: auto;
+    right: calc(50% - 4vw + 0.216 * var(--largeur) + 12px);
+    top: auto;
+    bottom: calc(var(--largeur) * 2.154 - 88px);
+    font-size: clamp(22px, calc(6.2 * 1vw), 32px);
+  }
+  .en-volume br {
+    display: inline;
+  }
+  .en-volume .fleche-longue {
+    height: 0.8em;
+    vertical-align: -0.28em;
+  }
+  .colonnes > .titre-section {
+    margin-bottom: 22px;
+  }
+  .histoire {
+    padding: 64px var(--marge-tel) 72px;
+  }
+  .recit-histoire {
+    font-size: clamp(24px, calc(3.9 * 1vw), 33px);
+  }
+  .valeurs {
+    margin-top: 22px;
+  }
+  .valeurs div {
+    display: block;
+    padding: 16px 0 22px;
+  }
+  .valeurs dt {
+    font-size: clamp(44px, calc(7.4 * 1vw), 62px);
+  }
+  .valeurs dd:not(.note) {
+    margin-top: 8px;
+    font-size: clamp(18px, calc(2.6 * 1vw), 21px);
+  }
+  .valeurs .note {
+    display: block;
+    width: max-content;
+    margin: 10px 0 0 auto;
+    font-size: 25px;
+  }
+  .mode-emploi {
+    font-size: 17px;
+  }
+  .preuves {
+    margin-top: 24px;
+  }
+  .preuves > .fil,
+  .preuves-projets {
+    display: none;
+  }
+  .domaine {
+    display: block;
+    padding: 0;
+  }
+  .domaine h3 {
+    padding: 16px 0 0;
+    font-size: clamp(23px, calc(3.8 * 1vw), 30px);
+  }
+  .preuves--vives .domaine h3 {
+    padding: 0;
+  }
+  .domaine h3 button {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 64px;
+    font-size: inherit;
+  }
+  .domaine h3 [aria-expanded="true"] {
+    text-decoration-color: transparent;
+  }
+  .domaine h3 svg {
+    display: block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+  .domaine [aria-expanded="true"] path + path {
+    display: none;
+  }
+  .volet {
+    padding: 4px 0 26px;
+  }
+  .volet > div + div {
+    margin-top: 20px;
+  }
+  .preuves--vives .domaine:not(.ouvert) .volet {
+    display: none;
+  }
+  .competence,
+  .prouvees button {
+    font-size: clamp(25px, calc(4 * 1vw), 32px);
+  }
+  .prouvees button {
+    min-height: 50px;
+  }
+  .notions {
+    max-width: none;
+    gap: 2px 22px;
+  }
+  .notions li {
+    min-height: 40px;
+    font-size: 19px;
+  }
+  /* Les projets d'une compétence s'ouvrent dessous. */
+  .preuves--vives .deplie {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s cubic-bezier(0.3, 0.8, 0.3, 1);
+  }
+  .preuves--vives .deplie.la {
+    grid-template-rows: 1fr;
+  }
+  .preuves--vives .deplie > div {
+    position: relative;
+    overflow: hidden;
+    visibility: hidden;
+    transition: visibility 0.3s;
+  }
+  .preuves--vives .deplie.la > div {
+    visibility: visible;
+  }
+  .deplie ul {
+    padding: 6px 0 16px 46px;
+  }
+  .deplie .fil path {
+    stroke: var(--bleu);
+    stroke-width: 2.5;
+  }
+  .recherche {
+    display: block;
+    margin-top: 34px;
+  }
+  .recherche div + div {
+    margin-top: 18px;
+    border-top: var(--trait-filet) solid var(--filet);
+  }
+  .recherche dt {
+    padding-top: 16px;
+    font-size: 16px;
+  }
+  .recherche dd:not(.note) {
+    margin-top: 4px;
+    font-size: clamp(25px, calc(4 * 1vw), 32px);
+  }
+  .recherche small {
+    font-size: 17px;
+  }
+  .puis {
+    right: 0;
+    top: 48px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 26px;
+  }
+  .puis .puis-large {
+    display: none;
+  }
+  .puis .puis-haute {
+    display: block;
+    height: 92px;
+  }
+}
+@media (min-width: 600px) and (max-width: 1159.98px) {
+  .valeurs div {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+  }
+  .valeurs .note {
+    grid-area: 1/2;
+    width: auto;
+    margin: 8px 0 0 14px;
+    font-size: 28px;
+  }
+  .valeurs dd:not(.note) {
+    grid-area: 2/1/3/3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preuves--vives .deplie,
+  .preuves--vives .deplie > div {
+    transition: none;
+  }
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<!--/* Réalisations (P-04, P-05, P-07, U-04). Un bloc sans contenu ne s'affiche pas. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/career.css}">
+        <link rel="stylesheet" th:href="@{/assets/css/work.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/career.js}"></script>
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/work.js}"></script>
+    </th:block>
+</head>
+<body>
+<div class="content" th:with="pages=${T(dev.harold.portfolio.publicsite.SitePage)}">
+    <div class="page-tete">
+        <h1 class="titre-page"><th:block th:replace="~{fragments/texts :: words(${work.title()})}"/></h1>
+        <p class="introduction" th:unless="${work.phrase().isEmpty()}"><th:block th:replace="~{fragments/texts :: words(${work.phrase()})}"/></p>
+    </div>
+
+    <section class="uni" aria-labelledby="projets" th:unless="${work.projects().isEmpty()}" data-work>
+        <h2 class="lu" id="projets" th:text="#{work.projects}">Mes projets</h2>
+        <!--/* Sans JavaScript, il n'y a pas de filtre et tous les projets sont affichés. */-->
+        <div class="etiquettes" role="group" hidden data-filters th:aria-label="#{work.filter}" th:data-shown="#{work.shown}" th:data-every="#{work.all-categories}">
+            <button type="button" aria-pressed="true" data-filter="" th:data-formula="#{work.formula}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="#{work.all}">Tous les projets</span></button>
+            <button type="button" aria-pressed="false" th:each="filter : ${work.filters()}" th:data-filter="${filter.id()}" th:data-formula="${filter.formula()}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="${filter.name()}">Finance</span></button>
+        </div>
+        <em class="note somme" aria-hidden="true" data-formula-note><i th:text="#{work.formula}">f(problème) = solution</i></em>
+        <ul class="grille" data-cards>
+            <li th:each="card, place : ${work.projects()}" th:data-kinds="${card.filters()}">
+                <a class="projet" th:href="${card.path()}">
+                    <th:block th:replace="~{fragments/texts :: cover(${card}, '(min-width: 1160px) 23vw, (min-width: 668px) 38vw, 72vw', 'cadre--gris', ${place.first})}"/>
+                    <span class="details"><span th:text="${card.categories()}">Finance</span><span class="nb" th:text="${card.date()}">octobre 2026</span></span>
+                    <h3><th:block th:replace="~{fragments/texts :: words(${card.title()})}"/></h3>
+                    <p><th:block th:replace="~{fragments/texts :: words(${card.phrase()})}"/></p>
+                </a>
+            </li>
+        </ul>
+        <div class="encore" hidden data-more>
+            <button class="bouton bouton--plein" type="button" th:text="#{work.more}">Afficher plus de projets</button>
+            <em class="note" aria-hidden="true"><i><th:block th:text="#{work.next}">la suite, u</th:block><sub>n + 1</sub></i></em>
+        </div>
+        <p class="lu" role="status" data-work-status th:data-more-shown="#{work.more-shown}"></p>
+    </section>
+
+    <section class="section" aria-labelledby="experiences" th:unless="${work.experiences().isEmpty()}">
+        <div class="colonnes">
+            <h2 class="titre-section nb" id="experiences" th:text="#{work.experience}">Mes expériences</h2>
+            <div class="parcours" data-career="experience">
+                <svg class="fil" aria-hidden="true"></svg>
+                <ol>
+                    <li class="apres" th:if="${work.open()}"><a th:href="${pages.CONTACT.path(language)}"><span class="quand" th:unless="${work.openFrom().isEmpty()}"><th:block th:replace="~{fragments/texts :: words(${work.openFrom()})}"/></span><em class="note note--appel"><i th:text="#{work.open}">ici, votre entreprise ?</i></em></a></li>
+                    <li th:each="stage : ${work.experiences()}" th:data-lasting="${stage.lasting()} ? 'true'">
+                        <span class="quand" th:text="${stage.when()}">Mai à août 2026</span>
+                        <h3 th:text="${stage.title()}">Un stage</h3>
+                        <p class="lieu" th:text="${stage.place()}">Entreprise, ville</p>
+                        <p class="fait" th:text="${stage.text()}">La mission et son résultat.</p>
+                        <em class="note duree" aria-hidden="true" th:unless="${stage.duration().isEmpty()}"><i><th:block th:text="|Δt = ${stage.duration()}|">Δt = 4 mois</th:block><svg th:replace="~{fragments/notes :: brace}"></svg></i></em>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </section>
+</div>
+</body>
+</html>
