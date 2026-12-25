@@ -145,6 +145,8 @@ services:
       - -c
       - |
         load-texts /texts.json || exit 1
+        # Les tests commencent quand le site montre ces textes.
+        until wget -q -O - http://site-tests:8080/fr | grep -q "site d.essai"; do sleep 1; done
         touch /tmp/ready
         while sleep 0.3; do
           if [ -e /access-links/ask ]; then

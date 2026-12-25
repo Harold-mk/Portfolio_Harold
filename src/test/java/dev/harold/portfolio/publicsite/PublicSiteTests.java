@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.harold.portfolio.core.Language;
+import dev.harold.portfolio.core.SiteChanges;
+import dev.harold.portfolio.core.media.Images;
 import dev.harold.portfolio.core.page.Pages;
 import dev.harold.portfolio.core.settings.SiteSettings;
 import java.util.Arrays;
@@ -30,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PublicSiteController.class)
-@Import({PublicSiteConfiguration.class, PageFrame.class})
+@Import({PublicSiteConfiguration.class, PageFrame.class, PublicPages.class, PreparedPages.class, AssetLinks.class})
 class PublicSiteTests {
 
     @Autowired
@@ -45,9 +47,19 @@ class PublicSiteTests {
     @MockitoBean
     private SiteSettings settings;
 
+    @MockitoBean
+    private Images images;
+
+    @MockitoBean
+    private SiteChanges changes;
+
+    @Autowired
+    private PreparedPages prepared;
+
     @BeforeEach
     void nothingIsWrittenYet() {
         when(settings.get(any())).thenReturn("");
+        prepared.prepare();
     }
 
     static Stream<Arguments> publishedPages() {

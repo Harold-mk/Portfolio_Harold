@@ -3,6 +3,7 @@ package dev.harold.portfolio.core.profile;
 import dev.harold.portfolio.core.MissingText;
 import dev.harold.portfolio.core.MissingTextsException;
 import dev.harold.portfolio.core.RefusedChangeException;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.Text;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
@@ -22,10 +23,12 @@ public class Skills {
 
     private final JdbcClient database;
     private final Journal journal;
+    private final SiteChanges changes;
 
-    Skills(JdbcClient database, Journal journal) {
+    Skills(JdbcClient database, Journal journal, SiteChanges changes) {
         this.database = database;
         this.journal = journal;
+        this.changes = changes;
     }
 
     public List<Domain> domains() {
@@ -78,6 +81,7 @@ public class Skills {
         }
         if (!kept.equals(current)) {
             journal.record(JournalAction.SETTINGS_CHANGED, device, "Domaines de compétences");
+            changes.record();
         }
     }
 
@@ -113,6 +117,7 @@ public class Skills {
                 .param("id", id).param("project", project).update());
         moveTo(id, skill.domain(), place);
         journal.record(isNew ? JournalAction.CONTENT_PUBLISHED : JournalAction.CONTENT_UPDATED, device, skill.name().fr());
+        changes.record();
     }
 
     @Transactional
@@ -120,6 +125,7 @@ public class Skills {
         Skill skill = find(id);
         database.sql("delete from skill where id = :id").param("id", id).update();
         journal.record(JournalAction.CONTENT_DELETED, device, skill.name().fr());
+        changes.record();
     }
 
     private Skill find(UUID id) {

@@ -5,6 +5,7 @@ import dev.harold.portfolio.core.Language;
 import dev.harold.portfolio.core.MissingText;
 import dev.harold.portfolio.core.MissingTextsException;
 import dev.harold.portfolio.core.RefusedChangeException;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.Text;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
@@ -24,11 +25,13 @@ public class Milestones {
 
     private final JdbcClient database;
     private final Journal journal;
+    private final SiteChanges changes;
     private final Clock clock;
 
-    Milestones(JdbcClient database, Journal journal, Clock clock) {
+    Milestones(JdbcClient database, Journal journal, SiteChanges changes, Clock clock) {
         this.database = database;
         this.journal = journal;
+        this.changes = changes;
         this.clock = clock;
     }
 
@@ -54,6 +57,9 @@ public class Milestones {
         } else if (old != null && old.online()) {
             journal.record(JournalAction.CONTENT_WITHDRAWN, device, saved.title().fr());
         }
+        if (saved.online() || old != null && old.online()) {
+            changes.record();
+        }
         return saved;
     }
 
@@ -64,6 +70,7 @@ public class Milestones {
         if (old.online()) {
             write(old.withOnline(false));
             journal.record(JournalAction.CONTENT_WITHDRAWN, device, old.title().fr());
+            changes.record();
         }
     }
 
@@ -73,6 +80,9 @@ public class Milestones {
         Milestone old = lock(id);
         database.sql("delete from milestone where id = :id").param("id", id).update();
         journal.record(JournalAction.CONTENT_DELETED, device, old.title().fr());
+        if (old.online()) {
+            changes.record();
+        }
     }
 
     private static void check(Milestone milestone) {

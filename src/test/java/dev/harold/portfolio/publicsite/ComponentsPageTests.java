@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dev.harold.portfolio.core.SiteChanges;
+import dev.harold.portfolio.core.media.Images;
 import dev.harold.portfolio.core.page.Pages;
 import dev.harold.portfolio.core.settings.SiteSettings;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,7 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = PublicSiteController.class, properties = "site.show-components=true")
-@Import({PublicSiteConfiguration.class, PageFrame.class})
+@Import({PublicSiteConfiguration.class, PageFrame.class, PublicPages.class, PreparedPages.class, AssetLinks.class})
 class ComponentsPageTests {
 
     @Autowired
@@ -36,9 +38,19 @@ class ComponentsPageTests {
     @MockitoBean
     private SiteSettings settings;
 
+    @MockitoBean
+    private Images images;
+
+    @MockitoBean
+    private SiteChanges changes;
+
+    @Autowired
+    private PreparedPages prepared;
+
     @BeforeEach
     void nothingIsWrittenYet() {
         when(settings.get(any())).thenReturn("");
+        prepared.prepare();
     }
 
     @ParameterizedTest

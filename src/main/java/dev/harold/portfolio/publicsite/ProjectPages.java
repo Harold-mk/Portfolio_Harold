@@ -40,16 +40,16 @@ public class ProjectPages {
         this.frame = frame;
     }
 
-    /** La fiche en ligne à cette adresse. Un brouillon ou un projet retiré est introuvable (SEC-13). */
-    boolean showOnline(Model model, Language language, String slug) {
-        Optional<Project> found = projects.online().stream().filter(project -> project.slug(language).equals(slug)).findFirst();
-        found.ifPresent(project -> {
-            ProjectContent content = project.published();
-            frame.fill(model, language, SitePage.WORK, new PageFrame.Head(frame.signed(content.title().in(language), language), content.phrase().in(language),
-                    Map.of(Language.FRENCH, path(project, Language.FRENCH), Language.ENGLISH, path(project, Language.ENGLISH))));
-            model.addAttribute("project", page(project, content, language, PublicImageController.FOLDER));
-        });
-        return found.isPresent();
+    List<Project> online() {
+        return projects.online();
+    }
+
+    /** La fiche en ligne d'un projet publié. */
+    void fill(Model model, Project project, Language language) {
+        ProjectContent content = project.published();
+        frame.fill(model, language, SitePage.WORK, new PageFrame.Head(frame.signed(content.title().in(language), language), content.phrase().in(language),
+                Map.of(Language.FRENCH, path(project, Language.FRENCH), Language.ENGLISH, path(project, Language.ENGLISH))));
+        model.addAttribute("project", page(project, content, language, PublicImageController.FOLDER));
     }
 
     /**

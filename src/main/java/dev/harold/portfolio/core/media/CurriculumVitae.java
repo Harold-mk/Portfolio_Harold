@@ -1,6 +1,7 @@
 package dev.harold.portfolio.core.media;
 
 import dev.harold.portfolio.core.Dates;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
 import java.io.IOException;
@@ -26,14 +27,17 @@ public class CurriculumVitae {
     private final FileStore files;
     private final PdfInspector inspector;
     private final Journal journal;
+    private final SiteChanges changes;
     private final Clock clock;
     private final TransactionTemplate transaction;
 
-    CurriculumVitae(JdbcClient database, FileStore files, PdfInspector inspector, Journal journal, Clock clock, TransactionTemplate transaction) {
+    CurriculumVitae(JdbcClient database, FileStore files, PdfInspector inspector, Journal journal, SiteChanges changes, Clock clock,
+                    TransactionTemplate transaction) {
         this.database = database;
         this.files = files;
         this.inspector = inspector;
         this.journal = journal;
+        this.changes = changes;
         this.clock = clock;
         this.transaction = transaction;
     }
@@ -73,5 +77,6 @@ public class CurriculumVitae {
                 .param("now", Dates.toDatabase(clock.instant()))
                 .update();
         journal.record(JournalAction.CV_CHANGED, device, name);
+        changes.record();
     }
 }

@@ -1,6 +1,7 @@
 package dev.harold.portfolio.core.project;
 
 import dev.harold.portfolio.core.RefusedChangeException;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.Text;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
@@ -25,11 +26,13 @@ public class Categories {
     private final JdbcClient database;
     private final ProjectStore store;
     private final Journal journal;
+    private final SiteChanges changes;
 
-    Categories(JdbcClient database, ProjectStore store, Journal journal) {
+    Categories(JdbcClient database, ProjectStore store, Journal journal, SiteChanges changes) {
         this.database = database;
         this.store = store;
         this.journal = journal;
+        this.changes = changes;
     }
 
     public List<Category> all() {
@@ -69,6 +72,7 @@ public class Categories {
         }
         if (!kept.equals(current)) {
             journal.record(JournalAction.SETTINGS_CHANGED, device, "Catégories des projets");
+            changes.record();
         }
         return kept;
     }

@@ -3,3 +3,6 @@ access:
   key-file: target/test-access.key
   create-key: true
 regular-tasks: false
+# Les pages suivent chaque action, sans surveiller la base en plus.
+site:
+  follow-commands: false

@@ -5,6 +5,7 @@ import dev.harold.portfolio.core.Language;
 import dev.harold.portfolio.core.Links;
 import dev.harold.portfolio.core.MissingText;
 import dev.harold.portfolio.core.MissingTextsException;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.Text;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
@@ -40,13 +41,15 @@ public class Projects implements ImageUsers {
     private final Categories categories;
     private final Images images;
     private final Journal journal;
+    private final SiteChanges changes;
     private final Clock clock;
 
-    Projects(ProjectStore store, Categories categories, Images images, Journal journal, Clock clock) {
+    Projects(ProjectStore store, Categories categories, Images images, Journal journal, SiteChanges changes, Clock clock) {
         this.store = store;
         this.categories = categories;
         this.images = images;
         this.journal = journal;
+        this.changes = changes;
         this.clock = clock;
     }
 
@@ -104,6 +107,7 @@ public class Projects implements ImageUsers {
                 old.homePlace(), null, old.version() + 1, old.createdAt(), clock.instant()));
         Text leftHome = old.homeChoice() == null ? null : place(old, old.homeChoice(), all);
         journal.record(old.published() == null ? JournalAction.CONTENT_PUBLISHED : JournalAction.CONTENT_UPDATED, device, name(old));
+        changes.record();
         return new Publication(get(id), leftHome);
     }
 
@@ -116,6 +120,7 @@ public class Projects implements ImageUsers {
             store.update(new Project(id, old.draft(), null, old.slugFr(), old.slugEn(), 0, null, old.version() + 1, old.createdAt(), clock.instant()));
             place(old, 0, all);
             journal.record(JournalAction.CONTENT_WITHDRAWN, device, name(old));
+            changes.record();
         }
         return get(id);
     }
@@ -128,6 +133,9 @@ public class Projects implements ImageUsers {
         place(old, 0, all);
         store.delete(id);
         journal.record(JournalAction.CONTENT_DELETED, device, name(old));
+        if (old.published() != null) {
+            changes.record();
+        }
     }
 
     /** Les adresses du projet, ou celles qu'il aurait s'il était mis en ligne maintenant. */

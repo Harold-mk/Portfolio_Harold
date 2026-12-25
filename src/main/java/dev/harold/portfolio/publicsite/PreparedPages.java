@@ -1,0 +1,126 @@
+package dev.harold.portfolio.publicsite;
+
+import dev.harold.portfolio.core.SiteChanges;
+import dev.harold.portfolio.core.SiteChanges.SiteChanged;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+/**
+ * Les pages du site, prêtes avant d'être demandées (R-08). Elles restent en mémoire : une visite ne lit pas la base.
+ * Un changement les refait toutes, car un projet paraît sur plusieurs pages. En choisir une partie laisserait un oubli en ligne.
+ */
+@Component
+@ConditionalOnWebApplication
+class PreparedPages {
+
+    /** @param etag l'empreinte de la page : un navigateur qui l'a déjà ne la reçoit pas une deuxième fois */
+    record PreparedPage(byte[] html, String etag) {
+    }
+
+    /**
+     * Le site à un instant. Il change d'un seul coup : un visiteur ne voit jamais une moitié de changement.
+     *
+     * @param change  le numéro du dernier changement que montrent ces pages
+     * @param missing les pages qui n'ont encore jamais pu être préparées
+     * @param failed  une page au moins montre une ancienne version
+     */
+    private record Site(long change, Map<String, PreparedPage> pages, Set<String> images, Set<String> missing, boolean failed) {
+    }
+
+    private static final Logger LOG = LoggerFactory.getLogger(PreparedPages.class);
+
+    private final PublicPages source;
+    private final SiteChanges changes;
+    private volatile Site site = new Site(-1, Map.of(), Set.of(), Set.of(), true);
+
+    PreparedPages(PublicPages source, SiteChanges changes) {
+        this.source = source;
+        this.changes = changes;
+    }
+
+    /** @throws IllegalStateException si cette page existe, mais n'a jamais pu être préparée */
+    Optional<PreparedPage> find(String path) {
+        if (site.pages().isEmpty() || site.missing().contains(path)) {
+            prepare();
+        }
+        if (site.missing().contains(path) || site.change() < 0) {
+            throw new IllegalStateException("La page " + path + " ne peut pas être préparée");
+        }
+        return Optional.ofNullable(site.pages().get(path));
+    }
+
+    /** SEC-13 : l'image fait partie d'un contenu en ligne. */
+    boolean shows(String image) {
+        return site.images().contains(image);
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    void prepareFirst() {
+        prepare();
+    }
+
+    /** Harold voit « Le site est à jour » quand ses pages le sont vraiment. */
+    @TransactionalEventListener(classes = SiteChanged.class, fallbackExecution = true)
+    void follow() {
+        prepare();
+    }
+
+    /** Une commande lancée à part, ou une page qui a échoué. */
+    void prepareIfChanged() {
+        if (site.failed() || site.change() != changes.count()) {
+            prepare();
+        }
+    }
+
+    synchronized void prepare() {
+        Site old = site;
+        try {
+            // Lu avant les contenus : un changement fait pendant ce temps sera vu la fois suivante.
+            long change = changes.count();
+            var pages = new HashMap<String, PreparedPage>();
+            var missing = new HashSet<String>();
+            boolean failed = false;
+            for (PublicPages.Sheet sheet : source.all()) {
+                try {
+                    byte[] html = sheet.content().get().getBytes(StandardCharsets.UTF_8);
+                    pages.put(sheet.path(), new PreparedPage(html, etag(html)));
+                } catch (RuntimeException failure) {
+                    LOG.error("La page {} n'a pas pu être préparée. Sa dernière version reste en ligne.", sheet.path(), failure);
+                    failed = true;
+                    PreparedPage last = old.pages().get(sheet.path());
+                    if (last == null) {
+                        missing.add(sheet.path());
+                    } else {
+                        pages.put(sheet.path(), last);
+                    }
+                }
+            }
+            site = new Site(change, Map.copyOf(pages), Set.copyOf(source.images()), Set.copyOf(missing), failed);
+        } catch (RuntimeException failure) {
+            LOG.error("Le site n'a pas pu être préparé. Ses dernières pages restent en ligne.", failure);
+            site = new Site(old.change(), old.pages(), old.images(), old.missing(), true);
+        }
+    }
+
+    private static String etag(byte[] html) {
+        try {
+            return "\"" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(html), 0, 16) + "\"";
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+}

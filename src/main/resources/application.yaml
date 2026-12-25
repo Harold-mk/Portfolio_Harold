@@ -36,6 +36,8 @@ spring:
 site:
   address: ${SITE_ADDRESS:http://localhost:8080}
   show-components: ${SITE_SHOW_COMPONENTS:false}
+  # R-08 : le site voit en quelques secondes ce qu'une commande lancée à part a changé.
+  follow-commands: true
 
 server:
   servlet:
