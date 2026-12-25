@@ -113,6 +113,7 @@ test("A-04 : les étapes, les chiffres et les formules se posent, se déplacent 
   // Une seule formule : elle vient de partir avec son étape, le bouton revient.
   await button(page, "Ajouter une formule à l’étape 1").focus();
   await page.keyboard.press("Enter");
+  await expect(field(page, "Formule à côté de l’étape 1")).toBeFocused();
   await page.keyboard.type("a + b");
   await expect(button(page, "Ajouter une formule à l’étape 2")).toBeHidden();
   await expect.poll(() => server.kept().content.steps[0]!.formula).toBe("a + b");
@@ -236,6 +237,7 @@ test("R-18, V-12 : les catégories se nomment dans les deux langues, et la seule
   await button(page, "Supprimer Finance").click();
   await expect(box(page).getByRole("alert")).toContainText("est la seule catégorie de\u00a0: Un titre bien plus long");
   await button(page, "Ligne").click();
+  await expect(field(page, "Français, ligne 4")).toBeFocused();
   await page.keyboard.type("Données");
   await button(page, "Enregistrer").click();
   await expect(box(page).getByRole("alert")).toHaveText("Il manque l’anglais de «\u00a0Données\u00a0».");
