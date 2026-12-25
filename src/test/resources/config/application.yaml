@@ -1,0 +1,5 @@
+# Réglages communs aux tests. La clé de chiffrement est créée dans le dossier de construction, puis effacée avec lui.
+access:
+  key-file: target/test-access.key
+  create-key: true
+regular-tasks: false

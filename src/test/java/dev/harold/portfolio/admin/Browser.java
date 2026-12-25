@@ -1,0 +1,107 @@
+package dev.harold.portfolio.admin;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Un navigateur très simple : il garde les cookies et le jeton, et ne suit pas les redirections. */
+final class Browser {
+
+    static final String FIREFOX = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0";
+    static final String CHROME = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+
+    private static final HttpClient CLIENT = HttpClient.newHttpClient();
+    private static final JsonMapper JSON = new JsonMapper();
+
+    record Answer(int status, String body, Map<String, List<String>> headers) {
+
+        JsonNode json() {
+            return JSON.readTree(body);
+        }
+
+        String problem() {
+            return json().path("problem").asString("");
+        }
+
+        String header(String name) {
+            return String.join(", ", headers.entrySet().stream()
+                    .filter(header -> header.getKey().equalsIgnoreCase(name)).flatMap(header -> header.getValue().stream()).toList());
+        }
+    }
+
+    final Map<String, String> cookies = new LinkedHashMap<>();
+    String token;
+    String userAgent;
+
+    private final String address;
+
+    Browser(String address, String userAgent) {
+        this.address = address;
+        this.userAgent = userAgent;
+    }
+
+    Answer get(String path) {
+        return send(request(path).GET());
+    }
+
+    /** @param fields noms et valeurs, l'un après l'autre */
+    Answer post(String path, Object... fields) {
+        var body = new LinkedHashMap<String, Object>();
+        for (int i = 0; i < fields.length; i += 2) {
+            body.put((String) fields[i], fields[i + 1]);
+        }
+        return send("POST", path, JSON.writeValueAsString(body));
+    }
+
+    Answer send(String method, String path, String body) {
+        var request = request(path).method(method, HttpRequest.BodyPublishers.ofString(body)).header("Content-Type", "application/json");
+        if (token != null) {
+            request.header("X-CSRF-TOKEN", token);
+        }
+        return send(request);
+    }
+
+    /** Lit l'état de la session, comme l'écran après chaque étape. */
+    JsonNode session() {
+        JsonNode session = get("/api/session").json();
+        token = session.path("token").asString();
+        return session;
+    }
+
+    String step() {
+        return session().path("step").asString();
+    }
+
+    private HttpRequest.Builder request(String path) {
+        var request = HttpRequest.newBuilder(URI.create(address + path)).header("User-Agent", userAgent);
+        if (!cookies.isEmpty()) {
+            request.header("Cookie", cookies.entrySet().stream().map(cookie -> cookie.getKey() + "=" + cookie.getValue()).collect(Collectors.joining("; ")));
+        }
+        return request;
+    }
+
+    private Answer send(HttpRequest.Builder request) {
+        try {
+            HttpResponse<String> response = CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
+            for (String cookie : response.headers().allValues("Set-Cookie")) {
+                String[] pair = cookie.split(";", 2)[0].split("=", 2);
+                cookies.put(pair[0], pair[1]);
+            }
+            return new Answer(response.statusCode(), response.body(), response.headers().map());
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        } catch (InterruptedException interruption) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(interruption);
+        }
+    }
+}

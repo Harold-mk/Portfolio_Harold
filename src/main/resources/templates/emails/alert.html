@@ -1,0 +1,19 @@
+<!doctype html>
+<!--/* Alerte de sécurité (composant AdminEmail). Toujours en clair, et sans aucun lien. Une messagerie n'accepte que des styles en ligne. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title th:text="${title}">Alerte</title>
+</head>
+<body style="margin:0;padding:24px 12px;background:#f1f1f3;color:#101012;font:400 17px/1.55 'Schibsted Grotesk','Helvetica Neue',Arial,sans-serif">
+<div style="max-width:600px;margin:0 auto;padding:26px 28px 30px;border:1px solid #dcdce0;border-radius:8px;background:#ffffff">
+    <p style="margin:0;padding-bottom:18px;border-bottom:1px solid #dcdce0;font-size:16px;font-weight:600">
+        <img src="cid:icon" width="40" height="40" alt="" style="vertical-align:middle;margin-right:12px;border-radius:8px">Harold
+    </p>
+    <h1 style="margin:22px 0 0;font-size:26px;line-height:1.2;letter-spacing:-0.035em;font-weight:600" th:text="${title}">Titre</h1>
+    <p style="margin:12px 0 0" th:each="paragraph : ${paragraphs}" th:text="${paragraph}">Texte</p>
+</div>
+</body>
+</html>
