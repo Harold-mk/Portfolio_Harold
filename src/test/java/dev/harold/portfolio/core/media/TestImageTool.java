@@ -1,5 +1,6 @@
 package dev.harold.portfolio.core.media;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -37,6 +38,19 @@ public class TestImageTool {
                 return new Size(reader.getWidth(0), reader.getHeight(0));
             } catch (IOException | RuntimeException unreadable) {
                 throw new BrokenImageException(unreadable);
+            }
+        }
+
+        /** Le vrai fichier n'est pas une image dans ces tests : il doit seulement exister. */
+        @Override
+        public void cut(Path source, Path target, int width, int height) throws BrokenImageException {
+            try {
+                if (!Files.exists(source)) {
+                    throw new IOException("Fichier absent");
+                }
+                ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", target.toFile());
+            } catch (IOException failure) {
+                throw new BrokenImageException(failure);
             }
         }
 

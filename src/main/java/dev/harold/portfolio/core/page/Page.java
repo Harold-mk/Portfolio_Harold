@@ -32,7 +32,9 @@ public record Page(EditablePage id, PageContent draft, PageContent published, in
     public List<MissingText> missing() {
         var missing = new ArrayList<MissingText>();
         for (String field : id.fields()) {
-            if (!field.equals(EditablePage.SEARCH) || draft.searchShown()) {
+            if (EditablePage.isOptional(field)) {
+                MissingText.checkOptional(missing, field, draft.text(field));
+            } else if (!field.equals(EditablePage.SEARCH) || draft.searchShown()) {
                 MissingText.check(missing, field, draft.text(field));
             }
         }

@@ -13,7 +13,8 @@ import java.util.stream.Stream;
 public record Picture(String file, int width, int height) {
 
     static final int LARGEST = 2400;
-    private static final List<Integer> LIGHTER = List.of(480, 960, 1600);
+    /** Q-02 : la largeur demandée par un téléphone ordinaire, puis par un écran très fin, une tablette et un ordinateur. */
+    private static final List<Integer> LIGHTER = List.of(480, 720, 1080, 1600);
 
     public List<Integer> widths() {
         return Stream.concat(LIGHTER.stream().filter(lighter -> lighter < width), Stream.of(width)).toList();

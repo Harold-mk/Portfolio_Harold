@@ -1,0 +1,118 @@
+package dev.harold.portfolio.publicsite;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import dev.harold.portfolio.core.SiteChanges;
+import dev.harold.portfolio.publicsite.PublicPages.Sheet;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/** Les pages gardées en mémoire, avec un faux site de deux pages. */
+class PreparedPagesTests {
+
+    private final PublicPages site = mock(PublicPages.class);
+    private final SiteChanges changes = mock(SiteChanges.class);
+    private final PreparedPages prepared = new PreparedPages(site, changes);
+
+    private void shows(Sheet... sheets) {
+        when(site.all()).thenReturn(List.of(sheets));
+    }
+
+    private static Sheet sheet(String path, String content) {
+        return new Sheet(path, () -> content, Optional.empty());
+    }
+
+    private static Sheet broken(String path) {
+        return new Sheet(path, () -> {
+            throw new IllegalStateException("panne provoquée par le test");
+        }, Optional.empty());
+    }
+
+    private String read(String path) {
+        return prepared.find(path).map(page -> new String(page.html(), StandardCharsets.UTF_8)).orElse(null);
+    }
+
+    @Test
+    @DisplayName("R-08 : une page garde son ancienne version si la nouvelle ne peut pas être préparée")
+    void aBrokenPageKeepsItsLastVersion() {
+        shows(sheet("/fr", "Accueil"), sheet("/fr/blog", "Blog"));
+        prepared.prepare();
+        shows(broken("/fr"), sheet("/fr/blog", "Blog, suite"));
+        prepared.prepare();
+
+        assertThat(read("/fr")).isEqualTo("Accueil");
+        assertThat(read("/fr/blog")).isEqualTo("Blog, suite");
+    }
+
+    @Test
+    @DisplayName("R-08 : une page qui n'a jamais pu être préparée est une panne, pas une page introuvable")
+    void aPageThatNeverWorkedIsAFailure() {
+        shows(broken("/fr"));
+
+        assertThatThrownBy(() -> prepared.find("/fr")).isInstanceOf(IllegalStateException.class);
+        assertThat(prepared.find("/fr/inconnue")).isEmpty();
+        shows(sheet("/fr", "Accueil"));
+        assertThat(read("/fr")).isEqualTo("Accueil");
+    }
+
+    @Test
+    @DisplayName("R-08 : sans la base, toutes les anciennes pages restent en ligne")
+    void nothingIsLostWithoutTheDatabase() {
+        shows(sheet("/fr", "Accueil"));
+        when(site.images()).thenReturn(Set.of("abc-480.webp"));
+        prepared.prepare();
+        when(site.all()).thenThrow(new IllegalStateException("base arrêtée par le test"));
+        prepared.prepare();
+
+        assertThat(read("/fr")).isEqualTo("Accueil");
+        assertThat(prepared.shows("abc-480.webp")).isTrue();
+    }
+
+    @Test
+    @DisplayName("R-08, V-13 : une page retirée du site n'est plus gardée")
+    void aRemovedPageIsForgotten() {
+        shows(sheet("/fr", "Accueil"), sheet("/fr/realisations/essai", "Essai"));
+        when(site.images()).thenReturn(Set.of("abc-480.webp"));
+        prepared.prepare();
+        shows(sheet("/fr", "Accueil"));
+        when(site.images()).thenReturn(Set.of());
+        prepared.prepare();
+
+        assertThat(prepared.find("/fr/realisations/essai")).isEmpty();
+        assertThat(prepared.shows("abc-480.webp")).isFalse();
+    }
+
+    @Test
+    @DisplayName("R-08 : un changement fait par une commande à part est vu, et rien n'est refait sans raison")
+    void aChangeMadeElsewhereIsSeen() {
+        shows(sheet("/fr", "Accueil"));
+        prepared.prepare();
+        shows(sheet("/fr", "Accueil, suite"));
+        prepared.prepareIfChanged();
+        assertThat(read("/fr")).isEqualTo("Accueil");
+
+        when(changes.count()).thenReturn(1L);
+        prepared.prepareIfChanged();
+        assertThat(read("/fr")).isEqualTo("Accueil, suite");
+    }
+
+    @Test
+    @DisplayName("R-08 : une page qui a échoué est préparée de nouveau, sans attendre un changement")
+    void aFailureIsTriedAgain() {
+        shows(sheet("/fr", "Accueil"));
+        prepared.prepare();
+        shows(broken("/fr"));
+        prepared.prepare();
+        shows(sheet("/fr", "Accueil, suite"));
+        prepared.prepareIfChanged();
+
+        assertThat(read("/fr")).isEqualTo("Accueil, suite");
+    }
+}

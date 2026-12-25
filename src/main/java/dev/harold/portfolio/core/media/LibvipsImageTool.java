@@ -5,9 +5,11 @@ import app.photofox.vipsffm.Vips;
 import app.photofox.vipsffm.VipsError;
 import app.photofox.vipsffm.VipsOption;
 import app.photofox.vipsffm.enums.VipsFailOn;
+import app.photofox.vipsffm.enums.VipsInteresting;
 import app.photofox.vipsffm.enums.VipsSize;
 import java.lang.foreign.Arena;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
@@ -42,6 +44,19 @@ class LibvipsImageTool implements ImageTool {
                     VipsOption.Boolean("smart-subsample", true),
                     VipsOption.Int("keep", NOTHING));
             return sizeOf(image);
+        });
+    }
+
+    @Override
+    public void cut(Path source, Path target, int width, int height) throws BrokenImageException {
+        run(arena -> {
+            VImage image = VImage.thumbnail(arena, source.toString(), width,
+                    VipsOption.Int("height", height),
+                    VipsOption.Enum("crop", VipsInteresting.INTERESTING_CENTRE));
+            // Une image transparente se pose sur du blanc, comme sur le site.
+            VImage opaque = image.hasAlpha() ? image.flatten(VipsOption.ArrayDouble("background", List.of(255.0, 255.0, 255.0))) : image;
+            opaque.pngsave(target.toString(), VipsOption.Int("compression", 1), VipsOption.Int("keep", NOTHING));
+            return sizeOf(opaque);
         });
     }
 

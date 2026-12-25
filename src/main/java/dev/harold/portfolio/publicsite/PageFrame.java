@@ -20,6 +20,10 @@ class PageFrame {
     record Head(String title, String description, Map<Language, String> paths) {
     }
 
+    /** L'image d'un lien partagé, quand la page a la sienne. @param description ce qu'elle montre */
+    record Share(String address, String description) {
+    }
+
     /** Un lien vide est absent du pied de page. */
     record FooterLinks(String email, String github, String linkedin) {
     }
@@ -32,6 +36,11 @@ class PageFrame {
         this.properties = properties;
         this.settings = settings;
         this.texts = texts;
+    }
+
+    /** Le nom d'une page dans le menu. */
+    String name(SitePage page, Language language) {
+        return texts.getMessage(page.messageKey(), null, language.locale());
     }
 
     /** « Prévision de trafic · Harold ». Le nom complet, s'il est chargé, ne paraît qu'ici (D-3.2). */

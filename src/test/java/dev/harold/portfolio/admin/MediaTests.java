@@ -22,7 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class MediaTests extends AdminTest {
 
-    private static final Path FOLDER = Path.of("target/test-files");
+    private static final Path FOLDER = Path.of(System.getProperty("test.files", "target/test-files"));
     private static final int TEN_MEGABYTES = 10 * 1024 * 1024;
 
     @Autowired
@@ -62,7 +62,7 @@ class MediaTests extends AdminTest {
 
     @ParameterizedTest
     @DisplayName("A-05 : une image JPG ou PNG est rangée en plusieurs tailles, jamais agrandie")
-    @CsvSource({"jpg, 3000, 1500, 2400, 1200, 4", "png, 1200, 800, 1200, 800, 3", "png, 300, 200, 300, 200, 1"})
+    @CsvSource({"jpg, 3000, 1500, 2400, 1200, 5", "png, 1200, 800, 1200, 800, 4", "png, 300, 200, 300, 200, 1"})
     void imagesAreKept(String format, int width, int height, int keptWidth, int keptHeight, int versions) throws IOException {
         add("photo." + format, TestFiles.image(format, width, height));
         var image = harold.get("/api/images").json().get(0);
@@ -169,7 +169,7 @@ class MediaTests extends AdminTest {
         assertThat(replaced.json().path("inEnglish").asString()).isEqualTo("A curve");
         assertThat(replaced.json().path("picture").path("width").asInt()).isEqualTo(900);
         // Un nouveau nom : aucun navigateur ne peut montrer l'ancienne image.
-        assertThat(files()).hasSize(2).doesNotContainAnyElementsOf(before);
+        assertThat(files()).hasSize(3).doesNotContainAnyElementsOf(before);
         assertThat(journal()).containsExactly("IMAGE_REPLACED");
         assertThat(database.sql("select subject from journal").query(String.class).single()).isEqualTo("apres.jpg");
     }

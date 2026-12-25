@@ -3,6 +3,7 @@ package dev.harold.portfolio.core.profile;
 import dev.harold.portfolio.core.MissingText;
 import dev.harold.portfolio.core.MissingTextsException;
 import dev.harold.portfolio.core.RefusedChangeException;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.Text;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
@@ -22,15 +23,18 @@ public class Skills {
 
     private final JdbcClient database;
     private final Journal journal;
+    private final SiteChanges changes;
 
-    Skills(JdbcClient database, Journal journal) {
+    Skills(JdbcClient database, Journal journal, SiteChanges changes) {
         this.database = database;
         this.journal = journal;
+        this.changes = changes;
     }
 
     public List<Domain> domains() {
         return database.sql("select * from skill_domain order by position")
-                .query((row, number) -> new Domain(row.getObject("id", UUID.class), new Text(row.getString("name_fr"), row.getString("name_en"))))
+                .query((row, number) -> new Domain(row.getObject("id", UUID.class), new Text(row.getString("name_fr"), row.getString("name_en")),
+                        row.getString("formula")))
                 .list();
     }
 
@@ -58,7 +62,7 @@ public class Skills {
         var kept = new ArrayList<Domain>();
         for (Domain domain : wanted) {
             UUID id = removed.remove(domain.id()) ? domain.id() : UUID.randomUUID();
-            kept.add(new Domain(id, new Text(domain.name().fr().strip(), domain.name().en().strip())));
+            kept.add(new Domain(id, domain.name(), domain.formula()));
         }
         List<String> left = all().stream().filter(skill -> removed.contains(skill.domain())).map(skill -> skill.name().fr()).toList();
         if (!left.isEmpty()) {
@@ -67,17 +71,19 @@ public class Skills {
         removed.forEach(id -> database.sql("delete from skill_domain where id = :id").param("id", id).update());
         for (int i = 0; i < kept.size(); i++) {
             database.sql("""
-                            insert into skill_domain (id, name_fr, name_en, position) values (:id, :french, :english, :position)
-                            on conflict (id) do update set name_fr = :french, name_en = :english, position = :position
+                            insert into skill_domain (id, name_fr, name_en, formula, position) values (:id, :french, :english, :formula, :position)
+                            on conflict (id) do update set name_fr = :french, name_en = :english, formula = :formula, position = :position
                             """)
                     .param("id", kept.get(i).id())
                     .param("french", kept.get(i).name().fr())
                     .param("english", kept.get(i).name().en())
+                    .param("formula", kept.get(i).formula())
                     .param("position", i)
                     .update();
         }
         if (!kept.equals(current)) {
             journal.record(JournalAction.SETTINGS_CHANGED, device, "Domaines de compétences");
+            changes.record();
         }
     }
 
@@ -113,6 +119,7 @@ public class Skills {
                 .param("id", id).param("project", project).update());
         moveTo(id, skill.domain(), place);
         journal.record(isNew ? JournalAction.CONTENT_PUBLISHED : JournalAction.CONTENT_UPDATED, device, skill.name().fr());
+        changes.record();
     }
 
     @Transactional
@@ -120,6 +127,7 @@ public class Skills {
         Skill skill = find(id);
         database.sql("delete from skill where id = :id").param("id", id).update();
         journal.record(JournalAction.CONTENT_DELETED, device, skill.name().fr());
+        changes.record();
     }
 
     private Skill find(UUID id) {

@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { admin, call, categories, draw, project, screens, send, signInForReal, withAccount } from "./admin.ts";
 import { languages, modes, pages } from "./pages.ts";
+import { emptySite, fillSite } from "./portfolio.ts";
 
 // Chaque écran est comparé à sa dernière version validée. Après un changement voulu :
 // docker compose run --rm browser-tests --update-snapshots=changed captures
 const widths = [360, 768, 1440];
 
-for (const { name, ...paths } of pages.filter((page) => ["accueil", "contact", "composants"].includes(page.name))) {
+for (const { name, ...paths } of pages.filter((page) => ["contact", "composants"].includes(page.name))) {
   for (const language of languages) {
     for (const colorScheme of modes) {
       for (const width of widths) {
@@ -31,6 +32,34 @@ test("Menu du téléphone ouvert", async ({ browser }) => {
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("menu-telephone.png");
   await context.close();
+});
+
+test("Q-03, Q-06 : accueil, À propos et Réalisations, dans les deux langues et les deux modes", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  await withAccount(async () => {
+    await signInForReal(page);
+    await fillSite(page);
+    const filled = pages.filter(({ name }) => ["accueil", "a-propos", "realisations"].includes(name));
+    // Chaque mode a sa fenêtre : les deux avancent ensemble.
+    await Promise.all(
+      modes.map(async (colorScheme) => {
+        const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", baseURL: admin.replace("admin.", "") });
+        const visitor = await context.newPage();
+        for (const { name, ...paths } of filled) {
+          for (const language of languages) {
+            for (const width of widths) {
+              await visitor.setViewportSize({ width, height: 830 });
+              await visitor.goto(paths[language], { waitUntil: "networkidle" });
+              await visitor.evaluate(() => document.fonts.ready);
+              await expect.soft(visitor).toHaveScreenshot(`${name}-${language}-${colorScheme}-${width}.png`, { fullPage: true });
+            }
+          }
+        }
+        await context.close();
+      }),
+    );
+    await emptySite(page);
+  });
 });
 
 test("Q-03, Q-06 : page d'un projet, dans les deux langues et les deux modes", async ({ page, browser }) => {

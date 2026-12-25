@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const chromeOnly = /(captures|files)\.spec\.ts/;
+const speed = /speed\.spec\.ts/;
+const chromeOnly = /(captures|files|speed)\.spec\.ts/;
 
 // Les moteurs de Chrome, de Firefox et de Safari. Le dernier n'est pas Safari lui-même :
 // un essai sur un vrai iPhone reste à faire à l'étape 9.
@@ -23,9 +24,11 @@ export default defineConfig({
   },
   snapshotPathTemplate: "{testDir}/captures/{arg}{ext}",
   projects: [
-    { name: "chrome", use: { ...devices["Desktop Chrome"] } },
+    { name: "chrome", use: { ...devices["Desktop Chrome"] }, testIgnore: speed },
     // Les captures vérifient le dessin et les fichiers vérifient le serveur : un seul navigateur suffit.
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: chromeOnly },
     { name: "safari", use: { ...devices["Desktop Safari"] }, testIgnore: chromeOnly },
+    // La vitesse se mesure seule, quand les autres tests sont finis.
+    { name: "vitesse", use: { ...devices["Desktop Chrome"] }, testMatch: speed, dependencies: ["chrome", "firefox", "safari"] },
   ],
 });

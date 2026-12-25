@@ -47,6 +47,8 @@ RUN adduser -D -H site && mkdir /keys /files && chown site /keys /files && chmod
 # Ce dont libvips a besoin pour lire un JPG, un PNG et un WebP. libexif lit le sens d'une photo de téléphone.
 RUN apk add --no-cache libgcc glib expat libexif libjpeg-turbo libpng libwebp libwebpmux libwebpdemux lcms2
 COPY --from=libvips /ready/ /usr/local/lib/
+# R-22 : les polices de secours sont repérées ici, et non au premier dessin d'une image partagée.
+RUN fc-cache -f
 # Deux processeurs au plus pour une image : le site répond pendant ce temps.
 ENV VIPS_CONCURRENCY=2
 # SEC-06 : docker compose exec site access-link

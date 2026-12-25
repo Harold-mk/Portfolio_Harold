@@ -1,0 +1,184 @@
+/* Le composant Parcours du design system : la formation dans À propos, les expériences dans Réalisations. */
+
+.parcours {
+  position: relative;
+  margin-top: calc(8px * var(--s));
+  padding-left: calc(178px * var(--s));
+}
+.parcours li {
+  position: relative;
+  padding: calc(20px * var(--s)) 0 calc(56px * var(--s));
+}
+.parcours li:last-child {
+  padding-bottom: 0;
+}
+.parcours .quand {
+  display: block;
+  font-size: max(16px, calc(18px * var(--s)));
+  color: var(--gris-doux);
+}
+.parcours h3 {
+  margin-top: 6px;
+  font-size: calc(40px * var(--s));
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+.parcours .lieu {
+  margin-top: 6px;
+  font-size: max(18px, calc(22px * var(--s)));
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.parcours .fait {
+  margin-top: 10px;
+  max-width: 32em;
+  font-size: max(17px, calc(20px * var(--s)));
+  color: var(--gris-doux);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+/* ---------- la formation en cours est en grand, les précédentes en gris ---------- */
+
+.parcours--formation li {
+  padding: calc(26px * var(--s)) 0 calc(46px * var(--s));
+}
+.parcours--formation .en-cours h3 {
+  font-size: calc(60px * var(--s));
+  letter-spacing: -0.05em;
+}
+.parcours--formation li:not(.en-cours) h3 {
+  color: var(--gris-doux);
+  font-weight: 500;
+}
+.present {
+  position: absolute;
+  right: calc(100% + 122px * var(--s));
+  top: calc(112px * var(--s));
+  rotate: -4deg;
+}
+.present .fleche-longue {
+  height: 1.4em;
+  margin: 0 0 0 0.1em;
+  vertical-align: 0.1em;
+}
+.note svg {
+  fill: currentColor;
+}
+
+/* ---------- la prochaine expérience, et la durée des précédentes ---------- */
+
+.apres a {
+  display: block;
+  text-decoration: none;
+}
+.parcours li.apres {
+  padding-bottom: calc(64px * var(--s));
+}
+.apres .note {
+  display: block;
+  width: max-content;
+  margin-top: 2px;
+  transform-origin: 0 100%;
+}
+.apres .note i {
+  padding-bottom: 0.18em;
+  text-decoration: underline transparent;
+  text-decoration-thickness: var(--trait-survol);
+  text-underline-offset: 8px;
+}
+.apres a:hover .note i {
+  text-decoration-color: var(--bleu);
+}
+.duree {
+  position: absolute;
+  top: var(--haut, 50%);
+  right: var(--droite, 100%);
+  translate: 0 -50%;
+  font-size: calc(32px * var(--s));
+  rotate: none;
+}
+.duree i {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.duree .accolade {
+  width: calc(20px * var(--s));
+  height: var(--h, 150px);
+  margin: 0;
+}
+
+/* ---------- téléphone et tablette ---------- */
+
+@media (max-width: 1159.98px) {
+  .parcours {
+    margin-top: 14px;
+    padding-left: 58px;
+  }
+  .parcours li {
+    padding: 10px 0 40px;
+  }
+  .parcours h3 {
+    font-size: clamp(27px, calc(4.4 * 1vw), 38px);
+  }
+  .parcours .quand,
+  .parcours .fait {
+    font-size: 17px;
+  }
+  .parcours .lieu {
+    font-size: 18px;
+  }
+  .parcours--formation {
+    margin-top: 0;
+  }
+  .parcours--formation li {
+    padding: 14px 0 34px;
+  }
+  .parcours--formation h3 {
+    font-size: clamp(25px, calc(4.2 * 1vw), 36px);
+  }
+  .parcours--formation .en-cours h3 {
+    font-size: clamp(36px, calc(6.4 * 1vw), 54px);
+  }
+  .present {
+    position: static;
+    margin-left: 12px;
+    font-size: 24px;
+    rotate: -3deg;
+  }
+  .present .fleche-longue {
+    display: none;
+  }
+  .parcours li.apres {
+    padding-bottom: 44px;
+  }
+  .apres .note {
+    font-size: clamp(29px, calc(4.6 * 1vw), 38px);
+  }
+  .duree {
+    inset: auto 0 4px auto;
+    translate: none;
+    font-size: 25px;
+    rotate: -2deg;
+  }
+  .duree .accolade {
+    display: none;
+  }
+  /* Sous la dernière expérience, la durée garde sa ligne. */
+  .parcours li:last-child:has(.duree) {
+    padding-bottom: 40px;
+  }
+}
+@media (max-width: 340px) {
+  .apres .note {
+    font-size: 27px;
+  }
+}
+@media (min-width: 600px) and (max-width: 1159.98px) {
+  .duree {
+    inset: 5px auto auto 290px;
+  }
+}

@@ -3,6 +3,7 @@ package dev.harold.portfolio.core.settings;
 import dev.harold.portfolio.core.Links;
 import dev.harold.portfolio.core.RefusedChangeException;
 import dev.harold.portfolio.core.RefusedChangeException.Reason;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
 import java.util.regex.Pattern;
@@ -31,10 +32,12 @@ public class SiteSettings {
 
     private final JdbcClient database;
     private final Journal journal;
+    private final SiteChanges changes;
 
-    SiteSettings(JdbcClient database, Journal journal) {
+    SiteSettings(JdbcClient database, Journal journal, SiteChanges changes) {
         this.database = database;
         this.journal = journal;
+        this.changes = changes;
     }
 
     public String get(Setting setting) {
@@ -54,6 +57,7 @@ public class SiteSettings {
                 .param("value", written)
                 .update();
         journal.record(JournalAction.SETTINGS_CHANGED, device, setting.title);
+        changes.record();
     }
 
     private static void check(Setting setting, String value) {

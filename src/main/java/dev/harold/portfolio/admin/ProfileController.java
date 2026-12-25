@@ -29,7 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 @RequestMapping("/api")
 class ProfileController {
 
-    record DomainView(UUID id, Text name, List<SkillView> skills) {
+    record DomainView(UUID id, Text name, String formula, List<SkillView> skills) {
     }
 
     /** @param used R-21 : elle est reliée à un projet en ligne */
@@ -61,7 +61,7 @@ class ProfileController {
         Set<UUID> online = projects.online().stream().map(Project::id).collect(Collectors.toSet());
         List<Skill> all = skills.all();
         return skills.domains().stream()
-                .map(domain -> new DomainView(domain.id(), domain.name(), all.stream().filter(skill -> skill.domain().equals(domain.id()))
+                .map(domain -> new DomainView(domain.id(), domain.name(), domain.formula(), all.stream().filter(skill -> skill.domain().equals(domain.id()))
                         .map(skill -> new SkillView(skill.id(), skill.name(), skill.projects(), skill.isUsedIn(online))).toList()))
                 .toList();
     }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { get, post } from "./api";
 import { Dialog } from "./Dialog";
 import { COVERS, Cover } from "./drawings";
-import { ListBox, type NamedLine, focusIn } from "./ListBox";
+import { ListBox, type NamedLine, focusIn, formulaColumn } from "./ListBox";
 import { CancelButton } from "./parts";
 import { type Category, emptyText } from "./projects";
 import { quoted } from "./texts";
@@ -96,18 +96,7 @@ export function CategoriesBox({ categories, onSaved, onClose }: CategoriesBoxPro
           </button>
         ),
       }}
-      after={{
-        head: <span>Formule</span>,
-        cell: (line, i) => (
-          <input
-            className="ad-saisie ad-manuscrit"
-            aria-label={`Formule, ligne ${i + 1}`}
-            placeholder="Formule"
-            value={line.formula}
-            onChange={(event) => change(i, { formula: event.target.value })}
-          />
-        ),
-      }}
+      after={formulaColumn(lines, setLines)}
       keeps={({ id }) => {
         const projects = id ? onlyFor.get(id) : undefined;
         return projects ? refusal(categories.find((category) => category.id === id), projects) : "";

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Refusal, get, post } from "./api";
 import { ElsewhereBox, LoadFailure } from "./boxes";
-import { Choices, EditorBar, Property, TextProperty, explainSaving, goToField } from "./editing";
+import { Choices, EditorBar, HighlightBubble, Property, TextProperty, TranslatedRichText, explainSaving, goToField } from "./editing";
+import { Preview } from "./Preview";
 import { PAGES, type Page, type PageContent, type PageId } from "./pages";
 import { type Language, type Text, emptyText } from "./projects";
 import { MISSING, explain, quoted } from "./texts";
@@ -22,7 +23,7 @@ interface PageEditorProps {
 
 /** L'éditeur des textes d'une page. Tout s'enregistre seul, et le site ne change qu'avec « Mettre à jour » (R-19). */
 export function PageEditor({ id, paused, navigate, onToast }: PageEditorProps) {
-  const { name, groups } = PAGES[id];
+  const { name, groups, built } = PAGES[id];
   const address = `/api/pages/${id}`;
   const [page, setPage] = useState<Page | null>(null);
   const [content, setContent] = useState<PageContent | null>(null);
@@ -30,6 +31,7 @@ export function PageEditor({ id, paused, navigate, onToast }: PageEditorProps) {
   /** L'heure de la version d'un autre appareil, quand il en existe une. */
   const [elsewhere, setElsewhere] = useState<{ changedAt: string | undefined } | null>(null);
   const [error, setError] = useState("");
+  const [isPreviewed, setIsPreviewed] = useState(false);
   // Ce que l'écran montre maintenant : un enregistrement prend toujours la dernière version.
   const current = useRef({ version: 0, force: false, content: null as PageContent | null });
 
@@ -83,6 +85,12 @@ export function PageEditor({ id, paused, navigate, onToast }: PageEditorProps) {
       navigate(LIST);
     }
   };
+  const openPreview = async () => {
+    // L'aperçu montre la dernière phrase écrite.
+    if (await flush()) {
+      setIsPreviewed(true);
+    }
+  };
   const publish = async () => {
     if (!(await flush())) {
       return;
@@ -124,6 +132,11 @@ export function PageEditor({ id, paused, navigate, onToast }: PageEditorProps) {
         savedAt={savedAt}
         problem={explainSaving(problem)}
       >
+        {built && (
+          <button type="button" className="ad-action ad-vers-apercu" onClick={() => void openPreview()}>
+            Aperçu
+          </button>
+        )}
         <button type="button" className="ad-bouton" onClick={() => void publish()}>
           Mettre à jour
         </button>
@@ -149,20 +162,21 @@ export function PageEditor({ id, paused, navigate, onToast }: PageEditorProps) {
                 />
               </Property>
             )}
-            {group.fields.map(({ name: field, label, long }) => (
-              <TextProperty
-                key={field}
-                name={label}
-                field={field}
-                text={content.texts[field] ?? emptyText()}
-                language={language}
-                {...(long ? { long } : {})}
-                onChange={(text) => write(field, text)}
-              />
-            ))}
+            {group.fields.map(({ name: field, label, long, emphasis, placeholder }) => {
+              const shared = { field, text: content.texts[field] ?? emptyText(), language, onChange: (text: Text) => write(field, text) };
+              return emphasis ? (
+                <Property key={field} name={label}>
+                  <TranslatedRichText {...shared} label={label} emphasis={emphasis} single />
+                </Property>
+              ) : (
+                <TextProperty key={field} name={label} {...shared} {...(long ? { long } : {})} {...(placeholder ? { placeholder } : {})} />
+              );
+            })}
           </section>
         ))}
       </main>
+      <HighlightBubble />
+      {isPreviewed && <Preview addressOf={(shown) => `/${shown}/apercu/pages/${id}`} startIn={language} onClose={() => setIsPreviewed(false)} />}
       {elsewhere && !paused && (
         <ElsewhereBox
           title="Cette page a changé ailleurs"

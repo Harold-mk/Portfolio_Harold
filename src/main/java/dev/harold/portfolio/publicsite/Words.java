@@ -15,15 +15,22 @@ import java.util.regex.Pattern;
  */
 public record Words(String text, boolean borrowed) {
 
-    /** Un morceau de phrase, avec ou sans coup de marqueur. */
-    public record Piece(String text, boolean marked) {
+    static final Words NONE = new Words("", false);
+
+    /**
+     * Un morceau de phrase, avec ou sans coup de marqueur.
+     *
+     * @param sign la ponctuation qui suit des mots marqués : elle ne passe jamais seule à la ligne suivante
+     */
+    public record Piece(String text, boolean marked, String sign) {
     }
 
     /** Un paragraphe. Tout y est du texte : aucune balise n'est acceptée (SEC-07). */
     public record Paragraph(List<Piece> pieces, boolean borrowed) {
     }
 
-    private static final Pattern MARKED = Pattern.compile("\\[\\[(.+?)]]");
+    private static final Pattern MARKED = Pattern.compile("\\[\\[(.+?)]]([\\u00a0]?[.,;:!?…»)]+)?");
+    private static final Pattern NEXT_SENTENCE = Pattern.compile("(?<=[.!?…])\\s+(?=[\\p{Lu}\\[])");
 
     static Words of(Text text, Language language) {
         if (language == Language.ENGLISH && !text.en().isBlank()) {
@@ -34,6 +41,16 @@ public record Words(String text, boolean borrowed) {
 
     public boolean isEmpty() {
         return text.isEmpty();
+    }
+
+    /** Un texte d'un seul paragraphe. */
+    public Paragraph line() {
+        return new Paragraph(pieces(text), borrowed);
+    }
+
+    /** La première phrase, puis le reste s'il y en a un. */
+    public List<Paragraph> sentences() {
+        return Arrays.stream(NEXT_SENTENCE.split(text, 2)).filter(sentence -> !sentence.isEmpty()).map(sentence -> new Paragraph(pieces(sentence), borrowed)).toList();
     }
 
     /** Une ligne vide sépare deux paragraphes. [[Deux crochets]] portent le marqueur. */
@@ -48,13 +65,13 @@ public record Words(String text, boolean borrowed) {
         int from = 0;
         while (marked.find()) {
             if (marked.start() > from) {
-                pieces.add(new Piece(paragraph.substring(from, marked.start()), false));
+                pieces.add(new Piece(paragraph.substring(from, marked.start()), false, ""));
             }
-            pieces.add(new Piece(marked.group(1), true));
+            pieces.add(new Piece(marked.group(1), true, marked.group(2) == null ? "" : marked.group(2)));
             from = marked.end();
         }
         if (from < paragraph.length()) {
-            pieces.add(new Piece(paragraph.substring(from), false));
+            pieces.add(new Piece(paragraph.substring(from), false, ""));
         }
         return pieces;
     }

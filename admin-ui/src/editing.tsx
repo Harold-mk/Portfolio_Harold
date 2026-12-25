@@ -200,8 +200,45 @@ function read(element: HTMLElement): string {
     }
     return [...node.childNodes].map(readNode).join("");
   };
-  const blocks = [...element.children].filter((child) => /^(P|DIV)$/.test(child.tagName));
-  return (blocks.length ? blocks.map((block) => readNode(block).trim()).filter(Boolean).join("\n\n") : readNode(element)).replace(/[\u00a0\u202f]/g, " ").trim();
+  const blocks: string[] = [];
+  let loose = "";
+  for (const child of element.childNodes) {
+    if (isParagraph(child)) {
+      blocks.push(loose, readNode(child));
+      loose = "";
+    } else {
+      loose += readNode(child);
+    }
+  }
+  return [...blocks, loose].map((block) => block.trim()).filter(Boolean).join("\n\n").replace(/[\u00a0\u202f]/g, " ").trim();
+}
+
+function isParagraph(node: Node): boolean {
+  return node instanceof HTMLElement && /^(P|DIV)$/.test(node.tagName);
+}
+
+/** Firefox retire le paragraphe d'un texte remplacé en entier : ses mots en retrouvent un, et le curseur garde sa place. */
+function gatherLooseWords(element: HTMLElement): void {
+  const loose = [...element.childNodes].filter((child) => !isParagraph(child));
+  if (!loose.some((child) => child.textContent?.trim())) {
+    return;
+  }
+  const selection = getSelection();
+  const { anchorNode, anchorOffset = 0, focusNode, focusOffset = 0 } = selection ?? {};
+  let line: HTMLElement | null = null;
+  for (const child of loose) {
+    if (!line || child.previousSibling !== line) {
+      line = document.createElement("p");
+      child.before(line);
+    }
+    line.append(child);
+  }
+  if (anchorNode && focusNode && anchorNode !== element && focusNode !== element) {
+    selection!.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+  } else if (line && element.contains(anchorNode ?? null)) {
+    selection!.selectAllChildren(line);
+    selection!.collapseToEnd();
+  }
 }
 
 function clear(element: HTMLElement): void {
@@ -221,9 +258,18 @@ function startParagraph(element: HTMLElement): void {
   getSelection()?.collapse(line, 0);
 }
 
+/** Ce que deviennent les mots choisis, sur le site. */
+export type Emphasis = "HIGHLIGHT" | "BOLD";
+
+interface RichTextProps extends Omit<TextProps, "id" | "className" | "long"> {
+  emphasis?: Emphasis;
+  /** Un seul paragraphe : un retour à la ligne devient une espace. */
+  single?: boolean;
+}
+
 const plain = (text: string) => text.replace(MARKED, "$1");
 
-export function TranslatedRichText({ text, language, onChange, field, label, placeholder }: Omit<TextProps, "id" | "className" | "long">) {
+export function TranslatedRichText({ text, language, onChange, field, label, placeholder, emphasis = "HIGHLIGHT", single }: RichTextProps) {
   const editor = useRef<HTMLDivElement>(null);
   const missing = isMissing(text, language);
   const value = text[language];
@@ -233,28 +279,32 @@ export function TranslatedRichText({ text, language, onChange, field, label, pla
       write(editor.current, value);
     }
   }, [value, language]);
-  const changed = () => {
+  const changed = (isComposing = false) => {
     const element = editor.current!;
-    if (element.textContent?.trim()) {
-      delete element.dataset.empty;
-    } else {
-      clear(element);
-      startParagraph(element);
+    // Un clavier qui compose un mot tient encore ses lettres : les paragraphes attendent la fin du mot.
+    if (!isComposing) {
+      if (element.textContent?.trim()) {
+        delete element.dataset.empty;
+        gatherLooseWords(element);
+      } else {
+        clear(element);
+        startParagraph(element);
+      }
     }
-    onChange({ ...text, [language]: read(element) });
+    onChange({ ...text, [language]: single ? oneLine(read(element)) : read(element) });
   };
   return (
     <div className={missing ? "ad-absent" : undefined}>
       <div
         key={language}
-        className="ad-riche"
+        className={`ad-riche ${emphasis === "BOLD" ? "ad-riche--gras" : ""}`}
         contentEditable
         suppressContentEditableWarning
         role="textbox"
-        aria-multiline="true"
+        aria-multiline={!single}
         aria-label={label}
         data-field={field}
-        data-rich
+        data-rich={emphasis}
         data-vide={language === "fr" ? placeholder : ""}
         lang={language === "en" ? "en" : undefined}
         ref={editor}
@@ -265,9 +315,17 @@ export function TranslatedRichText({ text, language, onChange, field, label, pla
         onBlur={() => {
           if ("empty" in editor.current!.dataset) {
             clear(editor.current!);
+          } else if (single && editor.current!.childElementCount > 1) {
+            write(editor.current!, value);
           }
         }}
-        onInput={changed}
+        onKeyDown={(event) => {
+          if (single && event.key === "Enter") {
+            event.preventDefault();
+          }
+        }}
+        onInput={(event) => changed((event.nativeEvent as InputEvent).isComposing)}
+        onCompositionEnd={() => changed()}
         onPaste={(event) => {
           // Seuls les mots sont gardés, jamais la mise en forme d'origine.
           event.preventDefault();
@@ -280,7 +338,7 @@ export function TranslatedRichText({ text, language, onChange, field, label, pla
   );
 }
 
-/** Le bouton « Surligner » paraît au-dessus des mots choisis dans un texte de plusieurs paragraphes. */
+/** Le bouton « Surligner », ou « Mettre en gras », paraît au-dessus des mots choisis. */
 export function HighlightBubble() {
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const bubble = useRef<HTMLDivElement>(null);
@@ -318,6 +376,7 @@ export function HighlightBubble() {
   }
   const range = chosen();
   const isMarked = Boolean(range && marksIn(range).length);
+  const isBold = Boolean(range && elementOf(range.startContainer)?.closest("[data-rich=BOLD]"));
   return (
     <div className="ad-bulle" role="toolbar" aria-label="Mise en forme" ref={bubble} style={{ top: place.top }}>
       <button
@@ -329,11 +388,13 @@ export function HighlightBubble() {
           setPlace(null);
         }}
       >
-        {isMarked ? "Ne plus surligner" : "Surligner"}
+        {GESTURES[isBold ? "BOLD" : "HIGHLIGHT"][isMarked ? 1 : 0]}
       </button>
     </div>
   );
 }
+
+const GESTURES: Record<Emphasis, [string, string]> = { HIGHLIGHT: ["Surligner", "Ne plus surligner"], BOLD: ["Mettre en gras", "Retirer le gras"] };
 
 function elementOf(node: Node): Element | null {
   return node instanceof Element ? node : node.parentElement;

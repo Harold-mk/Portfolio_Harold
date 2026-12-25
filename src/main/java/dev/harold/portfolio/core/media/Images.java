@@ -1,6 +1,7 @@
 package dev.harold.portfolio.core.media;
 
 import dev.harold.portfolio.core.Dates;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
 import dev.harold.portfolio.core.media.ImageTool.BrokenImageException;
@@ -15,8 +16,12 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -31,20 +36,22 @@ public class Images {
     /** SEC-15 */
     static final long MOST_PIXELS = 40_000_000;
     /** Sans limite de hauteur : seule la largeur compte pour une version plus légère. */
-    private static final int ANY_HEIGHT = 100_000;
+    static final int ANY_HEIGHT = 100_000;
 
     private final JdbcClient database;
     private final FileStore files;
     private final ImageTool tool;
     private final Journal journal;
+    private final SiteChanges changes;
     private final Clock clock;
     private final ObjectProvider<ImageUsers> users;
 
-    Images(JdbcClient database, FileStore files, ImageTool tool, Journal journal, Clock clock, ObjectProvider<ImageUsers> users) {
+    Images(JdbcClient database, FileStore files, ImageTool tool, Journal journal, SiteChanges changes, Clock clock, ObjectProvider<ImageUsers> users) {
         this.database = database;
         this.files = files;
         this.tool = tool;
         this.journal = journal;
+        this.changes = changes;
         this.clock = clock;
         this.users = users;
     }
@@ -102,6 +109,7 @@ public class Images {
         deleteOnceSaved(old.picture());
         Image image = find(id).orElseThrow();
         journal.record(JournalAction.IMAGE_REPLACED, device, image.name());
+        changes.record();
         return image;
     }
 
@@ -130,6 +138,7 @@ public class Images {
                 .param("english", english.strip())
                 .param("now", Dates.toDatabase(clock.instant()))
                 .update();
+        changes.record();
         return find(id).orElseThrow();
     }
 
@@ -154,10 +163,17 @@ public class Images {
         return imageOf(name).map(image -> files.resolve(name)).filter(Files::exists);
     }
 
-    /** SEC-13 : le même fichier, pour un visiteur. Une image qui n'est dans aucun contenu en ligne est introuvable. */
-    public Optional<Path> onlineFile(String name) {
-        return imageOf(name).filter(image -> users.stream().anyMatch(user -> user.onlineImages().contains(image.id())))
-                .map(image -> files.resolve(name)).filter(Files::exists);
+    /** SEC-13 : les noms des images des contenus en ligne, dans toutes leurs tailles. Un visiteur n'en voit pas d'autre. */
+    public Set<String> onlineNames() {
+        Set<UUID> online = users.stream().flatMap(user -> user.onlineImages().stream()).collect(Collectors.toSet());
+        return all().stream().filter(image -> online.contains(image.id()))
+                .flatMap(image -> Stream.of(image.picture(), image.english()).filter(Objects::nonNull))
+                .flatMap(picture -> picture.names().stream()).collect(Collectors.toSet());
+    }
+
+    /** Le fichier d'un nom choisi par le site, sans lire la base. Le nom doit venir d'ici, jamais d'une adresse reçue telle quelle. */
+    public Optional<Path> stored(String name) {
+        return Optional.of(files.resolve(name)).filter(Files::exists);
     }
 
     private Optional<Image> imageOf(String name) {
@@ -185,6 +201,7 @@ public class Images {
             deleteOnceSaved(image.english());
         }
         journal.record(JournalAction.IMAGE_REPLACED, device, image.name());
+        changes.record();
     }
 
     private record Stored(Picture picture, long weight) {

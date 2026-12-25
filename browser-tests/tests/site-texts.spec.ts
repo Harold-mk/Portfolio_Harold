@@ -33,6 +33,54 @@ test("A-03 : les textes s'enregistrent seuls, et le site attend « Mettre à jou
   expect(server.kept().content.texts["goal.text"]!.en).toBe(sitePage("HOME").content.texts["goal.text"]!.en);
 });
 
+/** Choisit au clavier les derniers mots d'un texte. */
+async function chooseLast(page: Page, name: string, group: string, words: string) {
+  const text = page.locator("section", { has: page.getByRole("heading", { name: group, exact: true }) }).getByRole("textbox", { name, exact: true });
+  await text.click();
+  await expect(text).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+End");
+  for (let i = 0; i < words.length; i++) {
+    await page.keyboard.press("Shift+ArrowLeft");
+  }
+  return text;
+}
+
+test("A-03 : des mots de l'accueil se surlignent, et ceux de la recherche sortent en gras", async ({ page }) => {
+  const server = await openPage(page, "HOME", "Accueil");
+  const kept = (field: string) => server.kept().content.texts[field]!.fr;
+  await field(page, "Texte").fill("Un texte court");
+  const goal = await chooseLast(page, "Texte", "Mon projet", "court");
+  await button(page, "Surligner").click();
+  await expect(goal.locator("mark")).toHaveText("court");
+  await expect.poll(() => kept("goal.text")).toBe("Un texte [[court]]");
+
+  // Un texte remplacé en entier garde son paragraphe, et ses mots se surlignent encore.
+  await goal.click();
+  await expect(goal).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("Un autre essai");
+  await expect(goal.locator("p")).toHaveText("Un autre essai");
+  await chooseLast(page, "Texte", "Mon projet", "essai");
+  await button(page, "Surligner").click();
+  await expect.poll(() => kept("goal.text")).toBe("Un autre [[essai]]");
+
+  // Un seul paragraphe : la touche Entrée ne fait rien.
+  await goal.click();
+  await expect(goal).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(goal.locator("p")).toHaveCount(1);
+
+  const search = page.locator("section", { hasText: "Recherche en cours" }).getByRole("textbox", { name: "Phrase" });
+  await search.fill("Je cherche un stage");
+  await chooseLast(page, "Phrase", "Recherche en cours", "stage");
+  await button(page, "Mettre en gras").click();
+  await expect(search.locator("mark")).toHaveCSS("font-weight", "700");
+  await expect.poll(() => kept("search.phrase")).toBe("Je cherche un [[stage]]");
+  await chooseLast(page, "Phrase", "Recherche en cours", "stage");
+  await button(page, "Retirer le gras").click();
+  await expect.poll(() => kept("search.phrase")).toBe("Je cherche un stage");
+});
+
 test("A-03 : l'histoire garde ses paragraphes", async ({ page }) => {
   const server = await openPage(page, "ABOUT", "À propos");
   await field(page, "Texte").fill("Un début.\n\nUne suite.");
@@ -108,6 +156,25 @@ test("R-19, Q-05, A-03 : la description et le pied de page changent sur le vrai 
     await button(page, "Mettre à jour").click();
     await expect(page.getByText("Le site est à jour.")).toBeVisible();
     expect(await read("/fr/blog")).toBe(description);
+
+    // Le blog aura son aperçu avec sa page.
+    await expect(button(page, "Aperçu")).toBeHidden();
+
+    // A-06 : l'aperçu montre la dernière phrase écrite, le site garde l'ancienne.
+    const phrase = `Une phrase de ${browserName}, ${Date.now()}.`;
+    await page.goto(`${admin}/pages/realisations`);
+    await field(page, "Phrase").fill(phrase);
+    await button(page, "Aperçu").click();
+    const preview = page.frameLocator("iframe");
+    await expect(preview.getByText(phrase)).toBeVisible();
+    await button(page, "Téléphone").click();
+    await expect.poll(() => page.locator("iframe").evaluate((frame) => (frame as HTMLIFrameElement).clientWidth)).toBe(390);
+    await page.getByRole("group", { name: "Langue de l’aperçu" }).getByRole("button", { name: "English" }).click();
+    await expect(preview.locator("html")).toHaveAttribute("lang", "en");
+    await button(page, "Fermer").click();
+    await expect(field(page, "Phrase")).toHaveValue(phrase);
+    await visitor.goto(`${site}/fr/realisations`);
+    await expect(visitor.getByText(phrase)).toHaveCount(0);
 
     const github = `https://github.com/${browserName}`;
     await page.goto(`${admin}/reglages`);

@@ -1,37 +1,34 @@
 package dev.harold.portfolio.publicsite;
 
 import dev.harold.portfolio.core.Language;
-import dev.harold.portfolio.core.page.EditablePage;
-import dev.harold.portfolio.core.page.PageContent;
-import dev.harold.portfolio.core.page.Pages;
+import dev.harold.portfolio.publicsite.PreparedPages.PreparedPage;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Optional;
-import org.springframework.context.MessageSource;
+import java.nio.charset.StandardCharsets;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
+@ConditionalOnWebApplication
 class PublicSiteController {
 
-    private final SiteProperties properties;
-    private final PageFrame frame;
-    private final ProjectPages projects;
-    private final Pages pages;
-    private final MessageSource texts;
+    private static final MediaType HTML = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
+    /** Un contenu modifié ou retiré change aussitôt pour tous (R-19, V-13) : le navigateur demande s'il a la bonne version. */
+    private static final CacheControl FRESH = CacheControl.noCache();
 
-    PublicSiteController(SiteProperties properties, PageFrame frame, ProjectPages projects, Pages pages, MessageSource texts) {
-        this.properties = properties;
-        this.frame = frame;
-        this.projects = projects;
+    private final PreparedPages pages;
+
+    PublicSiteController(PreparedPages pages) {
         this.pages = pages;
-        this.texts = texts;
     }
 
     /**
@@ -42,50 +39,15 @@ class PublicSiteController {
     String entry(@RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage,
                  HttpServletResponse response, Model model) {
         response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE);
-        stayFresh(response);
+        response.setHeader(HttpHeaders.CACHE_CONTROL, FRESH.getHeaderValue());
         model.addAttribute("language", Language.preferredBy(acceptLanguage));
         return "entry";
     }
 
-    @GetMapping({"/{code:fr|en}", "/{code:fr|en}/{slug}"})
-    String page(@PathVariable String code, @PathVariable(required = false) String slug, HttpServletResponse response, Model model) {
-        Language language = Language.fromCode(code).orElseThrow(PublicSiteController::notFound);
-        SitePage page = SitePage.find(language, slug == null ? "" : slug)
-                .filter(this::isVisible)
-                .orElseThrow(PublicSiteController::notFound);
-
-        String name = texts.getMessage(page.messageKey(), null, language.locale());
-        Optional<PageContent> written = page.written().flatMap(pages::online);
-        frame.fill(model, language, page, written
-                .map(content -> new PageFrame.Head(content.text(EditablePage.GOOGLE_TITLE).in(language), content.text(EditablePage.GOOGLE_DESCRIPTION).in(language),
-                        page.paths()))
-                .orElseGet(() -> new PageFrame.Head(frame.signed(name, language), null, page.paths())));
-        model.addAttribute("heading", written.map(content -> Words.of(content.text(EditablePage.TITLE), language).text()).orElse(name));
-        stayFresh(response);
-        return page == SitePage.COMPONENTS ? "pages/components" : "pages/title-only";
-    }
-
-    /** P-06 : la fiche d'un projet, sous la page Réalisations. */
-    @GetMapping("/{code:fr|en}/{section}/{slug}")
-    String project(@PathVariable String code, @PathVariable String section, @PathVariable String slug, HttpServletResponse response, Model model) {
-        Language language = Language.fromCode(code).orElseThrow(PublicSiteController::notFound);
-        if (SitePage.find(language, section).filter(page -> page == SitePage.WORK).isEmpty() || !projects.showOnline(model, language, slug)) {
-            throw notFound();
-        }
-        stayFresh(response);
-        return ProjectPages.VIEW;
-    }
-
-    /** Un contenu modifié ou retiré change aussitôt pour tous (R-19, V-13). */
-    private static void stayFresh(HttpServletResponse response) {
-        response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noCache().getHeaderValue());
-    }
-
-    private boolean isVisible(SitePage page) {
-        return page != SitePage.COMPONENTS || properties.showComponents();
-    }
-
-    private static ResponseStatusException notFound() {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND);
+    /** R-08 : la page est déjà prête. Un brouillon, un contenu retiré et une adresse inventée répondent pareil (SEC-13). */
+    @GetMapping({"/{language:fr|en}", "/{language:fr|en}/{page}", "/{language:fr|en}/{page}/{project}"})
+    ResponseEntity<byte[]> page(HttpServletRequest request) {
+        PreparedPage page = pages.find(request.getRequestURI()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return ResponseEntity.ok().contentType(HTML).cacheControl(FRESH).eTag(page.etag()).body(page.html());
     }
 }

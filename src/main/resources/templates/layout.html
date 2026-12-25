@@ -11,6 +11,20 @@
         <link rel="alternate" hreflang="fr" th:href="|${siteAddress}${frenchPath}|">
         <link rel="alternate" hreflang="en" th:href="|${siteAddress}${englishPath}|">
         <link rel="alternate" hreflang="x-default" th:href="|${siteAddress}/|">
+        <!--/* R-22 : ce qu'un réseau social montre sous un lien partagé. Un projet a son image, les autres pages ont celle du site. */-->
+        <meta property="og:type" content="website">
+        <meta property="og:locale" th:content="#{share.locale}">
+        <meta property="og:url" th:content="|${siteAddress}${path}|">
+        <meta property="og:title" th:content="${title}">
+        <meta property="og:description" th:if="${description}" th:content="${description}">
+        <th:block th:with="image=${share != null} ? ${share.address()} : @{|/assets/share/site-${language.code()}.jpg|}, words=${share != null} ? ${share.description()} : #{share.site}">
+            <meta property="og:image" th:content="|${siteAddress}${image}|">
+            <meta property="og:image:type" content="image/jpeg">
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+            <meta property="og:image:alt" th:content="${words}">
+        </th:block>
+        <meta name="twitter:card" content="summary_large_image">
     </th:block>
     <link rel="icon" type="image/svg+xml" th:href="@{/assets/icons/icon.svg}">
     <link rel="apple-touch-icon" th:href="@{/assets/icons/icon-180.png}">
@@ -20,7 +34,7 @@
     <link rel="stylesheet" th:href="@{/assets/css/tokens.css}">
     <link rel="stylesheet" th:href="@{/assets/css/components.css}">
     <th:block th:replace="${extraHead}"/>
-    <script type="module" th:src="@{/assets/js/site.js}"></script>
+    <script type="module" fetchpriority="low" th:src="@{/assets/js/site.js}"></script>
     <script type="module" th:if="${preview}" th:src="@{/assets/js/preview.js}"></script>
 </head>
 <body class="quadrille">

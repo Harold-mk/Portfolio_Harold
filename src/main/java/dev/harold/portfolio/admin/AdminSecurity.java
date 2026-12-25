@@ -74,7 +74,8 @@ class AdminSecurity {
                         .requestMatchers("/api/**").access(Factors.signedIn())
                         .requestMatchers(HttpMethod.GET, AdminPageController.SECTIONS.toArray(String[]::new)).access(Factors.signedIn())
                         .requestMatchers(HttpMethod.GET, AdminPageController.PROJECT_EDITOR + "*", AdminPageController.PAGE_EDITOR + "*",
-                                PreviewController.FRENCH + "*", PreviewController.ENGLISH + "*")
+                                PreviewController.FRENCH + PreviewController.PROJECTS + "*", PreviewController.ENGLISH + PreviewController.PROJECTS + "*",
+                                PreviewController.FRENCH + PreviewController.PAGES + "*", PreviewController.ENGLISH + PreviewController.PAGES + "*")
                         .access(Factors.signedIn())
                         .anyRequest().denyAll())
                 .securityContext(context -> context.securityContextRepository(contexts))

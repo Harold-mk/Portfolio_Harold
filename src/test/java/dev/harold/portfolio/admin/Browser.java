@@ -55,6 +55,10 @@ final class Browser {
         return send(request(path).GET());
     }
 
+    Answer get(String path, String header, String value) {
+        return send(request(path).GET().header(header, value));
+    }
+
     /** @param fields noms et valeurs, l'un après l'autre */
     Answer post(String path, Object... fields) {
         var body = new LinkedHashMap<String, Object>();

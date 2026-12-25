@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.eatthepath.otp.TimeBasedOneTimePasswordGenerator;
 import dev.harold.portfolio.TestClock;
 import dev.harold.portfolio.TestDatabase;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.access.AccessLinks;
 import dev.harold.portfolio.core.alert.TestMailbox;
 import dev.harold.portfolio.core.media.TestImageTool;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -29,7 +31,7 @@ import tools.jackson.databind.JsonNode;
  * Le site entier, avec une vraie base et une vraie messagerie d'essai. L'administration répond à 127.0.0.1,
  * le site public à localhost. Chaque test commence sans compte, à la même heure.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"admin.address=http://127.0.0.1", "files.folder=target/test-files"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"admin.address=http://127.0.0.1", "files.folder=${test.files:target/test-files}"})
 @Import({TestDatabase.class, TestMailbox.class, TestImageTool.class, AdminTest.Time.class})
 abstract class AdminTest {
 
@@ -62,6 +64,9 @@ abstract class AdminTest {
     @Autowired
     TestMailbox.Inbox inbox;
 
+    @Autowired
+    ApplicationEventPublisher events;
+
     /** La clé reliée au téléphone de Harold, et ses dix codes de secours. */
     byte[] phone;
     List<String> backupCodes;
@@ -79,6 +84,8 @@ abstract class AdminTest {
         database.sql("insert into category select * from first_category").update();
         database.sql("insert into attempt_counter (device_id) values (null)").update();
         inbox.empty();
+        // La base vient d'être vidée sans passer par le site : ses pages le suivent.
+        events.publishEvent(new SiteChanges.SiteChanged());
     }
 
     Browser firefox() {

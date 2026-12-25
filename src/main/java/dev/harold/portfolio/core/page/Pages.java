@@ -6,6 +6,7 @@ import dev.harold.portfolio.core.Language;
 import dev.harold.portfolio.core.MissingText;
 import dev.harold.portfolio.core.MissingTextsException;
 import dev.harold.portfolio.core.RefusedChangeException;
+import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
 import java.sql.ResultSet;
@@ -29,12 +30,14 @@ public class Pages {
     private final JdbcClient database;
     private final JsonMapper json;
     private final Journal journal;
+    private final SiteChanges changes;
     private final Clock clock;
 
-    Pages(JdbcClient database, JsonMapper json, Journal journal, Clock clock) {
+    Pages(JdbcClient database, JsonMapper json, Journal journal, SiteChanges changes, Clock clock) {
         this.database = database;
         this.json = json;
         this.journal = journal;
+        this.changes = changes;
         this.clock = clock;
     }
 
@@ -85,7 +88,9 @@ public class Pages {
             throw new RefusedChangeException(RefusedChangeException.Reason.SAME_DESCRIPTION, same);
         }
         journal.record(old.published() == null ? JournalAction.CONTENT_PUBLISHED : JournalAction.CONTENT_UPDATED, device, id.title());
-        return write(new Page(id, old.draft(), old.draft(), old.version() + 1, clock.instant()));
+        Page published = write(new Page(id, old.draft(), old.draft(), old.version() + 1, clock.instant()));
+        changes.record();
+        return published;
     }
 
     /** Une page à la fois change : deux appareils ne se croisent pas, et deux descriptions se comparent sans surprise. */
