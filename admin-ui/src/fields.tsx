@@ -118,6 +118,7 @@ interface TextFieldProps {
   lang?: string | undefined;
   placeholder?: string;
   long?: boolean;
+  maxLength?: number;
   error?: string | undefined;
   /** Un point bleu : ce texte manque pour aller sur le site. */
   missing?: boolean;
@@ -126,7 +127,7 @@ interface TextFieldProps {
 }
 
 /** Un champ d'une boîte, dont le texte est gardé par l'écran. */
-export function TextField({ label, name, value, onChange, type = "text", lang, placeholder, long, error, missing, reference }: TextFieldProps) {
+export function TextField({ label, name, value, onChange, type = "text", lang, placeholder, long, maxLength, error, missing, reference }: TextFieldProps) {
   const id = useId();
   const field = {
     className: "ad-saisie",
@@ -134,6 +135,7 @@ export function TextField({ label, name, value, onChange, type = "text", lang, p
     name,
     lang,
     placeholder,
+    maxLength,
     value,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? `${id}-error` : undefined,

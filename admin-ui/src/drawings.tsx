@@ -58,6 +58,23 @@ export function Cover({ drawing }: { drawing: string }) {
   );
 }
 
+/** Les dessins des étiquettes du blog. */
+export const TAG_DRAWINGS: Record<string, string> = {
+  LEARNING: "Machine Learning",
+  INTELLIGENCE: "Intelligence artificielle",
+  FINANCE: "Finance",
+  NEWS: "Actualité",
+  TIPS: "Astuces",
+};
+
+export function TagDrawing({ drawing }: { drawing: string }) {
+  return (
+    <svg viewBox="0 0 142 96" aria-hidden="true">
+      <use href={`${document.documentElement.dataset.tags}#${drawing.toLowerCase()}`} />
+    </svg>
+  );
+}
+
 /** La petite image d'une ligne : celle du projet, ou le dessin de sa catégorie. */
 export function Thumbnail({ image, drawing }: { image: string | null; drawing: string }) {
   if (image) {
@@ -75,5 +92,21 @@ export function Thumbnail({ image, drawing }: { image: string | null; drawing: s
     <span className="ad-vignette">
       <Cover drawing={drawing} />
     </span>
+  );
+}
+
+/** L'accolade sous un terme d'une formule. */
+export function Brace() {
+  return (
+    <svg viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M2.9 3.3L5.8 4.9L8.8 6.4L12.0 7.6L15.2 8.8L18.5 9.7L21.9 10.3L25.2 10.3L28.8 9.9L32.3 9.2L35.8 8.5L38.9 8.0L41.6 7.9L43.5 8.2L45.6 9.5L47.4 11.4L49.8 13.2L50.2 12.8L49.0 10.1L47.3 7.7L44.5 5.8L41.7 5.4L38.6 5.5L35.3 6.1L31.8 6.7L28.4 7.4L25.1 7.8L22.1 7.7L19.0 7.2L15.9 6.4L12.8 5.3L9.7 4.2L6.4 3.3L3.1 2.7Z"
+      />
+      <path
+        fill="currentColor"
+        d="M50.3 13.2L52.6 11.5L54.4 9.5L56.5 8.1L58.4 7.8L61.1 8.0L64.3 8.5L67.7 9.2L71.2 9.8L74.8 10.3L78.1 10.2L81.5 9.6L84.8 8.7L88.0 7.6L91.2 6.4L94.2 4.9L97.1 3.2L96.9 2.8L93.6 3.3L90.3 4.2L87.2 5.3L84.1 6.4L81.0 7.2L77.9 7.8L74.9 7.8L71.6 7.4L68.1 6.8L64.7 6.1L61.4 5.6L58.3 5.4L55.5 5.9L52.7 7.7L50.9 10.1L49.7 12.8Z"
+      />
+    </svg>
   );
 }
