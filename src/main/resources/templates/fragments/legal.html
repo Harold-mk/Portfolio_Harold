@@ -1,0 +1,35 @@
+<!doctype html>
+<!--/* Ce que partagent les deux pages légales. Leurs textes sont dans messages.properties : leurs durées suivent celles du code (V-06). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="legal-tete" th:fragment="head(title, lead)">
+    <h1 class="titre-article" th:text="${title}">Mentions légales</h1>
+    <p class="chapeau" th:text="${lead}">Une phrase.</p>
+    <p class="mise-a-jour" th:text="#{legal.updated(${legal.updated()})}">Mise à jour le 26 décembre 2026</p>
+</div>
+
+<!--/* parts : le début de la clé de chaque partie, qui est aussi son ancre. */-->
+<details class="sommaire" open data-summary th:fragment="summary(keys)">
+    <summary><th:block th:text="#{legal.summary}">Sur cette page</th:block><svg th:replace="~{fragments/drawings :: unfold}"></svg></summary>
+    <nav th:aria-label="#{legal.summary}">
+        <ol><li th:each="key : ${keys}"><a th:href="|#${#strings.substringAfter(key, '.')}|" th:text="#{${key}}">Une partie</a></li></ol>
+        <i aria-hidden="true" data-dot hidden></i>
+    </nav>
+</details>
+
+<h2 th:fragment="part(key)" th:id="${#strings.substringAfter(key, '.')}" th:text="#{${key}}">Une partie</h2>
+
+<!--/* Une ligne du registre : trois réponses, toujours dans le même ordre (composant Registre). */-->
+<div class="registre-ligne" th:fragment="entry(key)">
+    <h3 th:text="#{${key}}">Vous m’écrivez</h3>
+    <dl>
+        <div><dt th:text="#{privacy.data.received}">Ce que je reçois</dt><dd th:text="#{${key + '.received'}}">Nom</dd></div>
+        <div><dt th:text="#{privacy.data.purpose}">Pour quoi faire</dt><dd th:text="#{${key + '.purpose'}}">Vous répondre</dd></div>
+        <div><dt th:text="#{privacy.data.deleted}">Effacé</dt><dd th:text="#{${key + '.deleted'}}">Après 12 mois</dd></div>
+    </dl>
+</div>
+
+<!--/* L'adresse affichée. Tant que Harold ne l'a pas remplie, la page Contact la remplace. */-->
+<th:block th:fragment="reach(contact)"><a th:unless="${links.email().isEmpty()}" th:href="|mailto:${links.email()}|" th:text="${links.email()}">contact@example.com</a><a th:if="${links.email().isEmpty()}" th:href="${contact}" th:text="#{legal.contact-page}">la page Contact</a></th:block>
+</body>
+</html>

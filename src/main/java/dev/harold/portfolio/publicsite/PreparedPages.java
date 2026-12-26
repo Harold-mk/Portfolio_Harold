@@ -72,9 +72,10 @@ class PreparedPages {
      * @param missing les pages qui n'ont encore jamais pu être préparées
      * @param failed  une page au moins montre une ancienne version
      * @param until   le moment où ces pages ne sont plus justes, même sans changement (R-20)
+     * @param map     le plan du site (Q-05)
      */
     private record Site(long change, Map<String, PreparedPage> pages, Set<String> images, Optional<Document> cv, Set<String> missing, boolean failed,
-                        Optional<Instant> until) {
+                        Optional<Instant> until, Optional<String> map) {
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(PreparedPages.class);
@@ -82,7 +83,7 @@ class PreparedPages {
     private final PublicPages source;
     private final SiteChanges changes;
     private final Clock clock;
-    private volatile Site site = new Site(-1, Map.of(), Set.of(), Optional.empty(), Set.of(), true, Optional.empty());
+    private volatile Site site = new Site(-1, Map.of(), Set.of(), Optional.empty(), Set.of(), true, Optional.empty(), Optional.empty());
 
     PreparedPages(PublicPages source, SiteChanges changes, Clock clock) {
         this.source = source;
@@ -108,6 +109,14 @@ class PreparedPages {
 
     Optional<Document> cv() {
         return site.cv();
+    }
+
+    /** Vide tant qu'il n'a jamais pu être écrit. */
+    Optional<String> map() {
+        if (site.map().isEmpty()) {
+            prepare();
+        }
+        return site.map();
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -137,6 +146,7 @@ class PreparedPages {
             Optional<Instant> until = source.endOfNew();
             var pages = new HashMap<String, PreparedPage>();
             var missing = new HashSet<String>();
+            var listed = new HashMap<String, String>();
             boolean failed = false;
             for (PublicPages.Sheet sheet : source.all()) {
                 try {
@@ -153,16 +163,27 @@ class PreparedPages {
                         pages.put(sheet.path(), last);
                     }
                 }
+                if (sheet.listed() && pages.containsKey(sheet.path())) {
+                    listed.put(sheet.path(), new String(pages.get(sheet.path()).html(), StandardCharsets.UTF_8));
+                }
+            }
+            Optional<String> map = old.map();
+            try {
+                map = Optional.ofNullable(source.map(listed));
+            } catch (RuntimeException failure) {
+                // Les pages passent d'abord : elles vont en ligne, et le plan suit à l'essai suivant.
+                LOG.error("Le plan du site n'a pas pu être écrit. Le dernier reste en ligne.", failure);
+                failed = true;
             }
             Set<String> shared = pages.values().stream().flatMap(page -> page.shared().stream()).collect(Collectors.toSet());
             var images = new HashSet<>(source.images());
             images.addAll(shared);
-            site = new Site(change, Map.copyOf(pages), Set.copyOf(images), source.cv(), Set.copyOf(missing), failed, until);
+            site = new Site(change, Map.copyOf(pages), Set.copyOf(images), source.cv(), Set.copyOf(missing), failed, until, map);
             source.forgetOthers(shared);
             LOG.info("{} pages préparées en {} ms.", pages.size(), Duration.ofNanos(System.nanoTime() - start).toMillis());
         } catch (RuntimeException failure) {
             LOG.error("Le site n'a pas pu être préparé. Ses dernières pages restent en ligne.", failure);
-            site = new Site(old.change(), old.pages(), old.images(), old.cv(), old.missing(), true, old.until());
+            site = new Site(old.change(), old.pages(), old.images(), old.cv(), old.missing(), true, old.until(), old.map());
         }
     }
 

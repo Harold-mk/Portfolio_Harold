@@ -43,10 +43,15 @@ class PageFrame {
         return texts.getMessage(page.messageKey(), null, language.locale());
     }
 
-    /** « Prévision de trafic · Harold ». Le nom complet, s'il est chargé, ne paraît qu'ici (D-3.2). */
+    /** « Prévision de trafic · Harold ». Le nom complet, s'il est chargé, ne paraît qu'ici et dans les pages légales (D-3.2). */
     String signed(String title, Language language) {
+        return title + " · " + owner(language);
+    }
+
+    /** Le nom complet de Harold, ou son prénom tant qu'il n'est pas chargé. */
+    String owner(Language language) {
         String fullName = settings.get(Setting.FULL_NAME);
-        return title + " · " + (fullName.isEmpty() ? texts.getMessage("site.owner", null, language.locale()) : fullName);
+        return fullName.isEmpty() ? texts.getMessage("site.owner", null, language.locale()) : fullName;
     }
 
     void fill(Model model, Language language, SitePage page, Head head) {

@@ -14,6 +14,7 @@ import dev.harold.portfolio.publicsite.PublicPages.Written;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
@@ -32,13 +33,13 @@ class PreparedPagesTests {
     }
 
     private static Sheet sheet(String path, String content) {
-        return new Sheet(path, () -> new Written(content, Optional.empty()), Optional.empty());
+        return new Sheet(path, () -> new Written(content, Optional.empty()), Optional.empty(), true);
     }
 
     private static Sheet broken(String path) {
         return new Sheet(path, () -> {
             throw new IllegalStateException("panne provoquée par le test");
-        }, Optional.empty());
+        }, Optional.empty(), true);
     }
 
     private String read(String path) {
@@ -120,6 +121,18 @@ class PreparedPagesTests {
         prepared.prepareIfChanged();
 
         assertThat(read("/fr")).isEqualTo("Accueil, suite");
+    }
+
+    @Test
+    @DisplayName("Q-05, R-08 : si le plan du site échoue, les pages vont en ligne, et le plan suit à l'essai suivant")
+    void pagesDoNotWaitForTheMap() {
+        shows(sheet("/fr", "Accueil"));
+        when(site.map(Map.of("/fr", "Accueil"))).thenThrow(new IllegalStateException("panne provoquée par le test")).thenReturn("le plan");
+        prepared.prepare();
+        assertThat(read("/fr")).isEqualTo("Accueil");
+
+        prepared.prepareIfChanged();
+        assertThat(prepared.map()).hasValue("le plan");
     }
 
     @Test

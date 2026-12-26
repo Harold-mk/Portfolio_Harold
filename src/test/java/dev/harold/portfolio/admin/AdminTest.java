@@ -80,7 +80,8 @@ abstract class AdminTest {
         clock.reset();
         database.sql("""
                 truncate administrator, backup_code, known_device, attempt_counter, access_link, journal, alert_digest, outgoing_email, image, cv,
-                         project, skill_domain, skill, skill_project, milestone, page_text, site_setting, article, message, message_digest, contact_sending, contact_acknowledgement
+                         project, skill_domain, skill, skill_project, milestone, page_text, site_setting, article, message, message_digest, contact_sending, contact_acknowledgement,
+                         page_change
                 """).update();
         // Les catégories, les étiquettes et les objets de départ viennent de la migration : chaque test les retrouve.
         for (String table : List.of("category", "tag", "message_subject")) {

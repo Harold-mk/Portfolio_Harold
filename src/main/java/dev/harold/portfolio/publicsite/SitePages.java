@@ -103,10 +103,12 @@ public class SitePages {
                 model.addAttribute("reply", ContactReply.blank(BLANK_MARK));
                 yield CONTACT;
             }
-            default -> {
-                model.addAttribute("heading", title.text());
-                yield "pages/title-only";
+            case LEGAL_NOTICE, PRIVACY_POLICY -> {
+                model.addAttribute("heading", name);
+                model.addAttribute("legal", LegalPage.of(page, frame.owner(language), language));
+                yield page == SitePage.LEGAL_NOTICE ? "pages/legal-notice" : "pages/privacy-policy";
             }
+            case COMPONENTS -> throw new IllegalArgumentException("La page des composants n'a pas de contenu");
         };
     }
 

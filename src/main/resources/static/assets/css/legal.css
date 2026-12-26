@@ -1,0 +1,123 @@
+/* Une page légale : les mesures d'un article, le registre des données, et une seule note. */
+
+.legal-tete .titre-article {
+  margin-top: calc(50px * var(--s));
+}
+.mise-a-jour {
+  margin: calc(18px * var(--s)) var(--bord) 0;
+  font-size: max(16px, calc(17px * var(--s)));
+  color: var(--gris-doux);
+}
+.texte-legal > p + p,
+.mesure > p + p {
+  margin-top: 0.8em;
+}
+.texte-legal h2:first-child {
+  margin-top: calc(-8px * var(--s));
+}
+
+/* ---------- Registre ---------- */
+
+.registre {
+  margin: calc(26px * var(--s)) 0;
+}
+.registre-ligne {
+  padding: calc(18px * var(--s)) 0 calc(28px * var(--s));
+  border-top: var(--trait-filet) solid var(--filet);
+}
+.registre-ligne:first-child {
+  border-color: var(--encre);
+}
+.registre .registre-ligne h3 {
+  margin: 0;
+  font-size: calc(27px * var(--s));
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.registre dl {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: calc(28px * var(--s));
+  margin-top: calc(12px * var(--s));
+}
+.registre dt {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--gris-doux);
+}
+.registre dd {
+  margin-top: 2px;
+  font-size: max(17px, calc(18px * var(--s)));
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+/* ---------- Les prestataires, puis la mesure des visites ---------- */
+
+.prestataires {
+  margin: calc(18px * var(--s)) 0 calc(22px * var(--s));
+}
+.prestataires li {
+  padding: calc(12px * var(--s)) 0 calc(13px * var(--s));
+  border-top: var(--trait-filet) solid var(--filet);
+}
+.prestataires li:first-child {
+  border-color: var(--encre);
+}
+.mesure {
+  position: relative;
+}
+.mesure [data-refused]:not(:empty) {
+  display: block;
+}
+.mesure .note {
+  position: absolute;
+  left: calc(100% + 56px * var(--s));
+  top: calc(4px * var(--s));
+  font-size: calc(32px * var(--s));
+}
+
+@media (max-width: 1159.98px) {
+  .legal-tete .titre-article {
+    margin-top: 26px;
+  }
+  .mise-a-jour {
+    margin: 12px var(--marge-tel) 0;
+    font-size: 16px;
+  }
+  .texte-legal h2:first-child {
+    margin-top: 0;
+  }
+  .registre-ligne {
+    padding: 16px 0 22px;
+  }
+  .registre .registre-ligne h3 {
+    font-size: 24px;
+  }
+  .registre dl {
+    display: block;
+    margin-top: 4px;
+  }
+  .registre dl div {
+    margin-top: 10px;
+  }
+  .registre dd {
+    margin-top: 0;
+    font-size: 18px;
+  }
+  .prestataires {
+    margin: 16px 0 18px;
+  }
+  .prestataires li {
+    padding: 12px 0;
+  }
+  .mesure .note {
+    position: static;
+    display: block;
+    width: max-content;
+    margin-top: 18px;
+    font-size: 30px;
+    rotate: -2deg;
+  }
+}

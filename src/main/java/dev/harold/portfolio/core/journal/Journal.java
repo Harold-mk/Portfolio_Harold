@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class Journal {
 
-    private static final Period KEPT = Period.ofMonths(12);
+    public static final Period KEPT = Period.ofMonths(12);
 
     private final JdbcClient database;
     private final Clock clock;

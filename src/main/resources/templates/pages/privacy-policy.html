@@ -1,0 +1,55 @@
+<!doctype html>
+<!--/* La politique de confidentialité (L-02, V-06). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/article.css}">
+        <link rel="stylesheet" th:href="@{/assets/css/legal.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/summary.js}"></script>
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/privacy.js}"></script>
+    </th:block>
+</head>
+<body>
+<article class="content" th:with="contact=${T(dev.harold.portfolio.publicsite.SitePage).CONTACT.path(language)}">
+    <div th:replace="~{fragments/legal :: head(${heading}, #{privacy.lead})}"></div>
+    <div class="lecture" data-reading>
+        <details th:replace="~{fragments/legal :: summary(${legal.parts()})}"></details>
+        <div class="lecture-texte">
+            <div class="texte-article texte-legal" data-text data-loaded>
+                <h2 th:replace="~{fragments/legal :: part('privacy.data')}"></h2>
+                <p th:text="#{privacy.data.responsible(${legal.owner()})}">Une phrase.</p>
+                <div class="registre">
+                    <div th:each="key : ${ {'privacy.message', 'privacy.visit', 'privacy.attempt'} }" th:insert="~{fragments/legal :: entry(${key})}" th:remove="tag"></div>
+                </div>
+                <p th:text="#{privacy.data.robots}">Une phrase.</p>
+                <p th:text="#{privacy.data.mailbox}">Une phrase.</p>
+                <p th:text="#{privacy.data.backups}">Une phrase.</p>
+                <h2 th:replace="~{fragments/legal :: part('privacy.grounds')}"></h2>
+                <p th:text="#{privacy.grounds.message}">Une phrase.</p>
+                <p th:text="#{privacy.grounds.visits}">Une phrase.</p>
+                <h2 th:replace="~{fragments/legal :: part('privacy.access')}"></h2>
+                <p th:text="#{privacy.access.who}">Une phrase.</p>
+                <ul class="prestataires">
+                    <li><strong>OVHcloud</strong> <th:block th:text="#{privacy.access.ovh}">héberge le site</th:block></li>
+                    <li><strong>Resend</strong> <th:block th:text="#{privacy.access.resend}">envoie les e-mails</th:block></li>
+                    <li><strong>Cloudflare</strong> <th:block th:text="#{privacy.access.cloudflare}">garde une copie chiffrée</th:block></li>
+                </ul>
+                <p th:text="#{privacy.access.clauses}">Une phrase.</p>
+                <h2 th:replace="~{fragments/legal :: part('privacy.visits')}"></h2>
+                <div class="mesure">
+                <p th:text="#{privacy.visits.umami}">Une phrase.</p>
+                <p th:text="#{privacy.visits.connection}">Une phrase.</p>
+                <p th:text="#{privacy.visits.choices}">Une phrase.</p>
+                    <!--/* R-25. Sans JavaScript, aucune visite n'est comptée : le bouton n'aurait rien à faire. */-->
+                    <p hidden data-visits><span role="status" data-refused th:attr="data-text=#{privacy.visits.refused}"></span> <button class="lien" type="button" th:attr="data-refuse=#{privacy.visits.refuse},data-accept=#{privacy.visits.accept}" th:text="#{privacy.visits.refuse}">Ne pas compter mes visites</button></p>
+                    <em class="note" aria-hidden="true"><i>cookies = { }</i></em>
+                </div>
+                <h2 th:replace="~{fragments/legal :: part('privacy.rights')}"></h2>
+                <p><th:block th:text="#{privacy.rights.list}">Vous pouvez demander à consulter vos données.</th:block> <th:block th:text="${links.email().isEmpty()} ? #{privacy.rights.write-from} : #{privacy.rights.write}">Écrivez à</th:block> <th:block th:replace="~{fragments/legal :: reach(${contact})}"/> <th:block th:text="#{privacy.rights.answer}">et je vous réponds en un mois au plus.</th:block></p>
+                <p><th:block th:text="#{privacy.rights.complaint}">Vous pouvez déposer une plainte auprès de la CNIL, sur</th:block> <a href="https://www.cnil.fr/fr/plaintes" rel="noopener">cnil.fr</a>.</p>
+            </div>
+        </div>
+    </div>
+</article>
+</body>
+</html>
