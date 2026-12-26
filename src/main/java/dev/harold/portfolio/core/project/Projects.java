@@ -6,6 +6,7 @@ import dev.harold.portfolio.core.Links;
 import dev.harold.portfolio.core.MissingText;
 import dev.harold.portfolio.core.MissingTextsException;
 import dev.harold.portfolio.core.SiteChanges;
+import dev.harold.portfolio.core.Slugs;
 import dev.harold.portfolio.core.Text;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;

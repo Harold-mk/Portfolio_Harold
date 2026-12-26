@@ -76,12 +76,14 @@ abstract class AdminTest {
         clock.reset();
         database.sql("""
                 truncate administrator, backup_code, known_device, attempt_counter, access_link, journal, alert_digest, outgoing_email, image, cv,
-                         project, skill_domain, skill, skill_project, milestone, page_text, site_setting
+                         project, skill_domain, skill, skill_project, milestone, page_text, site_setting, article
                 """).update();
-        // Les catégories de départ viennent de la migration : chaque test les retrouve.
-        database.sql("create table if not exists first_category as select * from category").update();
-        database.sql("delete from category").update();
-        database.sql("insert into category select * from first_category").update();
+        // Les catégories et les étiquettes de départ viennent de la migration : chaque test les retrouve.
+        for (String table : List.of("category", "tag")) {
+            database.sql("create table if not exists first_" + table + " as select * from " + table).update();
+            database.sql("delete from " + table).update();
+            database.sql("insert into " + table + " select * from first_" + table).update();
+        }
         database.sql("insert into attempt_counter (device_id) values (null)").update();
         inbox.empty();
         // La base vient d'être vidée sans passer par le site : ses pages le suivent.
