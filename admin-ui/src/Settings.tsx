@@ -6,6 +6,7 @@ import { type Cv, CvBox } from "./CvBox";
 import { Dialog } from "./Dialog";
 import { DomainsBox } from "./DomainsBox";
 import { BackupCodeField, CodeField, CopyButton, PasswordField, codeProblem, valueOf } from "./fields";
+import { type Subject, SubjectsBox } from "./SubjectsBox";
 import { TagsBox } from "./TagsBox";
 import { BackupCodeList, type Phone, PhoneKey } from "./phone";
 import { Buttons, CancelButton, Line, Title } from "./parts";
@@ -30,6 +31,7 @@ type Box =
   | { kind: "categories" }
   | { kind: "tags" }
   | { kind: "domains" }
+  | { kind: "subjects" }
   | { kind: "confirm"; action: Action }
   | { kind: "password" }
   | { kind: "phone"; phone: Phone }
@@ -59,22 +61,25 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
   const [categories, setCategories] = useState<Category[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [domains, setDomains] = useState<Domain[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
   const [error, setError] = useState("");
   const [openBox, setBox] = useState<Box | null>(null);
   const box = paused ? null : openBox;
   const refresh = useCallback(async () => {
     try {
-      const [security, document, allCategories, allTags, allDomains, links] = await Promise.all([
+      const [security, document, allCategories, allTags, allDomains, allSubjects, links] = await Promise.all([
         get<Status>("/api/security"),
         get<Cv | undefined>("/api/cv"),
         get<Category[]>("/api/categories"),
         get<Tag[]>("/api/tags"),
         get<Domain[]>("/api/domains"),
+        get<Subject[]>("/api/message-subjects"),
         get<Contact>("/api/contact"),
       ]);
       setCategories(allCategories);
       setTags(allTags);
       setDomains(allDomains);
+      setSubjects(allSubjects);
       setContact(links);
       setCv(document ?? null);
       setStatus(security);
@@ -137,6 +142,7 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
             <Line name="Catégories des projets" value={categories.length} onOpen={() => setBox({ kind: "categories" })} />
             <Line name="Étiquettes du blog" value={tags.length} onOpen={() => setBox({ kind: "tags" })} />
             <Line name="Domaines de compétences" value={domains.length} onOpen={() => setBox({ kind: "domains" })} />
+            <Line name="Objets du formulaire" value={subjects.length} onOpen={() => setBox({ kind: "subjects" })} />
           </ul>
         )}
       </section>
@@ -197,6 +203,16 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
           domains={domains}
           onSaved={(changed) => {
             setDomains(changed);
+            saved();
+          }}
+          onClose={close}
+        />
+      )}
+      {box?.kind === "subjects" && (
+        <SubjectsBox
+          subjects={subjects}
+          onSaved={(changed) => {
+            setSubjects(changed);
             saved();
           }}
           onClose={close}

@@ -3,12 +3,15 @@ import { type Session, post } from "./api";
 import { ArticleList, NEW_ARTICLE } from "./ArticleList";
 import { Dialog } from "./Dialog";
 import { BrushMark, SignatureLine } from "./drawings";
+import { Letter } from "./Letter";
 import { LoadingEditor } from "./LoadingEditor";
 import { Media } from "./Media";
+import { MessageList } from "./MessageList";
+import { unreadMessages } from "./messages";
 import { PageEditor } from "./PageEditor";
 import { PageList } from "./PageList";
 import { pageAt } from "./pages";
-import { PageLink, Title } from "./parts";
+import { PageLink } from "./parts";
 import { Profile } from "./Profile";
 import { ProjectEditor } from "./ProjectEditor";
 import { NEW_PROJECT, ProjectList } from "./ProjectList";
@@ -31,13 +34,14 @@ export const HOME = "/articles";
 
 const PROJECT = /^\/projets\/([^/]+)$/;
 const ARTICLE = /^\/articles\/([^/]+)$/;
+const MESSAGE = /^\/messages\/([^/]+)$/;
 
 /** L'éditeur d'un article et ses formules pèsent lourd : ils n'arrivent qu'à l'ouverture d'un article (choix 14 de la fiche 6). */
 const ArticleEditor = lazy(() => import("./ArticleEditor").then((loaded) => ({ default: loaded.ArticleEditor })));
 
-/** Une adresse de l'administration : une rubrique, ou un contenu ouvert dans son éditeur. */
+/** Une adresse de l'administration : une rubrique, un contenu ouvert dans son éditeur, ou un message. */
 export function isSection(path: string): boolean {
-  return SECTIONS.some((section) => section.path === path) || PROJECT.test(path) || ARTICLE.test(path) || pageAt(path) !== undefined;
+  return SECTIONS.some((section) => section.path === path) || PROJECT.test(path) || ARTICLE.test(path) || MESSAGE.test(path) || pageAt(path) !== undefined;
 }
 
 interface FrameProps {
@@ -76,12 +80,18 @@ export function Frame({ session, failure, path, visit, navigate, refresh, onSign
   const project = PROJECT.exec(path)?.[1];
   const article = ARTICLE.exec(path)?.[1];
   const page = pageAt(path);
-  const isEditor = Boolean(project ?? article ?? page);
+  const message = MESSAGE.exec(path)?.[1];
+  const isOpened = Boolean(project ?? article ?? page ?? message);
   useEffect(() => {
-    if (!isEditor) {
+    if (!isOpened) {
       document.title = `${section.name} – Administration`;
     }
-  }, [section, isEditor]);
+  }, [section, isOpened]);
+  // Le nombre de messages non lus se relit à chaque changement de page. Sans réponse, le dernier nombre reste.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    unreadMessages().then(setUnread, () => {});
+  }, [path]);
   useEffect(() => {
     if (!toast) {
       return;
@@ -123,6 +133,12 @@ export function Frame({ session, failure, path, visit, navigate, refresh, onSign
     <PageLink key={target} to={target} className={startsGroup ? "ad-nav-groupe" : undefined} current={target === section.path} navigate={open}>
       {target === section.path && <BrushMark />}
       <span>{name}</span>
+      {target === "/messages" && unread > 0 && (
+        <small>
+          {unread}
+          <span className="lu"> non lu{unread > 1 && "s"}</span>
+        </small>
+      )}
     </PageLink>
   ));
   const paused = closingAt !== null;
@@ -162,10 +178,10 @@ export function Frame({ session, failure, path, visit, navigate, refresh, onSign
           <Profile paused={paused} onToast={setToast} />
         ) : section.path === "/pages" ? (
           <PageList navigate={open} />
-        ) : section.path === "/reglages" ? (
-          <Settings paused={paused} onToast={setToast} onPasswordChanged={onPasswordChanged} onBlocked={onBlocked} />
+        ) : section.path === "/messages" ? (
+          <MessageList navigate={open} />
         ) : (
-          <Title name={section.name} />
+          <Settings paused={paused} onToast={setToast} onPasswordChanged={onPasswordChanged} onBlocked={onBlocked} />
         )}
       </main>
     </div>
@@ -181,6 +197,8 @@ export function Frame({ session, failure, path, visit, navigate, refresh, onSign
         </LoadingEditor>
       ) : page ? (
         <PageEditor key={visit} id={page} paused={paused} navigate={open} onToast={setToast} />
+      ) : message ? (
+        <Letter key={visit} id={message} paused={paused} navigate={open} onToast={setToast} />
       ) : (
         frame
       )}

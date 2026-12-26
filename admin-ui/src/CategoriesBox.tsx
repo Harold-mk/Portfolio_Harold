@@ -101,7 +101,7 @@ export function CategoriesBox({ categories, onSaved, onClose }: CategoriesBoxPro
         const projects = id ? onlyFor.get(id) : undefined;
         return projects ? refusal(categories.find((category) => category.id === id), projects) : "";
       }}
-      neverEmpty="Gardez au moins une catégorie."
+      refuses={(written) => (written.length ? "" : "Gardez au moins une catégorie.")}
       save={async (written) => onSaved(await post<Category[]>("/api/categories", { categories: written }))}
       explainRefusal={({ problem, uses }) =>
         problem === "ONLY_CATEGORY" ? refusal(categories.find(({ id }) => !lines.some((line) => line.id === id)), uses ?? []) : undefined

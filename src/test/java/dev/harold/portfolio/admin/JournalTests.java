@@ -2,6 +2,7 @@ package dev.harold.portfolio.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.harold.portfolio.admin.Browser.Answer;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
 import dev.harold.portfolio.core.media.TestFiles;
@@ -50,12 +51,16 @@ class JournalTests extends AdminTest {
         harold.post(address + "/withdraw");
         harold.post(address + "/delete");
         harold.post("/api/categories", "categories", List.of(Map.of("name", ProjectForms.text("Une seule", "Only one"))));
+        Answer contact = visitor().get("/fr/contact");
+        clock.advance(Duration.ofSeconds(3));
+        assertThat(visitor().submit("/fr/contact", ContactForms.JSON, ContactForms.filled(contact)).status()).isEqualTo(200);
+        harold.post("/api/messages/" + harold.get("/api/messages").json().path("messages").get(0).path("id").asString() + "/delete");
         confirm(harold, "PASSWORD");
         harold.post("/api/security/password", "password", "encore une longue phrase d'essai");
         assertThat(journal()).containsExactly("ACCESS_LINK_CREATED", "ACCESS_RESTORED", "ACCESS_LINK_REFUSED",
                 "SIGNED_IN_FROM_NEW_DEVICE", "SIGNED_OUT", "SIGNED_IN", "PHONE_LINKED", "BACKUP_CODE_USED", "BACKUP_CODES_CREATED",
                 "IMAGE_REPLACED", "IMAGE_DELETED", "CV_CHANGED", "CONTENT_PUBLISHED", "CONTENT_UPDATED", "CONTENT_WITHDRAWN", "CONTENT_DELETED", "SETTINGS_CHANGED",
-                "PASSWORD_CHANGED");
+                "MESSAGE_DELETED", "PASSWORD_CHANGED");
 
         createAccount(firefox(), EMAIL, PASSWORD);
         givePassword(stranger);

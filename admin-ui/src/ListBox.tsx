@@ -26,8 +26,10 @@ interface ListBoxProps<T extends NamedLine> {
   after?: { head: ReactNode; cell: (line: T, index: number) => ReactNode };
   /** Pourquoi cette ligne ne peut pas partir, ou rien. */
   keeps: (line: T) => string;
-  /** La phrase d'une liste vide, si elle est refusée. */
-  neverEmpty?: string;
+  /** Une ligne qui ne bouge pas et ne se supprime pas : la dernière. */
+  staysLast?: (line: T) => boolean;
+  /** Pourquoi cette liste ne peut pas être enregistrée, ou rien. */
+  refuses?: (written: T[]) => string;
   save: (lines: T[]) => Promise<void>;
   explainRefusal?: (problem: Problem) => string | undefined;
   list: RefObject<HTMLUListElement | null>;
@@ -52,9 +54,9 @@ export const formulaColumn = <T extends NamedLine & { formula: string }>(lines: 
   ),
 });
 
-/** Des noms, dans l'ordre du site : catégories des projets, étiquettes du blog, domaines de compétences. */
+/** Des noms, dans l'ordre du site : catégories des projets, étiquettes du blog, domaines de compétences, objets du formulaire. */
 export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
-  const { title, lines, onLines, newLine, french, layout = "", before, after, keeps, neverEmpty, save, explainRefusal, list, onClose } = props;
+  const { title, lines, onLines, newLine, french, layout = "", before, after, keeps, staysLast = () => false, refuses, save, explainRefusal, list, onClose } = props;
   const [error, setError] = useState("");
   const rename = (index: number, name: Partial<Text>) =>
     onLines(lines.map((line, i) => (i === index ? { ...line, name: { ...line.name, ...name } } : line)));
@@ -69,8 +71,9 @@ export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
         focusIn(list, `li:nth-child(${untranslated + 1}) input[name=${name.fr.trim() ? "english" : "french"}]`);
         return;
       }
-      if (!written.length && neverEmpty) {
-        setError(neverEmpty);
+      const refusal = refuses?.(written);
+      if (refusal) {
+        setError(refusal);
         return;
       }
       await save(written);
@@ -78,6 +81,8 @@ export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
     (problem) => setError(explainRefusal?.(problem) ?? explain(problem)),
   );
 
+  const moving = lines.filter((line) => !staysLast(line));
+  const last = lines.filter(staysLast);
   const input = (line: T, i: number, language: keyof Text, label: string) => (
     <input
       className="ad-saisie"
@@ -109,26 +114,30 @@ export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
                 {input(line, i, "fr", french ? "Nom" : "Français")}
                 {!french && input(line, i, "en", "English")}
                 {after?.cell(line, i)}
-                <Gestures
-                  list={lines}
-                  index={i}
-                  name={line.name.fr.trim() || "cette ligne"}
-                  upOnly
-                  onChange={(changed) => {
-                    const refusal = changed.length < lines.length ? keeps(line) : "";
-                    setError(refusal);
-                    if (!refusal) {
-                      onLines(changed);
-                    }
-                  }}
-                />
+                {staysLast(line) ? (
+                  <span className="ad-gestes" />
+                ) : (
+                  <Gestures
+                    list={moving}
+                    index={i}
+                    name={line.name.fr.trim() || "cette ligne"}
+                    upOnly
+                    onChange={(changed) => {
+                      const refusal = changed.length < moving.length ? keeps(line) : "";
+                      setError(refusal);
+                      if (!refusal) {
+                        onLines([...changed, ...last]);
+                      }
+                    }}
+                  />
+                )}
               </li>
             ))}
           </ul>
           <AddButton
             onClick={() => {
-              onLines([...lines, newLine()]);
-              focusIn(list, "li:last-child input");
+              onLines([...moving, newLine(), ...last]);
+              focusIn(list, `li:nth-child(${moving.length + 1}) input`);
             }}
           >
             Ligne
