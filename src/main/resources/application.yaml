@@ -63,6 +63,15 @@ admin:
   # A-01 : l'administration a sa propre adresse. Si elle commence par https, ses cookies ne voyagent jamais en clair.
   address: ${ADMIN_ADDRESS:http://admin.localhost:8080}
   site-address: ${SITE_ADDRESS:http://localhost:8080}
+  # SEC-19 : Umami a la sienne aussi. Caddy demande au site avant chacune de ses pages.
+  visits-address: ${VISITS_ADDRESS:http://mesures.localhost:8080}
+
+visits:
+  # Sans ces adresses, comme dans les tests, aucune visite n'est comptée.
+  umami: ${VISITS_UMAMI:}
+  database-url: ${VISITS_DATABASE_URL:}
+  database-user: ${VISITS_DATABASE_USER:site}
+  database-password: ${VISITS_DATABASE_PASSWORD:}
 
 access:
   # SEC-02 : la clé qui chiffre celle de l'application de codes. Elle n'est ni dans le dépôt, ni dans la base.

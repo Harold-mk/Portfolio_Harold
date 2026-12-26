@@ -84,6 +84,9 @@ class PublicSiteTests {
     @MockitoBean
     private ContactDesk desk;
 
+    @MockitoBean
+    private SiteMap map;
+
     @Autowired
     private PreparedPages prepared;
 

@@ -96,3 +96,39 @@ const drawLine = () => {
 drawLine();
 new ResizeObserver(drawLine).observe(line);
 document.fonts.ready.then(drawLine);
+
+// R-24 : une visite est comptée une fois la page affichée, sans cookie. R-25 : jamais dans un navigateur qui refuse.
+const refuses = () => {
+  try {
+    return navigator.globalPrivacyControl || navigator.doNotTrack === "1" || localStorage.getItem("visits") === "off";
+  } catch {
+    return true;
+  }
+};
+const send = (seen) => {
+  const { visit } = document.body.dataset;
+  if (visit && !refuses()) {
+    navigator.sendBeacon("/visits", new URLSearchParams({ page: visit, ...seen }));
+  }
+};
+/** Le nom du site d'où vient le visiteur, sans la page. Vide s'il était déjà ici. */
+const origin = () => {
+  const from = document.referrer && new URL(document.referrer);
+  return from && from.host !== location.host ? from.hostname : "";
+};
+let counted = false;
+const count = (from) => {
+  // Une page préparée par le navigateur n'est pas encore vue.
+  if (!counted && !document.prerendering) {
+    counted = true;
+    send({ from });
+  }
+};
+addEventListener("pageshow", ({ persisted }) => {
+  // Un retour en arrière montre la page encore une fois : elle compte, comme si elle avait été chargée de nouveau.
+  counted &&= !persisted;
+  setTimeout(count, 0, persisted ? "" : origin());
+});
+document.addEventListener("prerenderingchange", () => count(origin()));
+addEventListener("pagehide", () => count(origin()));
+document.addEventListener("click", ({ target }) => target.closest('a[href="/cv"]') && send({ cv: "" }));

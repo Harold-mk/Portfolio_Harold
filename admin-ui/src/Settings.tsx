@@ -9,7 +9,7 @@ import { BackupCodeField, CodeField, CopyButton, PasswordField, codeProblem, val
 import { type Subject, SubjectsBox } from "./SubjectsBox";
 import { TagsBox } from "./TagsBox";
 import { BackupCodeList, type Phone, PhoneKey } from "./phone";
-import { Buttons, CancelButton, Line, Title } from "./parts";
+import { Buttons, CancelButton, Line, SiteLink, Title } from "./parts";
 import type { Tag } from "./articles";
 import type { Domain } from "./career";
 import type { Category } from "./projects";
@@ -32,6 +32,7 @@ type Box =
   | { kind: "tags" }
   | { kind: "domains" }
   | { kind: "subjects" }
+  | { kind: "visits" }
   | { kind: "confirm"; action: Action }
   | { kind: "password" }
   | { kind: "phone"; phone: Phone }
@@ -168,6 +169,27 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
           </ul>
         )}
       </section>
+      <section className="ad-groupe">
+        <h2>Suivi</h2>
+        {status && (
+          <ul className="ad-liste">
+            <Line name="Visites" value="Ouvrir Umami" onOpen={() => setBox({ kind: "visits" })} />
+          </ul>
+        )}
+      </section>
+      {box?.kind === "visits" && (
+        <Dialog title="Visites" onClose={close}>
+          <p>Umami s’ouvre dans un nouvel onglet, en lecture seule. Il se ferme avec votre session.</p>
+          <p>Sur chaque appareil, ouvrez le site une fois avec « Voir le site ». Vos visites n’y seront plus comptées.</p>
+          <div className="ad-actions">
+            <a className="ad-bouton" href="/visites" target="_blank" rel="noopener">
+              Ouvrir Umami
+            </a>
+            <SiteLink className="ad-action" />
+            <CancelButton onClose={close} />
+          </div>
+        </Dialog>
+      )}
       {box?.kind === "cv" && (
         <CvBox
           cv={cv}

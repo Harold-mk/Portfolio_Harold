@@ -37,7 +37,8 @@
     <script type="module" fetchpriority="low" th:src="@{/assets/js/site.js}"></script>
     <script type="module" th:if="${preview}" th:src="@{/assets/js/preview.js}"></script>
 </head>
-<body class="quadrille">
+<!--/* R-24 : la page à compter. Un aperçu, une page de message et la page des composants n'en ont pas. */-->
+<body class="quadrille" th:attr="data-visit=${(preview == true or unlisted == true or page?.name() == 'COMPONENTS') ? null : path}">
 <a class="saut" href="#contenu" th:text="#{site.skip}">Aller au contenu</a>
 <header th:replace="~{fragments/header :: header}"></header>
 <main id="contenu" tabindex="-1" th:insert="${content}"></main>

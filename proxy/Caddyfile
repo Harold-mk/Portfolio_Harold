@@ -30,6 +30,30 @@
 		file_server
 	}
 
+	# SEC-19 : Umami. Avant chaque page, Caddy demande au site si une session d'administration est ouverte.
+	@visits host {$VISITS_HOST:mesures.localhost}
+	handle @visits {
+		@writing not method GET HEAD
+		respond @writing 405
+		forward_auth {$SITE:site:8080} {
+			uri /visits-door
+		}
+		header {
+			# Le tableau de bord ne charge rien d'ailleurs, et n'entre dans aucun cadre ni aucun moteur de recherche.
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+			X-Content-Type-Options nosniff
+			X-Robots-Tag "noindex, nofollow"
+			-X-Powered-By
+			defer
+		}
+		reverse_proxy {$UMAMI:umami:3000} {
+			# Umami n'a pas à connaître la clé qui l'ouvre.
+			header_up -Cookie
+		}
+	}
+
 	handle {
 		# Une adresse de connexion envoyée par le visiteur est ignorée : seule celle que voit Caddy arrive au site.
 		reverse_proxy {$SITE:site:8080}

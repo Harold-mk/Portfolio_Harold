@@ -19,6 +19,16 @@
     root.dataset.theme = theme;
   }
 
+  // « Voir le site », dans l'administration : ce navigateur est celui de Harold, ses visites ne comptent plus (R-10).
+  if (location.hash === "#sans-compter") {
+    try {
+      localStorage.setItem("visits", "off");
+    } catch {
+      // Sans stockage, aucune visite n'est comptée.
+    }
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+
   // Adresse principale : le choix du visiteur passe avant la langue du navigateur (R-01).
   const proposed = root.dataset.entry;
   if (proposed) {

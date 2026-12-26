@@ -15,7 +15,7 @@ class SecureCookiesTests {
     @CsvSource({"https://admin.example.com, true", "http://admin.localhost:8080, false"})
     @DisplayName("SEC-04 : en ligne, les deux cookies ne voyagent que par une connexion chiffrée")
     void cookiesNeedEncryptionOnline(URI address, boolean secure) throws Exception {
-        var properties = new AdminProperties(address, URI.create("https://example.com"));
+        var properties = new AdminProperties(address, URI.create("https://example.com"), URI.create("https://mesures.example.com"));
         var context = new MockServletContext();
 
         new AdminSecurity().secureSessionCookie(properties).onStartup(context);

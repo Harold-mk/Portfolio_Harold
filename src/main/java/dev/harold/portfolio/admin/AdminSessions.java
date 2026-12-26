@@ -54,6 +54,7 @@ class AdminSessions {
         List<GrantedAuthority> authorities = Arrays.stream(factors).map(this::issue).toList();
         HttpSession session = request.getSession();
         strategy.onAuthentication(authentication(authorities), request, response);
+        current(request).ifPresent(OpenSession::close);
         session.removeAttribute(DRAFT);
         session.setAttribute(OPEN, new OpenSession(stamp, clock.instant()));
         session.setMaxInactiveInterval((int) FORGOTTEN_AFTER.toSeconds());
@@ -83,6 +84,7 @@ class AdminSessions {
     void close(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session != null) {
+            current(request).ifPresent(OpenSession::close);
             session.invalidate();
         }
         SecurityContextHolder.clearContext();

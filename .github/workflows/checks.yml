@@ -96,8 +96,8 @@ jobs:
           node-version: 26
       - name: Installer OSV-Scanner
         run: *install-osv-scanner
-      - name: Failles connues dans les images du site, de sa base, de Caddy et de la messagerie
-        run: node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-proxy:latest portfolio-mail:latest
+      - name: Failles connues dans les images du site, de sa base, de Caddy, d'Umami et de la messagerie
+        run: node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-proxy:latest portfolio-umami:latest portfolio-mail:latest
       - name: Chrome, Firefox et Safari
         # Une faille dans une image ne doit pas cacher le résultat de ces tests.
         if: success() || failure()
@@ -111,4 +111,4 @@ jobs:
           retention-days: 7
       - name: Garder les journaux du site
         if: failure()
-        run: docker compose --profile tests logs site proxy site-tests proxy-tests proxy-alone-tests access-links-tests
+        run: docker compose --profile tests logs site proxy umami site-tests umami-tests proxy-tests proxy-alone-tests access-links-tests

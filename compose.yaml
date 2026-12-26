@@ -30,9 +30,13 @@ services:
       ACCESS_KEY_CREATE: "true"
       # SEC-17 : les images et le CV ont leur propre volume.
       FILES_FOLDER: /files
+      # Le site n'attend pas Umami : s'il est arrêté, les visites sont seulement perdues.
+      VISITS_UMAMI: http://umami:3000
+      VISITS_DATABASE_URL: jdbc:postgresql://visits-database:5432/umami
     volumes:
       - keys:/keys
       - files:/files
+    networks: [default, visits]
     depends_on:
       database:
         condition: service_healthy
@@ -44,6 +48,48 @@ services:
       timeout: 3s
       retries: 45
 
+  # Umami compte les visites que le site lui transmet (L-04). http://mesures.localhost:8080, ouvert depuis Réglages seulement.
+  umami:
+    build: umami
+    environment: &umami
+      DATABASE_URL: postgresql://umami@visits-database:5432/umami
+      # R-24 : l'empreinte d'une visite change chaque jour, à minuit.
+      SALT_ROTATION: day
+      TZ: Europe/Paris
+      # Il n'appelle aucun serveur extérieur.
+      PRIVATE_MODE: "1"
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+    # Un réseau sans Internet, où ne se trouvent ni la base du site, ni sa messagerie (SEC-19).
+    networks: [visits]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      visits-database:
+        condition: service_healthy
+    healthcheck: &umami-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/heartbeat"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Umami a sa propre base : une faille d'Umami ne donne pas accès aux messages.
+  visits-database:
+    image: portfolio-database
+    pull_policy: never
+    environment: &visits-database
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - visits:/var/lib/postgresql
+    networks: [visits]
+    healthcheck: &visits-database-health
+      test: ["CMD", "pg_isready", "-U", "umami", "-d", "umami"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   # Caddy, la seule porte du site, comme sur le futur serveur : http://localhost:8080
   proxy:
     build:
@@ -52,6 +98,7 @@ services:
     ports:
       # Visible depuis cet ordinateur seulement.
       - "127.0.0.1:8080:8080"
+    networks: [default, visits]
     # SEC-22 : il lit ses fichiers et parle au site. Il n'écrit rien et ne peut gagner aucun droit.
     read_only: true
     tmpfs: ["/data:mode=1777"]
@@ -91,6 +138,7 @@ services:
       - access-links:/access-links
       # Le dossier des fichiers du site d'essai : un test vérifie que rien ne s'y lance (SEC-17).
       - files-tests:/files
+      - visits-answers:/visits-answers
     ipc: host
     # Le même réseau que le site d'essai : les adresses localhost et admin.localhost y marchent comme sur l'ordinateur.
     network_mode: service:site-tests
@@ -99,6 +147,10 @@ services:
         condition: service_healthy
       access-links-tests:
         condition: service_healthy
+      umami-tests:
+        condition: service_healthy
+      visits-answers-tests:
+        condition: service_started
       proxy-tests:
         condition: service_healthy
       proxy-alone-tests:
@@ -119,10 +171,14 @@ services:
       ACCESS_KEY_FILE: /tmp/access.key
       ACCESS_KEY_CREATE: "true"
       FILES_FOLDER: /files
+      VISITS_UMAMI: http://umami-tests:3000
+      VISITS_ADDRESS: http://mesures.localhost:8090
     volumes:
       - files-tests:/files
+    networks: [default, visits-tests]
     extra_hosts:
       - "admin.localhost:127.0.0.1"
+      - "mesures.localhost:127.0.0.1"
     depends_on:
       database-tests:
         condition: service_healthy
@@ -156,6 +212,7 @@ services:
     environment:
       PORT: "8090"
       SITE: localhost:8080
+      UMAMI: umami-tests:3000
     network_mode: service:site-tests
     read_only: true
     tmpfs: ["/data:mode=1777"]
@@ -165,6 +222,54 @@ services:
       site-tests:
         condition: service_healthy
     healthcheck: *proxy-health
+
+  umami-tests:
+    image: portfolio-umami
+    pull_policy: never
+    profiles: [tests]
+    environment:
+      <<: *umami
+      DATABASE_URL: postgresql://umami@visits-database-tests:5432/umami
+    networks: [visits-tests]
+    depends_on:
+      visits-database-tests:
+        condition: service_healthy
+    healthcheck: *umami-health
+
+  visits-database-tests:
+    image: portfolio-database
+    pull_policy: never
+    profiles: [tests]
+    environment: *visits-database
+    tmpfs:
+      - /var/lib/postgresql:mode=1777
+    networks: [visits-tests]
+    healthcheck: *visits-database-health
+
+  # Donne à un test tout ce que contient la base d'Umami, quand il le demande (R-24).
+  visits-answers-tests:
+    image: portfolio-database
+    pull_policy: never
+    profiles: [tests]
+    volumes:
+      - visits-answers:/visits-answers
+    networks: [visits-tests]
+    init: true
+    entrypoint:
+      - sh
+      - -c
+      - |
+        cd /visits-answers
+        while sleep 0.2; do
+          for ask in ask-*; do
+            [ -e "$$ask" ] || continue
+            rm "$$ask"
+            pg_dump -h visits-database-tests -U umami -d umami --data-only --column-inserts > "part-$$ask" && mv "part-$$ask" "answer-$${ask#ask-}"
+          done
+        done
+    depends_on:
+      umami-tests:
+        condition: service_healthy
 
   # Le même Caddy, au port 8091, devant un site arrêté : personne ne répond à l'adresse qu'on lui donne.
   proxy-alone-tests:
@@ -211,8 +316,16 @@ services:
       site-tests:
         condition: service_healthy
 
+networks:
+  # Umami n'a pas Internet : il ne peut rien envoyer dehors.
+  visits:
+    internal: true
+  visits-tests:
+    internal: true
+
 volumes:
   database:
+  visits:
   keys:
   mail:
   files:
@@ -225,6 +338,11 @@ volumes:
       o: mode=0777
   # En mémoire, et ouvert aux deux conteneurs qui s'échangent un lien.
   access-links:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: mode=0777
+  visits-answers:
     driver_opts:
       type: tmpfs
       device: tmpfs

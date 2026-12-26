@@ -28,8 +28,9 @@ class AdminPageController {
         this.properties = properties;
     }
 
+    /** Sans session, ces adresses mènent à la connexion. */
     static boolean isSection(String path) {
-        return SECTIONS.contains(path) || path.startsWith(ARTICLE_EDITOR) || path.startsWith(PROJECT_EDITOR) || path.startsWith(PAGE_EDITOR)
+        return SECTIONS.contains(path) || path.equals(VisitsController.PATH) || path.startsWith(ARTICLE_EDITOR) || path.startsWith(PROJECT_EDITOR) || path.startsWith(PAGE_EDITOR)
                 || path.startsWith(MESSAGE);
     }
 

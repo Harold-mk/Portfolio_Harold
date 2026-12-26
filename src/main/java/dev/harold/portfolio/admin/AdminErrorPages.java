@@ -1,5 +1,6 @@
 package dev.harold.portfolio.admin;
 
+import dev.harold.portfolio.admin.AdminProperties.Place;
 import dev.harold.portfolio.core.Language;
 import dev.harold.portfolio.publicsite.MessagePages;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,11 +33,14 @@ class AdminErrorPages implements ErrorViewResolver {
 
     @Override
     public ModelAndView resolveErrorView(HttpServletRequest request, HttpStatus status, Map<String, Object> model) {
-        if (!properties.isAdminHost(request)) {
+        Place place = properties.place(request);
+        if (place == Place.SITE) {
             return null;
         }
+        // L'adresse d'Umami n'a pas d'accueil à elle : le lien mène à l'administration.
+        Map<String, Object> home = Map.of("home", place == Place.VISITS ? properties.address() + "/" : "/");
         return new ModelAndView(status.is4xxClientError()
-                ? MessagePages.html(templates.process("admin-not-found", new Context(Language.FRENCH.locale())).getBytes(StandardCharsets.UTF_8))
+                ? MessagePages.html(templates.process("admin-not-found", new Context(Language.FRENCH.locale(), home)).getBytes(StandardCharsets.UTF_8))
                 : messages.unavailable(Language.FRENCH));
     }
 }

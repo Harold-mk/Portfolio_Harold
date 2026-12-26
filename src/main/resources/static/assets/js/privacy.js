@@ -1,4 +1,4 @@
-// R-25 : ne pas être compté. Le choix reste dans le navigateur, sans cookie. visits.js le lit avant chaque page vue.
+// R-25 : ne pas être compté. Le choix reste dans le navigateur, sans cookie. site.js le lit avant chaque visite.
 const choice = document.querySelector("[data-visits]");
 const button = choice.querySelector("button");
 const answer = choice.querySelector("[data-refused]");

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.message.ContactDesk;
+import dev.harold.portfolio.core.visit.VisitArchive;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -44,12 +45,14 @@ class LegalTextsTests {
     }
 
     @Test
-    @DisplayName("V-06 : les messages et le journal sont effacés après la durée annoncée")
+    @DisplayName("V-06 : les messages, le journal et les visites sont effacés après la durée annoncée")
     void months() {
         assertThat(ContactDesk.KEPT).isEqualTo(Period.ofMonths(12));
         promises("privacy.message.deleted", "Après 12 mois", "After 12 months");
         assertThat(Journal.KEPT).isEqualTo(Period.ofMonths(12));
         promises("privacy.attempt.deleted", "Après 12 mois", "After 12 months");
+        assertThat(VisitArchive.KEPT).isEqualTo(Period.ofMonths(25));
+        promises("privacy.visit.deleted", "Après 25 mois", "After 25 months");
     }
 
     @Test

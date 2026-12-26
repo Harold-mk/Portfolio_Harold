@@ -1,5 +1,5 @@
 <!doctype html>
-<!--/* Une adresse inconnue de l'administration (SEC-13). Elle répond pareil avec ou sans session : elle n'apprend rien. */-->
+<!--/* Une adresse inconnue de l'administration (SEC-13), ou Umami fermé (SEC-19). Elle répond pareil avec ou sans session : elle n'apprend rien. */-->
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
@@ -13,6 +13,6 @@
     <script type="module" th:src="@{/assets/js/message.js}"></script>
 </head>
 <body class="quadrille">
-<main><section th:replace="~{fragments/message :: not-found('/', null)}"></section></main>
+<main><section th:replace="~{fragments/message :: not-found(${home}, null)}"></section></main>
 </body>
 </html>

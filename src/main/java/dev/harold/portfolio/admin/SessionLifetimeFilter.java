@@ -39,7 +39,7 @@ class SessionLifetimeFilter extends OncePerRequestFilter {
         Optional<OpenSession> current = sessions.current(request);
         if (current.isPresent()) {
             Instant now = clock.instant();
-            Optional<Closing> closing = closingOf(current.get(), now);
+            Optional<Closing> closing = current.get().closing(now, signIn);
             boolean onlyAsking = SessionController.isStatusRequest(request);
             if (closing.isPresent()) {
                 sessions.close(closing.get(), request);
@@ -56,16 +56,5 @@ class SessionLifetimeFilter extends OncePerRequestFilter {
             }
         }
         chain.doFilter(request, response);
-    }
-
-    private Optional<Closing> closingOf(OpenSession session, Instant now) {
-        if (!now.isBefore(session.endsAt())) {
-            return Optional.of(Closing.TOO_LONG);
-        }
-        if (!now.isBefore(session.inactiveAt())) {
-            return Optional.of(Closing.INACTIVITY);
-        }
-        boolean changed = session.stamp() != null && !signIn.isCurrent(session.stamp());
-        return changed ? Optional.of(Closing.ACCESS_CHANGED) : Optional.empty();
     }
 }

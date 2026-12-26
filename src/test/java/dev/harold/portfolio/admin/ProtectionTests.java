@@ -35,6 +35,8 @@ class ProtectionTests extends AdminTest {
     private List<Address> addresses() {
         List<Address> addresses = mapping.getHandlerMethods().entrySet().stream()
                 .filter(entry -> entry.getValue().getBeanType().getPackageName().equals(AdminTest.class.getPackageName()))
+                // La porte d'Umami a une autre adresse, et ses propres essais (VisitTests).
+                .filter(entry -> !entry.getValue().getBeanType().equals(VisitsDoorController.class))
                 .flatMap(entry -> entry.getKey().getMethodsCondition().getMethods().stream()
                         .flatMap(method -> entry.getKey().getPatternValues().stream().map(path -> new Address(method.name(), path))))
                 .toList();
