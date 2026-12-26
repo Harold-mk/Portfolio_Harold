@@ -62,7 +62,7 @@ class AdminSecurity {
                 .securityMatcher(properties::isAdminHost)
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/assets/**", AdminPageController.SIGN_IN, AdminPageController.ACCESS_LINK, "/api/session")
+                        .requestMatchers(HttpMethod.GET, "/assets/**", "/unavailable/**", AdminPageController.SIGN_IN, AdminPageController.ACCESS_LINK, "/api/session")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/sign-in/password", "/api/access-link").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/sign-in/code").hasAuthority(Factors.PASSWORD)

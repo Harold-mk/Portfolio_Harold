@@ -25,7 +25,7 @@ class AdminHostMapping implements WebMvcRegistrations {
             @Override
             protected RequestCondition<?> getCustomMethodCondition(Method method) {
                 String name = method.getDeclaringClass().getName();
-                // Les pages d'erreur de Spring Boot restent communes aux deux adresses.
+                // La réponse à une erreur reste commune aux deux adresses. Sa page, elle, suit l'adresse (AdminErrorPages).
                 return name.startsWith(APPLICATION + ".") ? new HostCondition(properties, name.startsWith(ADMIN + ".")) : null;
             }
         };

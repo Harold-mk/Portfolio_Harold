@@ -1,0 +1,93 @@
+/* PageMessage : une page qui dit une seule chose, et le fil qui dit la même. */
+
+.page-message {
+  position: relative;
+  /* La hauteur de l'écran, moins celle de l'en-tête. */
+  min-height: max(calc(700px * var(--s)), calc(100svh - 92px * var(--s)));
+  padding: calc(112px * var(--s)) var(--bord) calc(150px * var(--s));
+  overflow: hidden;
+}
+.page-message .titre-page {
+  position: relative;
+  max-width: 7.6em;
+  text-wrap: balance;
+}
+.page-message .introduction {
+  position: relative;
+  max-width: calc(560px * var(--s));
+  margin-top: calc(26px * var(--s));
+}
+.page-message .boutons {
+  position: relative;
+  align-items: center;
+  margin-top: calc(36px * var(--s));
+  gap: 14px calc(30px * var(--s));
+}
+.page-message .fil path {
+  stroke: url("#message-line-color");
+  stroke-width: var(--fil-corde);
+  stroke-dasharray: 1 1;
+  animation: trace-fil 1.5s var(--feutre) 0.15s both;
+}
+.page-message .fil-debut {
+  stop-color: var(--encre);
+}
+.page-message .fil-suite {
+  stop-color: var(--bleu);
+}
+/* Une fois tracé, le fil ne bouge plus, même si la fenêtre change de taille. */
+.page-message .fil--pose path {
+  animation: none;
+  stroke-dasharray: none;
+}
+@keyframes trace-fil {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.page-message-note {
+  position: absolute;
+  left: 67.5%;
+  top: 52%;
+  font-size: calc(44px * var(--s));
+}
+
+@media (max-width: 1159.98px) {
+  .page-message {
+    min-height: max(620px, calc(100svh - 60px));
+    padding: 44px var(--marge-tel) 280px;
+  }
+  .page-message .introduction {
+    max-width: 30ch;
+    margin-top: 18px;
+  }
+  .page-message .boutons {
+    margin-top: 26px;
+  }
+  .page-message .bouton {
+    flex: 1 1 100%;
+    max-width: 480px;
+  }
+  .page-message .fil {
+    inset: auto 0 16px;
+    height: 250px;
+  }
+  .page-message .fil path {
+    stroke-width: 3px;
+  }
+  .page-message-note {
+    left: 27%;
+    top: auto;
+    bottom: 196px;
+    font-size: 33px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-message .fil path {
+    stroke-dasharray: none;
+  }
+}

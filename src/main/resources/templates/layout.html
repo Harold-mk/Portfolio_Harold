@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Harold</title>
     <meta name="description" th:if="${description}" th:content="${description}">
-    <meta name="robots" content="noindex, nofollow" th:if="${preview}">
+    <meta name="robots" content="noindex, nofollow" th:if="${preview == true or unlisted == true}">
     <!--/* Q-05 : chaque page cite ses deux versions, et l'adresse principale pour les autres langues. */-->
     <th:block th:if="${siteAddress}">
         <link rel="canonical" th:if="${canonical}" th:href="|${siteAddress}${canonical}|">

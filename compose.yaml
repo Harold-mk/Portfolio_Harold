@@ -33,9 +33,6 @@ services:
     volumes:
       - keys:/keys
       - files:/files
-    ports:
-      # Visible depuis cet ordinateur seulement.
-      - "127.0.0.1:8080:8080"
     depends_on:
       database:
         condition: service_healthy
@@ -46,6 +43,28 @@ services:
       interval: 2s
       timeout: 3s
       retries: 45
+
+  # Caddy, la seule porte du site, comme sur le futur serveur : http://localhost:8080
+  proxy:
+    build:
+      context: .
+      dockerfile: proxy/Dockerfile
+    ports:
+      # Visible depuis cet ordinateur seulement.
+      - "127.0.0.1:8080:8080"
+    # SEC-22 : il lit ses fichiers et parle au site. Il n'écrit rien et ne peut gagner aucun droit.
+    read_only: true
+    tmpfs: ["/data:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      site:
+        condition: service_healthy
+    healthcheck: &proxy-health
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:$${PORT:-8080}/unavailable/icons/icon.svg"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
   # Messagerie d'essai : elle garde les e-mails du site sur cet ordinateur, et n'en envoie aucun. http://localhost:8025
   mail:
@@ -79,6 +98,10 @@ services:
       site-tests:
         condition: service_healthy
       access-links-tests:
+        condition: service_healthy
+      proxy-tests:
+        condition: service_healthy
+      proxy-alone-tests:
         condition: service_healthy
     entrypoint: ["sh", "-c", "npm ci --silent --no-audit --no-fund && npx tsc && npx playwright test \"$$@\"", "--"]
 
@@ -124,6 +147,31 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Caddy devant le site d'essai, au port 8090.
+  proxy-tests: &proxy-tests
+    image: portfolio-proxy
+    pull_policy: never
+    profiles: [tests]
+    environment:
+      PORT: "8090"
+      SITE: localhost:8080
+    network_mode: service:site-tests
+    read_only: true
+    tmpfs: ["/data:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      site-tests:
+        condition: service_healthy
+    healthcheck: *proxy-health
+
+  # Le même Caddy, au port 8091, devant un site arrêté : personne ne répond à l'adresse qu'on lui donne.
+  proxy-alone-tests:
+    <<: *proxy-tests
+    environment:
+      PORT: "8091"
+      SITE: localhost:9
 
   # Charge des textes inventés avec la vraie commande, puis lance celle du lien (SEC-06) quand un test le demande.
   access-links-tests:

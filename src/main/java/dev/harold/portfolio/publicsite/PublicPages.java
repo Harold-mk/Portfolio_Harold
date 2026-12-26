@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
+import org.springframework.context.MessageSource;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 import org.thymeleaf.context.Context;
@@ -40,6 +41,9 @@ class PublicPages {
     record Written(String html, Optional<Context> context) {
     }
 
+    /** La clé de la page introuvable. Elle ne commence pas par une barre oblique : aucune adresse ne mène à elle. */
+    static final String NOT_FOUND = "not-found/";
+
     private final SiteProperties properties;
     private final PageFrame frame;
     private final ProjectPages projects;
@@ -50,9 +54,10 @@ class PublicPages {
     private final Images images;
     private final CurriculumVitae cv;
     private final ISpringTemplateEngine templates;
+    private final MessageSource texts;
 
     PublicPages(SiteProperties properties, PageFrame frame, ProjectPages projects, ArticlePages articles, SitePages contents, ShareImages shareImages, Pages pages, Images images,
-                CurriculumVitae cv, ISpringTemplateEngine templates) {
+                CurriculumVitae cv, ISpringTemplateEngine templates, MessageSource texts) {
         this.properties = properties;
         this.frame = frame;
         this.projects = projects;
@@ -63,6 +68,7 @@ class PublicPages {
         this.images = images;
         this.cv = cv;
         this.templates = templates;
+        this.texts = texts;
     }
 
     List<Sheet> all() {
@@ -74,6 +80,10 @@ class PublicPages {
                     sheets.add(sheet(page.path(language), language, Optional.empty(), model -> fill(model, language, page)));
                 }
             }
+            sheets.add(sheet(NOT_FOUND + language.code(), language, Optional.empty(), model -> {
+                frame.fillMessage(model, language, texts.getMessage("not-found.name", null, language.locale()));
+                return "pages/not-found";
+            }));
             for (Project project : online) {
                 Optional<String> shared = shareImages.draw(projects.shared(project, language));
                 sheets.add(sheet(projects.path(project, language), language, shared, model -> {

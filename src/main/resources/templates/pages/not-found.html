@@ -1,0 +1,15 @@
+<!doctype html>
+<!--/* Une adresse inventée, un brouillon ou un contenu retiré (SEC-13). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/message.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/message.js}"></script>
+    </th:block>
+</head>
+<body>
+<div class="content" th:with="pages=${T(dev.harold.portfolio.publicsite.SitePage)}">
+    <section th:replace="~{fragments/message :: not-found(${pages.HOME.path(language)}, ${pages.WORK.path(language)})}"></section>
+</div>
+</body>
+</html>

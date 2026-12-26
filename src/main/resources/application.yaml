@@ -43,6 +43,8 @@ site:
   follow-commands: true
 
 server:
+  # Caddy donne l'adresse du visiteur et dit si la connexion est chiffrée. Le site ne l'écoute que depuis un réseau privé (SEC-03, SEC-11).
+  forward-headers-strategy: native
   compression:
     enabled: true
     # Q-02 : les textes du site seulement. Une réponse de l'administration porte un jeton, et sa longueur compressée aiderait à le deviner.

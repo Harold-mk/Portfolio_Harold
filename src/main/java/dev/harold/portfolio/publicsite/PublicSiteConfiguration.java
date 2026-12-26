@@ -2,11 +2,17 @@ package dev.harold.portfolio.publicsite;
 
 import dev.harold.portfolio.core.Language;
 import dev.harold.portfolio.core.SecurityHeaders;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Locale;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.webmvc.autoconfigure.error.ErrorViewResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,30 +22,52 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.filter.UrlHandlerFilter;
 import org.springframework.web.servlet.LocaleResolver;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.AbstractLocaleResolver;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication
 @EnableConfigurationProperties(SiteProperties.class)
 class PublicSiteConfiguration {
 
-    /** V-01 : l'adresse décide de la langue des textes. Ailleurs, c'est le navigateur (R-01). */
+    /** V-01 : l'adresse décide de la langue des textes. */
     @Bean
     LocaleResolver localeResolver() {
         return new AbstractLocaleResolver() {
             @Override
             public Locale resolveLocale(HttpServletRequest request) {
-                String[] segments = request.getRequestURI().split("/");
-                return Language.fromCode(segments.length > 1 ? segments[1] : "")
-                        .orElseGet(() -> Language.preferredBy(request.getHeader(HttpHeaders.ACCEPT_LANGUAGE)))
-                        .locale();
+                return Language.of(request.getRequestURI(), request.getHeader(HttpHeaders.ACCEPT_LANGUAGE)).locale();
             }
 
             @Override
             public void setLocale(HttpServletRequest request, HttpServletResponse response, Locale locale) {
                 throw new UnsupportedOperationException("La langue change avec l'adresse de la page");
+            }
+        };
+    }
+
+    /**
+     * SEC-13 : une page du site à la place de la page d'erreur anglaise de Spring Boot. Elle passe après celle de l'administration.
+     * Un script reçoit toujours une réponse courte, sans page.
+     */
+    @Bean
+    @Order(2)
+    ErrorViewResolver visitorErrors(MessagePages messages) {
+        return (request, status, model) -> {
+            String path = (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
+            return new ModelAndView(messages.forVisitor(status, path, request));
+        };
+    }
+
+    /** Les fichiers de « Je reviens vite. », à une adresse que Caddy garde quand le site est arrêté. Le navigateur ne les retient pas. */
+    @Bean
+    WebMvcConfigurer unavailableFiles() {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addResourceHandlers(ResourceHandlerRegistry registry) {
+                registry.addResourceHandler(MessagePages.UNAVAILABLE_FOLDER + "**").addResourceLocations("classpath:/static/assets/").setCacheControl(CacheControl.noCache());
             }
         };
     }

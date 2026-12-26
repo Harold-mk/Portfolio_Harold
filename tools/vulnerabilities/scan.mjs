@@ -106,6 +106,7 @@ function main(images) {
     checkLibvipsCommit(libvips);
     checks.push([`libvips ${libvips.version}`, () => scanLibvips(libvips)]);
     checks.push(["Outils de l'administration", () => runScanner("source", "--lockfile", join(root, "admin-ui/package-lock.json"))]);
+    checks.push(["Bibliothèques de Caddy", () => runScanner("source", "--lockfile", join(root, "proxy/go.mod"))]);
     checks.push(["Outils des tests du navigateur", () => runScanner("source", "--lockfile", join(root, "browser-tests/package-lock.json"))]);
   }
   for (const [name, check] of checks) {

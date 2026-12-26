@@ -1,0 +1,18 @@
+<!doctype html>
+<!--/* Une adresse inconnue de l'administration (SEC-13). Elle répond pareil avec ou sans session : elle n'apprend rien. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{not-found.name}">Cette page n’existe pas</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/assets/icons/icon.svg}">
+    <script th:src="@{/assets/js/preferences.js}"></script>
+    <link rel="stylesheet" th:href="@{/assets/css/tokens.css}">
+    <link rel="stylesheet" th:href="@{/assets/css/components.css}">
+    <link rel="stylesheet" th:href="@{/assets/css/message.css}">
+    <script type="module" th:src="@{/assets/js/message.js}"></script>
+</head>
+<body class="quadrille">
+<main><section th:replace="~{fragments/message :: not-found('/', null)}"></section></main>
+</body>
+</html>
