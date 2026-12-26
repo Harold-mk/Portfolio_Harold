@@ -341,7 +341,8 @@ test("V-02 : après 10 secondes, des images en retard ne remplacent plus l'image
   await expect(fixed(page)).toHaveCSS("opacity", "1");
   await page.clock.runFor(2_000);
   release();
-  await page.waitForLoadState("networkidle");
+  // L'image en retard a le temps d'arriver : rien ne doit changer.
+  await page.waitForTimeout(1_500);
   await page.clock.runFor(1_000);
   await expectStill(page);
 });
@@ -366,7 +367,11 @@ test("V-02 : une image qui manque laisse l'image fixe, sans erreur", async ({ pa
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.route(/gestures-\w+\/gaze-4/, (route) => route.abort());
-  await page.goto("/fr", { waitUntil: "networkidle" });
+  const refused = page.waitForEvent("requestfailed", (request) => request.url().includes("gaze-4"));
+  await page.goto("/fr");
+  await refused;
+  // Les autres images ont le temps d'arriver : rien ne doit changer.
+  await page.waitForTimeout(1_500);
   await expectStill(page);
   expect(errors).toEqual([]);
 });
