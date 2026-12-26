@@ -99,8 +99,13 @@ const tick = (now) => {
   drawFigure(motion.state);
   drawSteam(motion.state.time);
   if (isTooSlow(now)) {
+    // L'appareil retrouve aussi la mémoire que prenaient les gestes.
     hasGivenUp = true;
+    scene = null;
     update();
+    for (const drawn of stage.querySelectorAll(".avatar--vivant, .vapeur--vivante, .symboles--vivants")) {
+      drawn.remove();
+    }
     return;
   }
   request = requestAnimationFrame(tick);
