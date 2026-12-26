@@ -310,6 +310,20 @@ dfn.long {
   font-family: "Noto Sans Math", math;
   letter-spacing: 0;
 }
+/* La police des formules, l'écriture à la main et les images du texte ne servent que sous l'image du haut.
+   Le script les demande une fois cette image arrivée, pour ne pas la retarder.
+   Une image écartée vers la gauche garde sa place dans la page, mais le navigateur ne la charge pas encore. */
+@media (scripting: enabled) {
+  .texte-article:not([data-loaded]) {
+    --main: cursive;
+  }
+  .texte-article:not([data-loaded]) math {
+    font-family: math;
+  }
+  .texte-article:not([data-loaded]) .image img {
+    translate: -9999px;
+  }
+}
 .formule {
   display: grid;
   grid-template-rows: auto auto auto;
@@ -431,6 +445,10 @@ dfn.long {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  /* Caché, le tableau ne défile pas : le clavier n'a rien à y faire. */
+  .graphique > .tableau > div {
+    overflow: visible;
   }
 }
 .graphique svg {
@@ -620,6 +638,8 @@ dfn.long {
     aspect-ratio: 16 / 10;
   }
   .lecture {
+    /* Le texte a ses propres tailles : le tableau, le code et les marges ne grandissent pas plus que lui sur une tablette. */
+    --s: 1;
     display: block;
     max-width: 740px;
     margin: 0 auto;

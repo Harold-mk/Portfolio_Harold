@@ -13,6 +13,7 @@ if (block) {
   const status = block.querySelector("[data-list-status]");
   let kind = "";
   let shown = 0;
+  let speaking = 0;
 
   /** Sans tri, le dernier article est déjà montré en grand. */
   const matching = () => rows.filter((row, i) => (kind ? row.dataset.kinds.split(" ").includes(kind) : i > 0));
@@ -50,6 +51,7 @@ if (block) {
       }
       choose(button);
       show(STEP, 0);
+      clearTimeout(speaking);
       status.textContent = `${filters.dataset.shown} ${kind ? button.textContent.trim() : filters.dataset.every}.`;
     });
   }
@@ -58,7 +60,7 @@ if (block) {
     const first = show(shown + STEP, shown);
     status.textContent = "";
     // Un même message répété n'est pas relu : il change après un instant.
-    setTimeout(() => (status.textContent = status.dataset.moreShown), 50);
+    speaking = setTimeout(() => (status.textContent = status.dataset.moreShown), 50);
     first?.querySelector("a").focus({ preventScroll: true });
   });
 

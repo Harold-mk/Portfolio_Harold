@@ -23,7 +23,8 @@
             <span th:replace="~{fragments/article :: minutes(${article.minutes()})}"></span>
             <mark class="marqueur" th:if="${french}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="#{article.in-french}">In French</span></mark>
         </div>
-        <div class="photo" th:if="${article.cover()}"><img fetchpriority="high" decoding="async" sizes="(min-width: 1160px) 87vw, 100vw" th:src="${article.cover().source()}" th:srcset="${article.cover().sources()}" th:width="${article.cover().width()}" th:height="${article.cover().height()}" th:alt="${article.cover().description().text()}" th:lang="${french}"></div>
+        <!--/* 99vw et non 100 : pour un seul pixel, un téléphone de 412 points de large prendrait l'image du dessus, deux fois plus lourde. */-->
+        <div class="photo" th:if="${article.cover()}"><img fetchpriority="high" decoding="async" sizes="(min-width: 1160px) 87vw, 99vw" th:src="${article.cover().source()}" th:srcset="${article.cover().sources()}" th:width="${article.cover().width()}" th:height="${article.cover().height()}" th:alt="${article.cover().description().text()}" th:lang="${french}"></div>
     </div>
 
     <div class="lecture" data-reading>

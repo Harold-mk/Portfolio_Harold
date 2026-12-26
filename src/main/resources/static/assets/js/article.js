@@ -4,12 +4,6 @@ const small = matchMedia("(max-width: 1159.98px)");
 const text = document.querySelector("[data-text]");
 const scaled = () => parseFloat(getComputedStyle(text).fontSize) / 21;
 
-const charts = [...text.querySelectorAll("[data-chart]")];
-if (charts.length) {
-  const { chart } = await import(text.dataset.chartScript);
-  charts.forEach((figure) => chart(figure.querySelector("[data-frame]"), JSON.parse(figure.dataset.chart)));
-}
-
 // ---------- les définitions, en face de leur mot, sans se toucher ni toucher une image large ----------
 
 const notes = [...text.querySelectorAll(".glose")];
@@ -181,3 +175,28 @@ new ResizeObserver(() => {
   }
 }).observe(text);
 document.fonts.ready.then(place);
+
+// ---------- les polices et les graphiques du texte, après l'image du haut ----------
+
+const finish = () => {
+  text.dataset.loaded = "";
+  // Lire une hauteur lance la demande des polices tout de suite : « ready » les attend alors aussi.
+  void text.offsetHeight;
+  document.fonts.ready.then(place);
+  const charts = [...text.querySelectorAll("[data-chart]")];
+  if (charts.length) {
+    import(text.dataset.chartScript).then(({ chart }) =>
+      charts.forEach((figure) => chart(figure.querySelector("[data-frame]"), JSON.parse(figure.dataset.chart))),
+    );
+  }
+};
+/** « Chargée » ne veut pas dire « affichée » : l'image du haut se décode, puis se peint à l'image suivante de l'écran. */
+const afterCover = async () => {
+  await document.querySelector(".article-tete img")?.decode().catch(() => {});
+  requestAnimationFrame(() => requestAnimationFrame(finish));
+};
+if (document.readyState === "complete") {
+  afterCover();
+} else {
+  addEventListener("load", afterCover, { once: true });
+}

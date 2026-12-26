@@ -261,10 +261,11 @@ export const chart = (frame, data) => {
   });
   size.observe(frame);
   // Les noms changent de largeur quand la police écrite à la main arrive.
-  document.fonts.ready.then(draw);
+  document.fonts.addEventListener("loadingdone", draw);
 
   return () => {
     size.disconnect();
     document.removeEventListener("pointerdown", elsewhere);
+    document.fonts.removeEventListener("loadingdone", draw);
   };
 };
