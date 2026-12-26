@@ -1,7 +1,7 @@
 /* Jetons du design system. Une page prend un jeton, jamais une valeur écrite en dur. */
 
 /* L'échelle de l'écran est un rapport entre deux longueurs, que tan(atan2()) calcule dans tous les navigateurs.
-   L'angle passe par une propriété enregistrée : écrit d'un seul tenant, Safari 26 lit ses degrés comme des radians. */
+   L'angle passe par une propriété enregistrée : écrit d'un seul tenant, Safari 18 à 26 lit ses degrés comme des radians. */
 @property --angle-largeur {
   syntax: "<angle>";
   inherits: true;
