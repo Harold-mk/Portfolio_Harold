@@ -470,7 +470,8 @@ test("SEC-07, SEC-10 : un article piégé, envoyé sans passer par l'éditeur, n
     visitor.on("console", (message) => message.type() === "error" && problems.push(message.text()));
     visitor.on("pageerror", (error) => problems.push(String(error)));
     for (const path of [online.addresses.french, online.addresses.english, "/fr/blog", "/fr"]) {
-      await visitor.goto(path);
+      // Un graphique dessiné peut aussi porter un piège : il est attendu avant le contrôle.
+      await (path.split("/").length > 3 ? read(visitor, path) : visitor.goto(path));
       expect(await visitor.evaluate(() => document.title), path).not.toBe("1");
       const found = await visitor.locator("main").evaluate((main) => ({
         traps: main.querySelectorAll("script, img[src=x], svg[onload], annotation-xml, [style*=fixed], a[href^=javascript], math[href]").length,

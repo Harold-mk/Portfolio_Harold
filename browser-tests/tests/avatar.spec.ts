@@ -86,7 +86,10 @@ const withoutGraphics = (page: Page) =>
 
 test("V-02, U-01 : les images des gestes se chargent après la page", async ({ page }) => {
   await page.goto("/fr");
-  await expect.poll(() => page.evaluate(() => performance.getEntriesByType("resource").filter(({ name }) => /gestures/.test(name)).length)).toBe(12);
+  // Safari met déjà quatre secondes sur l'ordinateur de GitHub. Le site, lui, renonce aux gestes après dix secondes.
+  await expect
+    .poll(() => page.evaluate(() => performance.getEntriesByType("resource").filter(({ name }) => /gestures/.test(name)).length), { timeout: 15_000 })
+    .toBe(12);
   const [loaded, first] = await page.evaluate(() => [
     (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventStart,
     Math.min(...performance.getEntriesByType("resource").filter(({ name }) => /gestures|avatar-(motion|drawing|face)-/.test(name)).map(({ startTime }) => startTime)),
