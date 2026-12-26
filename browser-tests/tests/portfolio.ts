@@ -31,13 +31,14 @@ const milestones = [
   ["EDUCATION", text("Première année", "First year"), "École du Sud", "2023-09", "2024-06", text("Sciences", "Science")],
 ] as const;
 
-/** Vide le site de ses projets, de son profil et de ses images. */
+/** Vide le site de ses articles, de ses projets, de son profil et de ses images. */
 export async function emptySite(page: Page): Promise<void> {
   const each = async (path: string) => {
     for (const { id } of (await call<{ id: string }[]>(page, path)).body) {
       expect((await call(page, `${path}/${id}/delete`, {})).status, path).toBe(204);
     }
   };
+  await each("/api/articles");
   await each("/api/projects");
   await each("/api/milestones");
   const domains = (await call<Domain[]>(page, "/api/domains")).body;
