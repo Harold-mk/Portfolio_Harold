@@ -130,8 +130,11 @@ class PreparedPages {
         prepare();
     }
 
-    /** Une commande lancée à part, une page qui a échoué, ou une mention « nouveau » qui a fait son temps. */
-    void prepareIfChanged() {
+    /**
+     * Une commande lancée à part, une page qui a échoué, ou une mention « nouveau » qui a fait son temps.
+     * Il attend la fin d'une préparation en cours avant de regarder : elle montre peut-être déjà ce changement.
+     */
+    synchronized void prepareIfChanged() {
         if (site.failed() || site.until().filter(end -> !clock.instant().isBefore(end)).isPresent() || site.change() != changes.count()) {
             prepare();
         }

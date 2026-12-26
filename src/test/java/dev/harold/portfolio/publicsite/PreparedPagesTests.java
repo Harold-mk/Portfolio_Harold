@@ -111,6 +111,25 @@ class PreparedPagesTests {
     }
 
     @Test
+    @DisplayName("R-08 : un contrôle qui tombe pendant une préparation l'attend, et ne la refait pas")
+    void aCheckDuringAPreparationDoesNotRepeatIt() throws InterruptedException {
+        prepared.prepare();
+        when(changes.count()).thenReturn(1L);
+        var check = new Thread(prepared::prepareIfChanged);
+        when(site.all()).thenAnswer(question -> {
+            check.start();
+            // Le contrôle a vu le changement, et attend : cette préparation tient le verrou.
+            while (check.getState() != Thread.State.BLOCKED) {
+                Thread.onSpinWait();
+            }
+            return List.of(sheet("/fr", "Accueil"));
+        });
+        prepared.prepare();
+        check.join();
+        verify(site, times(2)).all();
+    }
+
+    @Test
     @DisplayName("R-08 : une page qui a échoué est préparée de nouveau, sans attendre un changement")
     void aFailureIsTriedAgain() {
         shows(sheet("/fr", "Accueil"));
