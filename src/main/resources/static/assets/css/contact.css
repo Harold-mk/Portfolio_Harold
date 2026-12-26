@@ -184,6 +184,10 @@ fieldset.champ {
   margin: 0;
   overflow-wrap: anywhere;
 }
+/* Le champ piège tient dans sa boîte invisible : rien ne dépasse de l'écran. */
+.formulaire > .lu input {
+  width: 100%;
+}
 
 /* ---------- Enveloppe : un dessin fixe. Seul le cachet de la poste s'ajoute à l'envoi ---------- */
 
