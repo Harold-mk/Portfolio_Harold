@@ -24,6 +24,18 @@ async function database(): Promise<string> {
   return text;
 }
 
+/** Les colonnes d'une table remplies au moins une fois, dans l'ordre de l'alphabet. */
+function filled(content: string, table: string): string[] {
+  const names = new Set<string>();
+  for (const [, columns, values] of content.matchAll(new RegExp(`^INSERT INTO public\\.${table} \\((.+?)\\) VALUES \\((.+)\\);$`, "gm"))) {
+    const row = values!.split(", ");
+    const keys = columns!.split(", ");
+    expect(row).toHaveLength(keys.length);
+    keys.forEach((key, i) => row[i] !== "NULL" && names.add(key));
+  }
+  return [...names].sort();
+}
+
 /** Envoie une visite au serveur sans passer par une page, comme le ferait un programme. */
 async function visit(request: APIRequestContext, form: Record<string, string>, headers: Record<string, string> = {}): Promise<void> {
   const answer = await request.post(`${site}/visits`, { form, headers: { Origin: site, "User-Agent": browser, "X-Forwarded-For": "82.64.10.42", ...headers } });
@@ -50,10 +62,15 @@ test("L-04, R-24 : la base d'Umami garde la page, le pays, le site d'origine et 
   expect(event("/fr/a-propos")).not.toContain("'cv'");
   expect(event("/fr/contact")).toContain("'cv'");
   expect(lines.some((line) => line.startsWith("INSERT INTO public.session ") && line.includes("'FR'"))).toBe(true);
+  // Une colonne remplie en plus, comme la largeur de l'écran ou la langue, serait une information en plus.
+  expect(filled(content, "session")).toEqual(["country", "created_at", "session_id", "website_id"]);
+  expect(filled(content, "website_event")).toEqual([
+    ...["created_at", "event_id", "event_name", "event_type", "hostname", "referrer_domain", "session_id", "url_path", "visit_id", "website_id"],
+  ]);
   // Ni l'adresse, même coupée, ni le navigateur, ni une région ou une ville : dans aucune table.
   // Les adresses des pages sont mises à part : un article d'essai peut s'appeler « article-de-firefox ».
   const besidesPages = content.replace(/'\/(fr|en)(\/[a-z0-9-]+)*'/g, "'page'");
-  for (const secret of ["82.64.10", "Firefox", "Gecko", "firefox", "Linux", "desktop", "FR-", "1920"]) {
+  for (const secret of ["82.64.10", "Firefox", "Gecko", "firefox", "Linux", "desktop", "FR-"]) {
     expect(besidesPages, secret).not.toContain(secret);
   }
 });
