@@ -23,7 +23,7 @@ interface PageEditorProps {
 
 /** L'éditeur des textes d'une page. Tout s'enregistre seul, et le site ne change qu'avec « Mettre à jour » (R-19). */
 export function PageEditor({ id, paused, navigate, onToast }: PageEditorProps) {
-  const { name, groups, built } = PAGES[id];
+  const { name, groups } = PAGES[id];
   const address = `/api/pages/${id}`;
   const [page, setPage] = useState<Page | null>(null);
   const [content, setContent] = useState<PageContent | null>(null);
@@ -132,11 +132,9 @@ export function PageEditor({ id, paused, navigate, onToast }: PageEditorProps) {
         savedAt={savedAt}
         problem={explainSaving(problem)}
       >
-        {built && (
-          <button type="button" className="ad-action ad-vers-apercu" onClick={() => void openPreview()}>
-            Aperçu
-          </button>
-        )}
+        <button type="button" className="ad-action ad-vers-apercu" onClick={() => void openPreview()}>
+          Aperçu
+        </button>
         <button type="button" className="ad-bouton" onClick={() => void publish()}>
           Mettre à jour
         </button>
