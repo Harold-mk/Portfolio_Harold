@@ -56,6 +56,126 @@
   width: calc(837px * var(--s));
   height: auto;
 }
+/* Les gestes prennent la place exacte de l'image fixe. Elle reste dans la page, pour les lecteurs d'écran. */
+.avatar--vivant {
+  aspect-ratio: 1674 / 878;
+}
+.toile:not(.toile--vivante) :is(.avatar--vivant, .vapeur--vivante, .symboles--vivants) {
+  display: none;
+}
+.toile--vivante img.avatar {
+  opacity: 0;
+}
+.vapeur,
+.symboles {
+  position: absolute;
+  left: calc(var(--bord) + 843.3px * var(--s));
+  top: calc(352.4px * var(--s));
+  width: calc(100px * var(--s));
+  height: calc(112px * var(--s));
+  color: var(--gris-moyen);
+  pointer-events: none;
+}
+.vapeur--immobile {
+  fill: currentColor;
+}
+.vapeur--immobile,
+.symboles--immobiles {
+  transition: opacity 0.6s;
+}
+.toile--vivante :is(.vapeur--immobile, .symboles--immobiles) {
+  opacity: 0;
+}
+.symboles {
+  font: 400 calc(25px * var(--s))/1 var(--main);
+}
+.symboles i {
+  position: absolute;
+  font-style: normal;
+  white-space: nowrap;
+}
+/* Immobiles, les six symboles ont chacun leur place, entre la tête et la tasse. */
+.symboles--immobiles i {
+  opacity: 0.75;
+}
+.symboles--immobiles :nth-child(1) {
+  left: 14%;
+  top: 52%;
+  rotate: -10deg;
+}
+.symboles--immobiles :nth-child(2) {
+  left: -24%;
+  top: 66%;
+  rotate: 8deg;
+}
+.symboles--immobiles :nth-child(3) {
+  left: -10%;
+  top: 26%;
+  rotate: -6deg;
+}
+.symboles--immobiles :nth-child(4) {
+  left: -60%;
+  top: 42%;
+  rotate: 6deg;
+}
+.symboles--immobiles :nth-child(5) {
+  left: -66%;
+  top: -2%;
+  rotate: -8deg;
+}
+.symboles--immobiles :nth-child(6) {
+  left: 16%;
+  top: -8%;
+  rotate: 8deg;
+}
+/* Vivants, ils montent l'un après l'autre avec la vapeur. */
+.symboles--vivants {
+  --montee: calc(-70px * var(--s));
+}
+.symboles--vivants i {
+  left: 34%;
+  top: 4%;
+  opacity: 0;
+  animation: symbole 21s linear 1.2s infinite;
+}
+.symboles--vivants i:nth-child(even) {
+  left: 58%;
+}
+.symboles--vivants :nth-child(2) {
+  animation-delay: 4.7s;
+}
+.symboles--vivants :nth-child(3) {
+  animation-delay: 8.2s;
+}
+.symboles--vivants :nth-child(4) {
+  animation-delay: 11.7s;
+}
+.symboles--vivants :nth-child(5) {
+  animation-delay: 15.2s;
+}
+.symboles--vivants :nth-child(6) {
+  animation-delay: 18.7s;
+}
+.toile--repos .symboles--vivants i {
+  animation-play-state: paused;
+}
+@keyframes symbole {
+  0% {
+    opacity: 0;
+    transform: translate(-5px, calc(20px * var(--s))) rotate(-12deg) scale(0.6);
+  }
+  4% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  20%,
+  100% {
+    opacity: 0;
+    transform: translate(8px, var(--montee)) rotate(10deg) scale(1.1);
+  }
+}
 .cafe {
   position: absolute;
   left: calc(var(--bord) + 993px * var(--s));
@@ -283,10 +403,13 @@
     padding-bottom: calc(24px * var(--s));
   }
   /* La dernière ligne s'arrête avant la note de l'avatar, ou passe à la ligne suivante. */
+  .sous {
+    --libre: 246px;
+  }
   .sous::after {
     content: "";
     display: inline-block;
-    width: max(0px, calc(100% + var(--marge-tel) - var(--centre) - 246px * var(--s)));
+    width: max(0px, calc(100% + var(--marge-tel) - var(--centre) - var(--libre) * var(--s)));
   }
   .toile {
     position: relative;
@@ -308,6 +431,22 @@
     left: calc(var(--centre) + 28.2px * var(--s));
     top: calc(4.6px * var(--s));
     width: calc(360.8px * var(--s));
+  }
+  .vapeur,
+  .symboles {
+    left: calc(var(--centre) + 174.2px * var(--s));
+    top: calc(-22.3px * var(--s));
+    width: calc(60px * var(--s));
+    height: calc(67.2px * var(--s));
+  }
+  .symboles {
+    font-size: 21px;
+  }
+  .symboles--immobiles {
+    font-size: min(21px, calc(16px * var(--s)));
+  }
+  .symboles--vivants {
+    --montee: calc(-12px * var(--s));
   }
   .cafe {
     left: calc(var(--centre) + 256.2px * var(--s));
@@ -378,5 +517,12 @@
   }
   .phare p {
     font-size: 17px;
+  }
+}
+
+/* Sur une tablette, les symboles et la vapeur montent plus haut : la phrase s'arrête avant eux. */
+@media (min-width: 480px) and (max-width: 1159.98px) {
+  .sous {
+    --libre: 126px;
   }
 }

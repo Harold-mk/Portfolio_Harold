@@ -4,15 +4,23 @@
 <head>
     <th:block class="head">
         <link rel="stylesheet" th:href="@{/assets/css/home.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/avatar.js}"></script>
     </th:block>
 </head>
 <body>
 <div class="content" th:with="pages=${T(dev.harold.portfolio.publicsite.SitePage)}">
     <div class="scene">
-        <div class="toile">
+        <div class="toile" data-avatar th:data-map="@{/assets/avatar/gestures.bin}" th:data-motion="@{/assets/js/avatar-motion.js}" th:data-drawing="@{/assets/js/avatar-drawing.js}" th:data-face="@{/assets/js/avatar-face.js}">
             <svg th:replace="~{fragments/avatar :: thread-wide}"></svg>
             <svg th:replace="~{fragments/avatar :: thread-narrow}"></svg>
-            <img class="avatar" width="1674" height="878" fetchpriority="high" sizes="(min-width: 1160px) 58vw, 93vw" th:src="@{/assets/avatar/lying-1674.webp}" th:srcset="|@{/assets/avatar/lying-840.webp} 840w, @{/assets/avatar/lying-1674.webp} 1674w|" th:alt="#{home.avatar}">
+            <img class="avatar" width="1674" height="878" fetchpriority="high" sizes="(min-width: 1160px) 58vw, 93vw" th:src="@{/assets/avatar/lying-1674.webp}" th:srcset="|@{/assets/avatar/lying-840.webp} 840w, @{/assets/avatar/lying-1116.webp} 1116w, @{/assets/avatar/lying-1674.webp} 1674w|" th:alt="#{home.avatar}">
+            <svg th:replace="~{fragments/avatar :: steam}"></svg>
+            <span class="symboles symboles--immobiles" aria-hidden="true"><i>Σ</i><i>ŷ</i><i>π</i><i>σ²</i><i>f(x)</i><i>Δ</i></span>
+            <!--/* V-02 : les adresses des images des gestes. Le script choisit une taille, après la page. Pas de balise d'image ici : Firefox les téléchargerait aussitôt, même dans « template ». */-->
+            <template th:each="size : ${ {{'small', '1116'}, {'large', '1674'}} }" th:data-gestures="${size[0]}">
+                <data th:value="@{|/assets/avatar/lying-${size[1]}.webp|}"></data>
+                <data th:each="sheet : ${ {'foot', 'blink', 'gaze-0', 'gaze-1', 'gaze-2', 'gaze-3', 'gaze-4', 'gaze-5', 'gaze-6', 'gaze-7', 'gaze-8'} }" th:value="@{|/assets/avatar/gestures-${size[0]}/${sheet}.webp|}"></data>
+            </template>
             <em class="note cafe" aria-hidden="true"><i>E = mc²</i><i th:text="#{home.coffee}">c = café</i><i class="cafe-fleche"><svg th:replace="~{fragments/avatar :: arrow-to-mug}"></svg></i></em>
         </div>
         <div class="texte">
