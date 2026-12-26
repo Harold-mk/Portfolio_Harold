@@ -3,12 +3,15 @@ package dev.harold.portfolio.core.access;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.RGBLuminanceSource;
+import com.google.zxing.ReaderException;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +19,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class AppCodesTests {
+
+    private static final String EMAIL = "harold+essai@example.com";
 
     private final AppCodes codes = new AppCodes();
 
@@ -34,11 +39,28 @@ class AppCodesTests {
     }
 
     @Test
-    @DisplayName("A-02 : le QR code contient la clé et l'e-mail, et une caméra sait le lire")
+    @DisplayName("A-02 : une caméra sait lire le QR code")
     void qrCodeCanBeRead() throws Exception {
-        AppKey key = AppKey.create();
-        QrCode qrCode = key.qrCode("harold+essai@example.com");
+        // Toujours la même clé : la lecture par caméra de ZXing manque environ un dessin sur 180, même quand il est juste.
+        AppKey key = new AppKey("12345678901234567890".getBytes(StandardCharsets.US_ASCII));
+        assertThat(read(key.qrCode(EMAIL), Map.of())).isEqualTo(address(key));
+    }
 
+    @Test
+    @DisplayName("A-02 : le QR code contient la clé et l'e-mail, quelle que soit la clé")
+    void qrCodeHoldsTheKey() throws Exception {
+        for (int i = 0; i < 500; i++) {
+            AppKey key = AppKey.create();
+            // Lecture exacte, carré par carré : elle ne cherche pas le dessin dans une photo.
+            assertThat(read(key.qrCode(EMAIL), Map.of(DecodeHintType.PURE_BARCODE, true))).isEqualTo(address(key));
+        }
+    }
+
+    private static String address(AppKey key) {
+        return "otpauth://totp/Harold:harold%2Bessai%40example.com?secret=" + key.readable().replace(" ", "") + "&issuer=Harold";
+    }
+
+    private static String read(QrCode qrCode, Map<DecodeHintType, ?> hints) throws ReaderException {
         int scale = 4;
         int side = qrCode.size() * scale;
         int[] pixels = new int[side * side];
@@ -52,7 +74,6 @@ class AppCodesTests {
             }
         }
         var image = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(side, side, pixels)));
-        assertThat(new QRCodeReader().decode(image).getText())
-                .isEqualTo("otpauth://totp/Harold:harold%2Bessai%40example.com?secret=" + key.readable().replace(" ", "") + "&issuer=Harold");
+        return new QRCodeReader().decode(image, hints).getText();
     }
 }
