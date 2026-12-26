@@ -228,6 +228,16 @@ test("Restauration : chaque table, chaque fichier et chaque page reviennent, san
   assert.match(fresh.compose(["exec", "-T", "mail", "wget", "-q", "-O", "-", "http://localhost:8025/api/v1/messages"]), /"total":\s*0/);
 });
 
+test("SEC-32 : la commande du serveur ferme l'administration, et le lien d'accès marche toujours", async () => {
+  await Promise.all([
+    together("docker", [...former.project, "exec", "-T", "site", "close-administration"], { cwd: root }).then(({ stdout }) => assert.match(stdout, /L'administration est fermée/)),
+    // Sur le site restauré : la clé du serveur a changé, Harold refait son accès.
+    together("docker", [...fresh.project, "exec", "-T", "site", "access-link"], { cwd: root }).then(({ stdout }) => assert.match(stdout, /admin\.localhost/)),
+  ]);
+  assert.equal(former.sql("select closed_at is not null from administrator"), "t");
+  assert.equal(former.sql("select count(*) from access_link"), "0");
+});
+
 test("Erreur de manipulation : une restauration n'écrase jamais un site qui a un contenu", () => {
   const whole = fresh.contents("database", "portfolio");
   assert.match(fresh.restore(copy, key, { refused: true }), /ce site a déjà un contenu/);

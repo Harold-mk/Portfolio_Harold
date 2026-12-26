@@ -196,7 +196,7 @@ test("Q-03, Q-06, U-07 : Contact, avec ses erreurs, un refus, puis la confirmati
 
 // L'administration : les écrans qui réunissent tous ses composants.
 const adminScreens = [
-  ...["connexion-fausse", "code", "lien-telephone", "lien-codes", "reglages", "confirmer", "toujours-la"],
+  ...["connexion-fausse", "code", "lien-telephone", "lien-codes", "reglages", "sauvegarde-manquee", "confirmer", "toujours-la"],
   ...["medias", "medias-envoi", "medias-refus", "image", "cv-refus"],
   ...["projets", "projet", "projet-a-traduire", "projet-manques", "projet-hors-ligne", "categories"],
   ...["profil", "competence", "experiences", "experience-a-traduire", "pages", "page-a-traduire"],
@@ -210,6 +210,8 @@ for (const name of adminScreens) {
       test(`Q-03, Q-06 : administration, ${name}, ${colorScheme}, ${width} pixels`, async ({ browser }) => {
         const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", viewport: { width, height: 830 } });
         const page = await context.newPage();
+        // « 21 décembre » deviendrait « 21 décembre 2026 » l'année suivante.
+        await page.clock.setFixedTime(new Date(2026, 11, 25, 14, 30));
         await screens[name]!(page);
         // Un bouton survolé change de couleur : la souris attend dans un coin.
         await page.mouse.move(0, 0);

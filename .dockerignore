@@ -7,6 +7,7 @@
 !proxy
 !admin-ui
 !tools/access-link
+!tools/close-administration
 !tools/load-texts
 admin-ui/node_modules
 admin-ui/dist

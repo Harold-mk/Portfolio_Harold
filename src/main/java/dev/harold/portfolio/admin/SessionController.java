@@ -136,6 +136,7 @@ class SessionController {
                 sessions.close(request);
                 yield Problem.blocked(until);
             }
+            case Attempt.Closed closed -> Problem.of("CLOSED");
             case Attempt.Accepted accepted -> throw new IllegalStateException("Cet essai est accepté");
             case Attempt.Entered entered -> throw new IllegalStateException("Cet essai est accepté");
         });

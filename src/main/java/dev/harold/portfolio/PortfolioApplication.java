@@ -1,6 +1,7 @@
 package dev.harold.portfolio;
 
 import dev.harold.portfolio.admin.AccessLinkCommand;
+import dev.harold.portfolio.admin.CloseAdministrationCommand;
 import dev.harold.portfolio.admin.LoadTextsCommand;
 import java.nio.file.Path;
 import java.util.function.Consumer;
@@ -19,6 +20,8 @@ public class PortfolioApplication {
     public static void main(String[] args) {
         if (args.length == 1 && AccessLinkCommand.NAME.equals(args[0])) {
             runCommand(application -> application.getBean(AccessLinkCommand.class).run(System.out));
+        } else if (args.length == 1 && CloseAdministrationCommand.NAME.equals(args[0])) {
+            runCommand(application -> application.getBean(CloseAdministrationCommand.class).run(System.out));
         } else if (args.length == 2 && LoadTextsCommand.NAME.equals(args[0])) {
             runCommand(application -> application.getBean(LoadTextsCommand.class).run(Path.of(args[1]), System.out));
         } else {

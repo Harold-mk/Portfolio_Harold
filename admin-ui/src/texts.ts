@@ -51,6 +51,8 @@ export function explain({ problem, remaining, missing }: Problem): string {
   switch (problem) {
     case "CREDENTIALS":
       return `L’e-mail ou le mot de passe est faux.${attempts(remaining)}`;
+    case "CLOSED":
+      return "L’administration est fermée. Elle se rouvre avec un nouveau lien d’accès, créé sur le serveur.";
     case "PASSWORD":
       return `Le mot de passe est faux.${attempts(remaining)}`;
     case "WRONG_CODE":

@@ -21,7 +21,7 @@ fi
 case "$name" in */* | -*) fail "ce nom de copie n'est pas valable." ;; esac
 
 # Ce qu'un site neuf écrit seul en démarrant. Toute autre ligne est un contenu, y compris dans une table ajoutée plus tard.
-NEW_SITE="flyway_schema_history attempt_counter category tag message_subject site_change page_change journal access_link backup_copy"
+NEW_SITE="flyway_schema_history attempt_counter category tag message_subject site_change page_change journal access_link backup_copy backup_start backup_alert"
 for table in $(ask "$SITE_DATABASE" "select tablename from pg_tables where schemaname = 'public' order by 1"); do
     case " $NEW_SITE " in *" $table "*) continue ;; esac
     [ "$(ask "$SITE_DATABASE" "select exists (select 1 from \"$table\")")" = f ] || fail "ce site a déjà un contenu (table $table)."

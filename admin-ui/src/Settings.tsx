@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Problem, get, post } from "./api";
+import { type Backup, BackupBox, backupState } from "./BackupBox";
 import { CategoriesBox } from "./CategoriesBox";
 import { CONTACTS, type Contact, ContactBox } from "./ContactBox";
 import { type Cv, CvBox } from "./CvBox";
@@ -33,6 +34,7 @@ type Box =
   | { kind: "domains" }
   | { kind: "subjects" }
   | { kind: "visits" }
+  | { kind: "backup" }
   | { kind: "confirm"; action: Action }
   | { kind: "password" }
   | { kind: "phone"; phone: Phone }
@@ -63,12 +65,13 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
   const [tags, setTags] = useState<Tag[]>([]);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [backup, setBackup] = useState<Backup | null>(null);
   const [error, setError] = useState("");
   const [openBox, setBox] = useState<Box | null>(null);
   const box = paused ? null : openBox;
   const refresh = useCallback(async () => {
     try {
-      const [security, document, allCategories, allTags, allDomains, allSubjects, links] = await Promise.all([
+      const [security, document, allCategories, allTags, allDomains, allSubjects, links, lastBackup] = await Promise.all([
         get<Status>("/api/security"),
         get<Cv | undefined>("/api/cv"),
         get<Category[]>("/api/categories"),
@@ -76,7 +79,9 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
         get<Domain[]>("/api/domains"),
         get<Subject[]>("/api/message-subjects"),
         get<Contact>("/api/contact"),
+        get<Backup>("/api/backup"),
       ]);
+      setBackup(lastBackup);
       setCategories(allCategories);
       setTags(allTags);
       setDomains(allDomains);
@@ -174,6 +179,7 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
         {status && (
           <ul className="ad-liste">
             <Line name="Visites" value="Ouvrir Umami" onOpen={() => setBox({ kind: "visits" })} />
+            {backup && <Line name="Sauvegarde" value={backupState(backup)} onOpen={() => setBox({ kind: "backup" })} />}
           </ul>
         )}
       </section>
@@ -190,6 +196,7 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
           </div>
         </Dialog>
       )}
+      {box?.kind === "backup" && backup && <BackupBox backup={backup} onClose={close} />}
       {box?.kind === "cv" && (
         <CvBox
           cv={cv}

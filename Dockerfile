@@ -53,6 +53,8 @@ RUN fc-cache -f
 ENV VIPS_CONCURRENCY=2
 # SEC-06 : docker compose exec site access-link
 COPY --chmod=755 tools/access-link /usr/local/bin/access-link
+# SEC-32 : docker compose exec site close-administration
+COPY --chmod=755 tools/close-administration /usr/local/bin/close-administration
 # docker compose exec site load-texts /tmp/textes.json
 COPY --chmod=755 tools/load-texts /usr/local/bin/load-texts
 USER site

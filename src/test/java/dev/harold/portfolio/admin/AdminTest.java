@@ -8,6 +8,7 @@ import dev.harold.portfolio.TestDatabase;
 import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.access.AccessLinks;
 import dev.harold.portfolio.core.alert.TestMailbox;
+import dev.harold.portfolio.core.backup.TestBackupTasks;
 import dev.harold.portfolio.core.media.TestImageTool;
 import dev.harold.portfolio.core.message.TestMessageTasks;
 import java.security.InvalidKeyException;
@@ -33,7 +34,7 @@ import tools.jackson.databind.JsonNode;
  * le site public à localhost. Chaque test commence sans compte, à la même heure.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"admin.address=http://127.0.0.1", "files.folder=${test.files:target/test-files}"})
-@Import({TestDatabase.class, TestMailbox.class, TestImageTool.class, TestMessageTasks.class, AdminTest.Time.class})
+@Import({TestDatabase.class, TestMailbox.class, TestImageTool.class, TestMessageTasks.class, TestBackupTasks.class, AdminTest.Time.class})
 abstract class AdminTest {
 
     static final String EMAIL = "harold@example.com";
@@ -81,7 +82,7 @@ abstract class AdminTest {
         database.sql("""
                 truncate administrator, backup_code, known_device, attempt_counter, access_link, journal, alert_digest, outgoing_email, image, cv,
                          project, skill_domain, skill, skill_project, milestone, page_text, site_setting, article, message, message_digest, contact_sending, contact_acknowledgement,
-                         page_change
+                         page_change, backup_copy, backup_alert
                 """).update();
         // Les catégories, les étiquettes et les objets de départ viennent de la migration : chaque test les retrouve.
         for (String table : List.of("category", "tag", "message_subject")) {

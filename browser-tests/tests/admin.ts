@@ -470,6 +470,8 @@ export const subjects = [["Un stage", "Internship"], ["Une alternance", "Apprent
 const contact = { email: "bonjour@example.com", linkedin: "https://www.linkedin.com/in/exemple", github: "https://github.com/exemple" };
 
 const cv = { name: "cv-essai.pdf", weight: 219_000, addedAt: "2026-12-20T10:00:00Z" };
+/** La copie de la nuit, à 3 h 31 pour le navigateur. */
+export const backup = { finishedAt: new Date(2026, 11, 25, 3, 31).toISOString(), weight: 12_300_000, missed: false };
 const png = { name: "vacances.png", mimeType: "image/png", buffer: Buffer.from("image") };
 
 const usual: Answers = {
@@ -489,6 +491,7 @@ const usual: Answers = {
   "/api/messages/unread": { count: 2 },
   "/api/message-subjects": subjects,
   "/api/cv": cv,
+  "/api/backup": backup,
   "/api/sign-out": null,
   "/api/session/extend": null,
   "/api/security": {
@@ -873,6 +876,23 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   reglages: async (page) => {
     await pretend(page, signedIn);
     await openSettings(page);
+  },
+  sauvegarde: async (page) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 25, 14, 30));
+    await openBox(page, "Sauvegarde");
+    await expect(page.getByRole("dialog", { name: "Sauvegarde" })).toBeVisible();
+  },
+  "sauvegarde-manquee": async (page) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 25, 14, 30));
+    await openBox(page, "Sauvegarde", { "/api/backup": { ...backup, finishedAt: new Date(2026, 11, 24, 3, 31).toISOString(), missed: true } });
+    await expect(page.getByRole("dialog", { name: "Sauvegarde" })).toContainText("Aucune copie n’a réussi depuis le 24 décembre à 3 h 31.");
+  },
+  "connexion-coupee": async (page) => {
+    await openStep(page, {}, { "/api/sign-in/password": new Refused({ problem: "CLOSED" }) });
+    await page.getByLabel("E-mail").fill("harold@example.com");
+    await page.getByLabel("Mot de passe", { exact: true }).fill("un mot de passe juste");
+    await button(page, "Continuer").click();
+    await expect(page.getByRole("alert")).toContainText("L’administration est fermée.");
   },
   medias: async (page) => {
     await openMedia(page);

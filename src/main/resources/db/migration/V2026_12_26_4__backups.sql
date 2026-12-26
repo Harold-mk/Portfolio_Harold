@@ -7,5 +7,17 @@ create table backup_copy (
 );
 create index on backup_copy (finished_at desc);
 
+-- Le premier jour des sauvegardes : une copie qui n'arrive jamais manque aussi.
+create table backup_start (
+    at timestamptz not null
+);
+insert into backup_start (at) values (now());
+
+-- SEC-30 : les alertes en cours sur les copies et le disque, avec leur dernier e-mail.
+create table backup_alert (
+    kind    text primary key,
+    sent_at timestamptz not null
+);
+
 -- SEC-32 : l'administration a été fermée, par la commande ou par une restauration. Un nouvel accès la rouvre.
 alter table administrator add column closed_at timestamptz;

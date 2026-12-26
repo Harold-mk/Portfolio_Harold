@@ -30,7 +30,8 @@ class Administrators {
         return database.sql("select * from administrator")
                 .query((row, number) -> new Administrator(row.getString("email"), row.getString("password_hash"),
                         Dates.fromDatabase(row, "password_changed_at"), row.getBytes("app_key"),
-                        Dates.fromDatabase(row, "app_linked_at"), row.getObject("session_stamp", UUID.class)))
+                        Dates.fromDatabase(row, "app_linked_at"), row.getObject("session_stamp", UUID.class),
+                        Dates.fromDatabase(row, "closed_at")))
                 .optional();
     }
 
@@ -45,13 +46,21 @@ class Administrators {
                         on conflict (id) do update
                            set email = excluded.email, password_hash = excluded.password_hash, password_changed_at = excluded.password_changed_at,
                                app_key = excluded.app_key, app_linked_at = excluded.app_linked_at, last_code_step = excluded.last_code_step,
-                               session_stamp = excluded.session_stamp
+                               session_stamp = excluded.session_stamp, closed_at = null
                         """)
                 .param("email", email)
                 .param("hash", passwordHash)
                 .param("now", Dates.toDatabase(clock.instant()))
                 .param("key", encryptor.encrypt(key.bytes()))
                 .param("step", lastCodeStep)
+                .param("stamp", UUID.randomUUID())
+                .update();
+    }
+
+    /** Une nouvelle marque de session ferme aussi toutes celles qui sont ouvertes (SEC-04). */
+    void close() {
+        database.sql("update administrator set closed_at = :now, session_stamp = :stamp")
+                .param("now", Dates.toDatabase(clock.instant()))
                 .param("stamp", UUID.randomUUID())
                 .update();
     }

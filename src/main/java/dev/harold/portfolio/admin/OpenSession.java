@@ -44,7 +44,8 @@ final class OpenSession {
         if (!now.isBefore(inactiveAt())) {
             return Optional.of(Closing.INACTIVITY);
         }
-        return stamp != null && !signIn.isCurrent(stamp) ? Optional.of(Closing.ACCESS_CHANGED) : Optional.empty();
+        boolean isOver = stamp == null ? signIn.hasClosedSince(openedAt) : !signIn.isCurrent(stamp);
+        return isOver ? Optional.of(Closing.ACCESS_CHANGED) : Optional.empty();
     }
 
     /** Harold s'est déconnecté, ou une autre session remplace celle-ci. Umami, qui la connaît encore, se ferme aussi. */
