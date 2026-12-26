@@ -184,10 +184,6 @@ fieldset.champ {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.piege {
-  position: absolute;
-  left: -9999px;
-}
 
 /* ---------- Enveloppe : un dessin fixe. Seul le cachet de la poste s'ajoute à l'envoi ---------- */
 

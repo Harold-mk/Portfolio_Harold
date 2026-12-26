@@ -57,7 +57,7 @@
                 <p class="faute" id="message-fault" th:hidden="${reply.fault('message') == null}" th:text="${reply.fault('message')}"></p>
             </div>
             <!--/* SEC-11 : le champ piège. Personne ne le voit, un robot le remplit. */-->
-            <div class="piege" aria-hidden="true"><label for="site" th:text="#{contact.trap}">Ne pas remplir</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+            <div class="lu" aria-hidden="true"><label for="site" th:text="#{contact.trap}">Ne pas remplir</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
             <input type="hidden" name="mark" th:value="${reply.mark()}">
             <div class="envoi">
                 <button class="bouton bouton--plein" type="submit"><span data-send th:text="#{contact.send}">Envoyer</span><svg th:replace="~{fragments/drawings :: arrow('fleche--droite')}"></svg></button>

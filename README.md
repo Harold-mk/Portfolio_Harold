@@ -64,6 +64,7 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 - `src/main/resources/templates` et `static` : les pages et les styles, repris du design system du site.
 - `static/assets/avatar` et `static/assets/js/avatar*.js` : l'avatar de l'accueil. Son image fixe s'affiche avec la page. Les images de ses gestes, calculées d'avance, se chargent ensuite, en deux tailles.
 - `static/assets/js/chart.js` : les graphiques des articles. Le même script les trace sur le site, dans l'aperçu et dans l'éditeur.
+- `static/assets/logos` : les logos de LinkedIn et de GitHub, dans leurs fichiers officiels. Ils mènent à un profil et ne se recolorent pas.
 - `admin-ui` : les écrans de l'administration. Docker les fabrique avec le site. L'éditeur d'un article ne se charge qu'à son ouverture.
 - `browser-tests` : les tests dans les navigateurs.
 - `tools` : le blocage des secrets et le contrôle des failles connues.
@@ -74,5 +75,7 @@ Construit avec Spring Boot, Spring Security, Thymeleaf, React, Tiptap, KaTeX, OW
 ## Licences
 
 Les polices Schibsted Grotesk, Mynerve, Handlee et Noto Sans Math sont sous [SIL Open Font License](https://openfontlicense.org). Leur licence est à côté de chaque fichier, dans `src/main/resources/static/assets/fonts`. Les versions qui dessinent l'image des liens partagés, dans `src/main/resources/share`, suivent les mêmes licences.
+
+Les logos LinkedIn et GitHub appartiennent à leurs marques, avec leurs propres règles : [LinkedIn](https://brand.linkedin.com/in-logo) et [GitHub](https://brand.github.com/foundations/logo).
 
 La liste des mots de passe volés vient de [SecLists](https://github.com/danielmiessler/SecLists), sous licence MIT. Le dépôt n'en garde que des empreintes. `tools/stolen-passwords/build.mjs` les refait.
