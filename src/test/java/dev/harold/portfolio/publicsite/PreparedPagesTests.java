@@ -3,11 +3,15 @@ package dev.harold.portfolio.publicsite;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.harold.portfolio.TestClock;
 import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.publicsite.PublicPages.Sheet;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,7 +23,8 @@ class PreparedPagesTests {
 
     private final PublicPages site = mock(PublicPages.class);
     private final SiteChanges changes = mock(SiteChanges.class);
-    private final PreparedPages prepared = new PreparedPages(site, changes);
+    private final TestClock clock = new TestClock();
+    private final PreparedPages prepared = new PreparedPages(site, changes, clock);
 
     private void shows(Sheet... sheets) {
         when(site.all()).thenReturn(List.of(sheets));
@@ -114,5 +119,25 @@ class PreparedPagesTests {
         prepared.prepareIfChanged();
 
         assertThat(read("/fr")).isEqualTo("Accueil, suite");
+    }
+
+    @Test
+    @DisplayName("R-20 : quand « nouveau » a fait son temps, les pages se préparent encore une fois, sans aucun changement")
+    void newArticlesGrowOld() {
+        shows(sheet("/fr/blog", "nouveau"));
+        when(site.endOfNew()).thenReturn(Optional.of(clock.instant().plus(Duration.ofDays(14))));
+        prepared.prepare();
+        shows(sheet("/fr/blog", "un article"));
+        when(site.endOfNew()).thenReturn(Optional.empty());
+
+        clock.advance(Duration.ofDays(13));
+        prepared.prepareIfChanged();
+        assertThat(read("/fr/blog")).isEqualTo("nouveau");
+        clock.advance(Duration.ofDays(1));
+        prepared.prepareIfChanged();
+        assertThat(read("/fr/blog")).isEqualTo("un article");
+        verify(site, times(2)).all();
+        prepared.prepareIfChanged();
+        verify(site, times(2)).all();
     }
 }

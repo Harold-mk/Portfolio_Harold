@@ -1,0 +1,52 @@
+<!doctype html>
+<!--/* Le blog (U-08, B-02, B-03). Les articles restent en français : sur la page anglaise, « french » le dit aux lecteurs d'écran. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/lists.css}">
+        <link rel="stylesheet" th:href="@{/assets/css/blog.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/blog.js}"></script>
+    </th:block>
+</head>
+<body>
+<div class="content" th:with="french=${language.code() == 'fr' ? null : 'fr'}">
+    <div class="page-tete blog-tete">
+        <h1 class="titre-page"><th:block th:replace="~{fragments/texts :: words(${blog.title()})}"/></h1>
+        <p class="introduction" th:unless="${blog.phrase().isEmpty() and french == null}"><th:block th:replace="~{fragments/texts :: words(${blog.phrase()})}"/><th:block th:if="${french}"> <mark class="marqueur"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="#{blog.in-french}">Articles in French.</span></mark></th:block></p>
+        <em class="note savoir" aria-hidden="true"><i><th:block th:text="#{blog.knowledge}">savoir =</th:block> <svg th:replace="~{fragments/notes :: integral}"></svg><th:block th:text="#{blog.reading}">lire dt</th:block></i></em>
+    </div>
+
+    <p class="blog-vide" th:if="${blog.months().isEmpty()}" th:text="#{blog.empty}">Aucun article pour l’instant.</p>
+
+    <section class="uni" aria-labelledby="articles" th:unless="${blog.months().isEmpty()}" data-blog>
+        <h2 class="lu" id="articles" th:text="#{blog.articles}">Les articles</h2>
+        <!--/* Sans JavaScript, il n'y a pas de filtre et tous les articles sont affichés. */-->
+        <div class="etiquettes" role="group" hidden data-filters th:aria-label="#{blog.filter}" th:data-shown="#{blog.shown}" th:data-every="#{blog.all-tags}">
+            <button type="button" aria-pressed="true" data-filter=""><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="#{blog.all}">Tous les articles</span></button>
+            <button type="button" aria-pressed="false" th:each="filter : ${blog.filters()}" th:data-filter="${filter.id()}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:lang="${french}" th:text="${filter.name()}">Finance</span></button>
+        </div>
+        <a class="une" data-latest th:with="card=${blog.latest()}" th:href="${card.path()}">
+            <div class="photo" th:if="${card.cover()}"><img alt="" fetchpriority="high" decoding="async" sizes="(min-width: 1160px) 55vw, 92vw" th:src="${card.cover().source()}" th:srcset="${card.cover().sources()}" th:width="${card.cover().width()}" th:height="${card.cover().height()}"></div>
+            <div>
+                <em class="note note--nouveau" th:if="${card.recent()}"><i th:text="#{blog.new}">nouveau</i></em>
+                <h3 th:lang="${french}"><span th:text="${card.title()}">Un article</span></h3>
+                <p th:lang="${french}" th:text="${card.phrase()}">Sa phrase.</p>
+                <div class="meta"><span th:lang="${french}" th:text="${card.tags()}">Finance</span><time th:datetime="${card.isoDate()}" th:text="${card.date()}">18 décembre 2026</time><span th:replace="~{fragments/article :: minutes(${card.minutes()})}"></span></div>
+            </div>
+        </a>
+        <div class="mois-liste" data-months>
+            <section class="mois colonnes" data-month th:each="month : ${blog.months()}" th:hidden="${month.isLatestOnly()}">
+                <h3><th:block th:text="${month.name()}">Décembre</th:block> <span th:text="${month.year()}">2026</span></h3>
+                <ul>
+                    <li th:each="row : ${month.articles()}" th:hidden="${row.latest()}" th:data-later="${row.later()} ? 'true'" th:data-kinds="${row.card().filters()}"><a th:replace="~{fragments/article :: line(${row.card()}, ${french})}"></a></li>
+                </ul>
+            </section>
+        </div>
+        <div class="encore" hidden data-more>
+            <button class="bouton bouton--plein" type="button" th:text="#{blog.more}">Afficher plus d’articles</button>
+        </div>
+        <p class="lu" role="status" data-list-status th:data-more-shown="#{blog.more-shown}"></p>
+    </section>
+</div>
+</body>
+</html>

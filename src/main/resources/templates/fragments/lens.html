@@ -1,0 +1,21 @@
+<!doctype html>
+<!--/* Les images d'un projet ou d'un article, ouvertes en grand (composant Loupe). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* words : la langue des légendes, quand elle n'est pas celle de la page. */-->
+<dialog class="loupe" data-lens th:fragment="lens(words)" th:attr="aria-label=#{project.lens}">
+    <div class="loupe-barre">
+        <div>
+            <button type="button" class="rond" data-previous th:attr="aria-label=#{project.previous-image}"><svg th:replace="~{fragments/drawings :: arrow('fleche--gauche')}"></svg></button>
+            <button type="button" class="rond" data-following th:attr="aria-label=#{project.next-image}"><svg th:replace="~{fragments/drawings :: arrow('fleche--droite')}"></svg></button>
+        </div>
+        <button type="button" data-close th:text="#{project.close}">Fermer</button>
+    </div>
+    <div class="loupe-image" data-picture th:attr="lang=${words}"></div>
+    <p class="loupe-legende" aria-live="polite" data-caption th:attr="lang=${words}"></p>
+</dialog>
+
+<!--/* Une image qui s'ouvre en grand. kind : la classe du bouton. */-->
+<button type="button" th:fragment="enlarge(shot, sizes, kind, lazy)" th:class="${kind}" data-enlarge th:attr="data-large=${shot.large()},data-legend=${shot.caption().isEmpty() ? shot.description().text() : shot.caption().text()}"><span class="lu" th:text="#{project.enlarge}">Agrandir :</span> <img decoding="async" th:src="${shot.source()}" th:srcset="${shot.sources()}" th:sizes="${sizes}" th:width="${shot.width()}" th:height="${shot.height()}" th:alt="${shot.description().text()}" th:attr="loading=${lazy ? 'lazy' : null},fetchpriority=${lazy ? null : 'high'}" th:classappend="${shot.isTall()} ? 'haute'"></button>
+</body>
+</html>

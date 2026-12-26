@@ -1,0 +1,102 @@
+/* Les images d'un projet ou d'un article, en grand (composant Loupe). */
+
+[data-enlarge] {
+  cursor: zoom-in;
+}
+[data-enlarge]:hover img {
+  transform: scale(1.012);
+}
+.loupe {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--fond);
+  color: var(--encre);
+}
+.loupe[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.loupe::backdrop {
+  background: var(--fond);
+}
+body:has(.loupe[open]) {
+  overflow: hidden;
+}
+.loupe-barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+}
+.loupe-barre > div {
+  display: flex;
+  gap: 8px;
+}
+.loupe-barre button:not(.rond) {
+  min-height: var(--cible);
+  margin-left: auto;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--angle);
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  font-weight: 600;
+  cursor: pointer;
+}
+.loupe-barre .rond {
+  border-radius: var(--angle);
+}
+.loupe-image {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  margin: 0 24px;
+  padding: 1px;
+  overflow: auto;
+}
+.loupe-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: var(--angle-dans-cadre);
+  box-shadow: var(--ombre-image);
+}
+.loupe-legende {
+  min-height: 60px;
+  padding: 16px 24px 20px;
+  text-align: center;
+  font-size: 17px;
+  color: var(--gris-doux);
+}
+
+@media (max-width: 1159.98px) {
+  .loupe-barre {
+    padding: 10px 12px;
+  }
+  .loupe-image {
+    margin: 0 12px;
+  }
+}
+
+/* Sur un petit écran, une image large reste lisible : elle défile en largeur. */
+@media (max-width: 699.98px) {
+  .loupe-image:has(.large) {
+    grid-template-columns: 720px;
+  }
+  .loupe-image img.large {
+    width: 720px;
+    max-width: none;
+  }
+}

@@ -19,7 +19,9 @@ import dev.harold.portfolio.core.page.Pages;
 import dev.harold.portfolio.core.profile.Milestones;
 import dev.harold.portfolio.core.profile.Skills;
 import dev.harold.portfolio.core.settings.SiteSettings;
+import java.time.Clock;
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +44,13 @@ class PublicSiteTests {
     private MockMvc site;
 
     @MockitoBean
+    private Clock clock;
+
+    @MockitoBean
     private ProjectPages projects;
+
+    @MockitoBean
+    private ArticlePages articles;
 
     @MockitoBean
     private Pages pages;
@@ -73,6 +81,7 @@ class PublicSiteTests {
 
     @BeforeEach
     void nothingIsWrittenYet() {
+        when(articles.blog(any(), any(), any(), any())).thenAnswer(asked -> new BlogPage(asked.getArgument(0), asked.getArgument(1), List.of(), null, List.of()));
         when(settings.get(any())).thenReturn("");
         prepared.prepare();
     }

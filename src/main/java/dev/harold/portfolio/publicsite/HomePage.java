@@ -10,10 +10,13 @@ import java.util.List;
  * @param goal     « Mon projet », en deux temps, ou rien
  * @param domains  les domaines qui contiennent une compétence
  * @param featured les projets phares, trois au plus (V-10)
+ * @param articles les derniers articles, trois au plus (V-09)
  */
-public record HomePage(Words title, Words phrase, Words search, boolean hasCv, Words goal, List<DomainLine> domains, List<ProjectCard> featured) {
+public record HomePage(Words title, Words phrase, Words search, boolean hasCv, Words goal, List<DomainLine> domains, List<ProjectCard> featured,
+                       List<ArticleCard> articles) {
 
     static final int FEATURED = 3;
+    static final int LATEST_ARTICLES = 3;
 
     /** @param formula sa formule, ou rien */
     public record DomainLine(String name, String formula) {

@@ -1,6 +1,7 @@
 package dev.harold.portfolio.publicsite;
 
 import dev.harold.portfolio.core.Language;
+import dev.harold.portfolio.core.article.Article;
 import dev.harold.portfolio.core.media.CurriculumVitae;
 import dev.harold.portfolio.core.media.CurriculumVitae.Document;
 import dev.harold.portfolio.core.media.Images;
@@ -8,6 +9,7 @@ import dev.harold.portfolio.core.page.EditablePage;
 import dev.harold.portfolio.core.page.PageContent;
 import dev.harold.portfolio.core.page.Pages;
 import dev.harold.portfolio.core.project.Project;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +39,7 @@ class PublicPages {
     private final SiteProperties properties;
     private final PageFrame frame;
     private final ProjectPages projects;
+    private final ArticlePages articles;
     private final SitePages contents;
     private final ShareImages shareImages;
     private final Pages pages;
@@ -44,11 +47,12 @@ class PublicPages {
     private final CurriculumVitae cv;
     private final ISpringTemplateEngine templates;
 
-    PublicPages(SiteProperties properties, PageFrame frame, ProjectPages projects, SitePages contents, ShareImages shareImages, Pages pages, Images images, CurriculumVitae cv,
-                ISpringTemplateEngine templates) {
+    PublicPages(SiteProperties properties, PageFrame frame, ProjectPages projects, ArticlePages articles, SitePages contents, ShareImages shareImages, Pages pages, Images images,
+                CurriculumVitae cv, ISpringTemplateEngine templates) {
         this.properties = properties;
         this.frame = frame;
         this.projects = projects;
+        this.articles = articles;
         this.contents = contents;
         this.shareImages = shareImages;
         this.pages = pages;
@@ -73,8 +77,20 @@ class PublicPages {
                     return ProjectPages.VIEW;
                 }));
             }
+            for (Article article : articles.online()) {
+                Optional<String> shared = shareImages.draw(articles.shared(article));
+                sheets.add(sheet(articles.path(article, language), language, shared, model -> {
+                    articles.fill(model, article, language, shared);
+                    return ArticlePages.VIEW;
+                }));
+            }
         }
         return sheets;
+    }
+
+    /** R-20 : une page change toute seule à ce moment, ou jamais. */
+    Optional<Instant> endOfNew() {
+        return articles.endOfNew();
     }
 
     /** SEC-13 : les noms des images que ces pages peuvent montrer. */

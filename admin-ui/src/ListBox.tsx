@@ -18,6 +18,8 @@ interface ListBoxProps<T extends NamedLine> {
   lines: T[];
   onLines: (lines: T[]) => void;
   newLine: () => T;
+  /** Des noms en français seulement : les étiquettes du blog. */
+  french?: boolean;
   /** Le nombre de colonnes, quand il y en a plus que les deux langues. */
   layout?: string;
   before?: { head: ReactNode; cell: (line: T, index: number) => ReactNode };
@@ -50,9 +52,9 @@ export const formulaColumn = <T extends NamedLine & { formula: string }>(lines: 
   ),
 });
 
-/** Des noms dans les deux langues, dans l'ordre du site : catégories des projets, domaines de compétences. */
+/** Des noms, dans l'ordre du site : catégories des projets, étiquettes du blog, domaines de compétences. */
 export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
-  const { title, lines, onLines, newLine, layout = "", before, after, keeps, neverEmpty, save, explainRefusal, list, onClose } = props;
+  const { title, lines, onLines, newLine, french, layout = "", before, after, keeps, neverEmpty, save, explainRefusal, list, onClose } = props;
   const [error, setError] = useState("");
   const rename = (index: number, name: Partial<Text>) =>
     onLines(lines.map((line, i) => (i === index ? { ...line, name: { ...line.name, ...name } } : line)));
@@ -60,7 +62,7 @@ export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
   const { submit, busy } = useSubmit(
     async () => {
       const written = lines.filter(({ name }) => name.fr.trim() || name.en.trim());
-      const untranslated = lines.findIndex(({ name }) => Boolean(name.fr.trim()) !== Boolean(name.en.trim()));
+      const untranslated = french ? -1 : lines.findIndex(({ name }) => Boolean(name.fr.trim()) !== Boolean(name.en.trim()));
       if (untranslated >= 0) {
         const { name } = lines[untranslated]!;
         setError(name.fr.trim() ? `Il manque l’anglais de ${quoted(name.fr.trim())}.` : `Il manque le français de ${quoted(name.en.trim())}.`);
@@ -91,19 +93,21 @@ export function ListBox<T extends NamedLine>(props: ListBoxProps<T>) {
     <Dialog title={title} large onClose={onClose}>
       <form noValidate onSubmit={submit}>
         <div>
-          <div className={`ad-rangee ad-rangee--tete ${layout}`} aria-hidden="true">
-            {before?.head}
-            <span>Français</span>
-            <span>English</span>
-            {after?.head}
-            <span />
-          </div>
+          {!french && (
+            <div className={`ad-rangee ad-rangee--tete ${layout}`} aria-hidden="true">
+              {before?.head}
+              <span>Français</span>
+              <span>English</span>
+              {after?.head}
+              <span />
+            </div>
+          )}
           <ul ref={list}>
             {lines.map((line, i) => (
               <li key={i} className={`ad-rangee ${layout}`}>
                 {before?.cell(line, i)}
-                {input(line, i, "fr", "Français")}
-                {input(line, i, "en", "English")}
+                {input(line, i, "fr", french ? "Nom" : "Français")}
+                {!french && input(line, i, "en", "English")}
                 {after?.cell(line, i)}
                 <Gestures
                   list={lines}

@@ -17,6 +17,7 @@ class AdminPageController {
     static final Set<String> SECTIONS = Set.of("/", HOME, "/projets", "/profil", "/pages", "/medias", "/messages", "/reglages");
 
     /** Les éditeurs. L'adresse d'un contenu qui n'existe pas donne la même page : elle n'apprend rien. */
+    static final String ARTICLE_EDITOR = HOME + "/";
     static final String PROJECT_EDITOR = "/projets/";
     static final String PAGE_EDITOR = "/pages/";
 
@@ -27,7 +28,7 @@ class AdminPageController {
     }
 
     static boolean isSection(String path) {
-        return SECTIONS.contains(path) || path.startsWith(PROJECT_EDITOR) || path.startsWith(PAGE_EDITOR);
+        return SECTIONS.contains(path) || path.startsWith(ARTICLE_EDITOR) || path.startsWith(PROJECT_EDITOR) || path.startsWith(PAGE_EDITOR);
     }
 
     @GetMapping("/")
@@ -35,7 +36,7 @@ class AdminPageController {
         return "redirect:" + HOME;
     }
 
-    @GetMapping({SIGN_IN, ACCESS_LINK, HOME, "/projets", PROJECT_EDITOR + "{id}", "/profil", "/pages", PAGE_EDITOR + "{id}",
+    @GetMapping({SIGN_IN, ACCESS_LINK, HOME, ARTICLE_EDITOR + "{id}", "/projets", PROJECT_EDITOR + "{id}", "/profil", "/pages", PAGE_EDITOR + "{id}",
              "/medias", "/messages", "/reglages"})
     String page(Model model) {
         model.addAttribute("siteAddress", properties.siteAddress());

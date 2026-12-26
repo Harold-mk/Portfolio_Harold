@@ -8,6 +8,7 @@
     <meta name="robots" content="noindex, nofollow" th:if="${preview}">
     <!--/* Q-05 : chaque page cite ses deux versions, et l'adresse principale pour les autres langues. */-->
     <th:block th:if="${siteAddress}">
+        <link rel="canonical" th:if="${canonical}" th:href="|${siteAddress}${canonical}|">
         <link rel="alternate" hreflang="fr" th:href="|${siteAddress}${frenchPath}|">
         <link rel="alternate" hreflang="en" th:href="|${siteAddress}${englishPath}|">
         <link rel="alternate" hreflang="x-default" th:href="|${siteAddress}/|">
@@ -30,7 +31,6 @@
     <link rel="apple-touch-icon" th:href="@{/assets/icons/icon-180.png}">
     <script th:src="@{/assets/js/preferences.js}"></script>
     <link rel="preload" as="font" type="font/woff2" crossorigin th:href="@{/assets/fonts/schibsted-grotesk-latin-wght-normal.woff2}">
-    <link rel="stylesheet" th:href="@{/assets/css/fonts.css}">
     <link rel="stylesheet" th:href="@{/assets/css/tokens.css}">
     <link rel="stylesheet" th:href="@{/assets/css/components.css}">
     <th:block th:replace="${extraHead}"/>

@@ -79,7 +79,8 @@
                         </div>
                         <div th:unless="${domain.known().isEmpty()}">
                             <h4 th:text="#{about.known}">Mes connaissances</h4>
-                            <ul class="notions"><li th:each="name : ${domain.known()}" th:text="${name}">Régression</li></ul>
+                            <ul class="notions"><li th:each="skill : ${domain.known()}"><a th:if="${skill.article()}" th:href="${skill.article()}" th:text="${skill.name()}">Régression</a><th:block th:unless="${skill.article()}" th:text="${skill.name()}">Régression</th:block></li></ul>
+                            <p class="note" th:if="${domain.hasArticle()}" th:text="#{about.article-help}">Un mot souligné mène à un article de mon blog.</p>
                         </div>
                     </div>
                 </div>

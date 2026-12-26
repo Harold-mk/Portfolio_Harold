@@ -6,8 +6,10 @@ import { type Cv, CvBox } from "./CvBox";
 import { Dialog } from "./Dialog";
 import { DomainsBox } from "./DomainsBox";
 import { BackupCodeField, CodeField, CopyButton, PasswordField, codeProblem, valueOf } from "./fields";
+import { TagsBox } from "./TagsBox";
 import { BackupCodeList, type Phone, PhoneKey } from "./phone";
 import { Buttons, CancelButton, Line, Title } from "./parts";
+import type { Tag } from "./articles";
 import type { Domain } from "./career";
 import type { Category } from "./projects";
 import { REQUIRED_PASSWORD, day, explain } from "./texts";
@@ -26,6 +28,7 @@ type Box =
   | { kind: "cv" }
   | { kind: "contact"; field: keyof Contact }
   | { kind: "categories" }
+  | { kind: "tags" }
   | { kind: "domains" }
   | { kind: "confirm"; action: Action }
   | { kind: "password" }
@@ -54,20 +57,23 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
   const [cv, setCv] = useState<Cv | null>(null);
   const [contact, setContact] = useState<Contact>({ email: "", linkedin: "", github: "" });
   const [categories, setCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [error, setError] = useState("");
   const [openBox, setBox] = useState<Box | null>(null);
   const box = paused ? null : openBox;
   const refresh = useCallback(async () => {
     try {
-      const [security, document, allCategories, allDomains, links] = await Promise.all([
+      const [security, document, allCategories, allTags, allDomains, links] = await Promise.all([
         get<Status>("/api/security"),
         get<Cv | undefined>("/api/cv"),
         get<Category[]>("/api/categories"),
+        get<Tag[]>("/api/tags"),
         get<Domain[]>("/api/domains"),
         get<Contact>("/api/contact"),
       ]);
       setCategories(allCategories);
+      setTags(allTags);
       setDomains(allDomains);
       setContact(links);
       setCv(document ?? null);
@@ -129,6 +135,7 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
         {status && (
           <ul className="ad-liste">
             <Line name="Catégories des projets" value={categories.length} onOpen={() => setBox({ kind: "categories" })} />
+            <Line name="Étiquettes du blog" value={tags.length} onOpen={() => setBox({ kind: "tags" })} />
             <Line name="Domaines de compétences" value={domains.length} onOpen={() => setBox({ kind: "domains" })} />
           </ul>
         )}
@@ -170,6 +177,16 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
           categories={categories}
           onSaved={(changed) => {
             setCategories(changed);
+            saved();
+          }}
+          onClose={close}
+        />
+      )}
+      {box?.kind === "tags" && (
+        <TagsBox
+          tags={tags}
+          onSaved={(changed) => {
+            setTags(changed);
             saved();
           }}
           onClose={close}

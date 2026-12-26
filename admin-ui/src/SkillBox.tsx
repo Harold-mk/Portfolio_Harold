@@ -5,6 +5,8 @@ import { Dialog } from "./Dialog";
 import { Choices } from "./editing";
 import { SelectField, TextField } from "./fields";
 import { Buttons } from "./parts";
+import type { ArticleRow } from "./ArticleList";
+import { UNTITLED } from "./articles";
 import type { Domain } from "./career";
 import type { Text } from "./projects";
 import type { Row } from "./ProjectList";
@@ -19,18 +21,20 @@ export interface EditedSkill {
   /** Sa place dans son domaine, à partir de zéro. */
   place: number;
   projects: string[];
+  article: string | null;
 }
 
 interface SkillBoxProps {
   skill: EditedSkill;
   domains: Domain[];
   projects: Row[];
+  articles: ArticleRow[];
   onChange: (skill: EditedSkill) => void;
   onDone: (message: string) => void;
   onClose: () => void;
 }
 
-export function SkillBox({ skill, domains, projects, onChange, onDone, onClose }: SkillBoxProps) {
+export function SkillBox({ skill, domains, projects, articles, onChange, onDone, onClose }: SkillBoxProps) {
   const [error, setError] = useState<{ field: string; message: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -59,6 +63,7 @@ export function SkillBox({ skill, domains, projects, onChange, onDone, onClose }
   const errorOf = (field: string) => (error?.field === field ? error.message : undefined);
   // Un projet en brouillon n'est proposé que s'il est déjà relié : son lien ne se perd pas.
   const offered = projects.filter(({ id, status }) => status !== "DRAFT" || skill.projects.includes(id));
+  const readable = articles.filter(({ id, status }) => status !== "DRAFT" || skill.article === id);
 
   if (deleting) {
     return (
@@ -107,6 +112,17 @@ export function SkillBox({ skill, domains, projects, onChange, onDone, onClose }
               onChange={(chosen) => change({ projects: chosen })}
             />
           </div>
+        )}
+        {readable.length > 0 && (
+          <SelectField
+            label="Article"
+            choices={[
+              { value: "", name: "Aucun" },
+              ...readable.map(({ id, title, status }) => ({ value: id, name: (title || UNTITLED) + (status === "DRAFT" ? ", brouillon" : "") })),
+            ]}
+            value={skill.article ?? ""}
+            onChange={(article) => change({ article: article || null })}
+          />
         )}
         {errorOf("") && (
           <p className="ad-erreur" role="alert">

@@ -28,20 +28,22 @@ public class SitePages {
     /** Une page que Harold n'a pas encore écrite. */
     private static final PageContent NOTHING = new PageContent(Map.of(), true);
 
-    /** Les pages déjà construites. Le blog et le contact auront leur aperçu avec leur page. */
-    private static final Set<EditablePage> BUILT = EnumSet.of(EditablePage.HOME, EditablePage.ABOUT, EditablePage.WORK);
+    /** Les pages déjà construites. Le contact aura son aperçu avec sa page. */
+    private static final Set<EditablePage> BUILT = EnumSet.of(EditablePage.HOME, EditablePage.ABOUT, EditablePage.WORK, EditablePage.BLOG);
 
     private final Pages pages;
     private final PageFrame frame;
     private final ProjectPages projects;
+    private final ArticlePages articles;
     private final Skills skills;
     private final Career career;
     private final CurriculumVitae cv;
 
-    SitePages(Pages pages, PageFrame frame, ProjectPages projects, Skills skills, Career career, CurriculumVitae cv) {
+    SitePages(Pages pages, PageFrame frame, ProjectPages projects, ArticlePages articles, Skills skills, Career career, CurriculumVitae cv) {
         this.pages = pages;
         this.frame = frame;
         this.projects = projects;
+        this.articles = articles;
         this.skills = skills;
         this.career = career;
         this.cv = cv;
@@ -85,6 +87,10 @@ public class SitePages {
                 model.addAttribute("work", work(content, title, language, folder));
                 yield "pages/work";
             }
+            case BLOG -> {
+                model.addAttribute("blog", articles.blog(title, Words.of(content.text(EditablePage.PHRASE), language), language, folder));
+                yield "pages/blog";
+            }
             default -> {
                 model.addAttribute("heading", title.text());
                 yield "pages/title-only";
@@ -101,7 +107,8 @@ public class SitePages {
                 cv.current().isPresent(), Words.of(content.text(EditablePage.GOAL), language),
                 skills.domains().stream().filter(domain -> filled.contains(domain.id()))
                         .map(domain -> new HomePage.DomainLine(Words.of(domain.name(), language).text(), domain.formula())).toList(),
-                projects.cards(featured(projects.online()), language, folder));
+                projects.cards(featured(projects.online()), language, folder),
+                articles.cards(language, folder).stream().limit(HomePage.LATEST_ARTICLES).toList());
     }
 
     /** V-10 : ceux que Harold a choisis, dans son ordre, puis les plus récents. */
@@ -117,21 +124,23 @@ public class SitePages {
         List<Skill> all = skills.all();
         Set<UUID> used = all.stream().flatMap(skill -> skill.projects().stream()).collect(Collectors.toSet());
         List<ProjectCard> proofs = projects.cards(projects.online().stream().filter(project -> used.contains(project.id())).toList(), language, folder);
+        Map<UUID, String> addresses = articles.addresses(language);
         return new AboutPage(title, Words.of(content.text(EditablePage.PHRASE), language), cv.current().isPresent(),
                 Words.of(content.text(EditablePage.STORY), language).paragraphs(), career.education(language),
                 Stream.of("rigour", "excellence", "sharing", "curiosity")
                         .map(key -> new AboutPage.Value(key, Words.of(content.text(EditablePage.VALUES + key), language))).filter(value -> !value.text().isEmpty()).toList(),
-                skills.domains().stream().map(domain -> domain(domain, all, proofs, language)).filter(domain -> !domain.proven().isEmpty() || !domain.known().isEmpty()).toList(),
+                skills.domains().stream().map(domain -> domain(domain, all, proofs, addresses, language)).filter(domain -> !domain.proven().isEmpty() || !domain.known().isEmpty()).toList(),
                 proofs, Words.of(home.text(EditablePage.GOAL), language), home.searchShown() ? search(content, language) : List.of());
     }
 
-    private static AboutPage.SkillDomain domain(Domain domain, List<Skill> all, List<ProjectCard> proofs, Language language) {
+    private static AboutPage.SkillDomain domain(Domain domain, List<Skill> all, List<ProjectCard> proofs, Map<UUID, String> articles, Language language) {
         Set<UUID> online = proofs.stream().map(ProjectCard::id).collect(Collectors.toSet());
         Map<Boolean, List<Skill>> groups = all.stream().filter(skill -> skill.domain().equals(domain.id())).collect(Collectors.partitioningBy(skill -> skill.isUsedIn(online)));
         return new AboutPage.SkillDomain(Words.of(domain.name(), language).text(),
                 groups.get(true).stream().map(skill -> new AboutPage.ProvenSkill(Words.of(skill.name(), language).text(),
                         proofs.stream().filter(project -> skill.projects().contains(project.id())).toList())).toList(),
-                groups.get(false).stream().map(skill -> Words.of(skill.name(), language).text()).toList());
+                groups.get(false).stream().map(skill -> new AboutPage.KnownSkill(Words.of(skill.name(), language).text(),
+                        skill.article() == null ? null : articles.get(skill.article()))).toList());
     }
 
     private static List<AboutPage.SearchLine> search(PageContent content, Language language) {

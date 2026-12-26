@@ -36,7 +36,10 @@ test("A-03 : une compétence change de domaine, de place et de projets", async (
   await button(page, "Enregistrer").click();
   await expect(page.getByText("Le site est à jour.")).toBeVisible();
   await expect(box(page)).toBeHidden();
-  expect(sent).toEqual({ domain: domains[1]!.id, name: { fr: "Statistiques", en: "Statistics and tests" }, place: 0, projects: [project.id] });
+  // L'article déjà relié reste relié.
+  const { article } = domains[0]!.skills[2]!;
+  expect(article).toBeTruthy();
+  expect(sent).toEqual({ domain: domains[1]!.id, name: { fr: "Statistiques", en: "Statistics and tests" }, place: 0, projects: [project.id], article });
 });
 
 test("R-06 : une compétence sans anglais est refusée, et son champ est montré", async ({ page }) => {
