@@ -22,7 +22,7 @@ class VisitTasks {
 
     /** R-26. Une heure après la copie de la nuit, et une fois peu après chaque démarrage. */
     @Scheduled(cron = "0 45 4 * * *", zone = "Europe/Paris")
-    @Scheduled(initialDelay = 5, fixedDelay = Long.MAX_VALUE, timeUnit = TimeUnit.MINUTES)
+    @Scheduled(initialDelay = 5, timeUnit = TimeUnit.MINUTES)
     void forgetVisits() {
         archive.forgetOld();
     }

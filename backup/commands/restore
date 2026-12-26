@@ -1,0 +1,86 @@
+#!/bin/sh
+# Remet une copie dans un site vide.
+#   docker compose run --rm restore           montre les copies
+#   docker compose run --rm restore <copie>   remet celle-ci
+set -euo pipefail
+umask 077
+
+fail() { echo "Rien n'a changé : $1" >&2; exit 1; }
+ask() { psql -At -v ON_ERROR_STOP=1 -d "$1" -c "$2"; }
+
+list_here() { (cd /backups && ls -1 | grep '\.age\(\.unsent\)\?$') || true; }
+list_outside() { rclone lsf --files-only "$OUTSIDE" 2>/dev/null || true; }
+
+name="${1:-}"
+if [ -z "$name" ]; then
+    echo "Les copies, de la plus ancienne à la plus récente :"
+    { list_here; list_outside; } | sort -u | sed 's/^/  /'
+    echo "Pour en remettre une : docker compose run --rm restore <copie>"
+    exit 0
+fi
+case "$name" in */* | -*) fail "ce nom de copie n'est pas valable." ;; esac
+
+# Ce qu'un site neuf écrit seul en démarrant. Toute autre ligne est un contenu, y compris dans une table ajoutée plus tard.
+NEW_SITE="flyway_schema_history attempt_counter category tag message_subject site_change page_change journal access_link backup_copy"
+for table in $(ask "$SITE_DATABASE" "select tablename from pg_tables where schemaname = 'public' order by 1"); do
+    case " $NEW_SITE " in *" $table "*) continue ;; esac
+    [ "$(ask "$SITE_DATABASE" "select exists (select 1 from \"$table\")")" = f ] || fail "ce site a déjà un contenu (table $table)."
+done
+others="select count(*) from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and pid <> pg_backend_pid()"
+if [ "$(ask "$SITE_DATABASE" "$others")" != 0 ] || [ "$(ask "$VISITS_DATABASE" "$others")" != 0 ]; then
+    fail "le site est en marche. Arrêtez-le d'abord : docker compose stop"
+fi
+
+copy="/backups/$name"
+if [ ! -e "$copy" ]; then
+    rclone copyto "$OUTSIDE/$name" "$copy.part" 2>/dev/null && [ -e "$copy.part" ] || fail "cette copie n'existe ni ici, ni à l'extérieur."
+    mv "$copy.part" "$copy"
+fi
+
+. read-key
+read_key "Votre clé des sauvegardes (rien ne s'affiche) : "
+[ -n "$typed" ] || fail "il faut votre clé."
+
+# Tout est ouvert et contrôlé dans le dossier des fichiers du site, avant de toucher au site lui-même.
+work="$(mktemp -d /files/restore-XXXXXX)"
+trap 'rm -rf "$work"' EXIT
+if ! printf '%s\n' "$typed" | age -d -i - "$copy" 2> "$work/reason" | tar -x -C "$work"; then
+    if grep -q "no identity matched\|malformed\|unknown identity" "$work/reason"; then fail "cette clé n'ouvre pas cette copie."; fi
+    fail "ce fichier est abîmé, ou le disque est plein."
+fi
+mkdir -p "$work/files"
+{ [ ! -s "$work/files.sha256" ] || (cd "$work" && sha256sum -c -s files.sha256); } || fail "un fichier de la copie n'est pas le bon."
+[ "$(find "$work/files" -type f | wc -l)" = "$(wc -l < "$work/files.sha256")" ] || fail "il manque des fichiers dans la copie."
+
+# Chaque base revient d'un seul coup, ou pas du tout : ses tables, leur compte, puis ce qui ne doit pas repartir.
+prepare() {
+    pg_restore --clean --if-exists --no-owner --no-acl -f "$work/$1.sql" "$work/$1.dump"
+    while read -r table rows; do
+        echo "do \$count\$ begin if (select count(*) from $table) <> $rows then raise exception 'Il manque des lignes dans %', '$table'; end if; end \$count\$;"
+    done < "$work/$1.rows" >> "$work/$1.sql"
+}
+prepare visits
+prepare site
+cat >> "$work/site.sql" <<'SQL'
+set search_path = public;
+-- Aucun ancien e-mail ne part, ni les résumés qui attendaient leur heure.
+delete from outgoing_email;
+delete from alert_digest;
+delete from message_digest;
+-- La clé du serveur n'est pas dans la copie : l'administration reste fermée jusqu'à un nouveau lien d'accès (SEC-06).
+delete from access_link;
+delete from known_device;
+update administrator set closed_at = now(), session_stamp = gen_random_uuid();
+SQL
+psql -q -1 -v ON_ERROR_STOP=1 -d "$VISITS_DATABASE" -f "$work/visits.sql" > /dev/null || fail "la base des visites a refusé la copie."
+find "$work/files" -type f -exec mv {} /files/ \;
+# Le site en dernier : tant qu'il n'est pas revenu, la commande peut être relancée.
+psql -q -1 -v ON_ERROR_STOP=1 -d "$SITE_DATABASE" -f "$work/site.sql" > /dev/null || { echo "La base du site a refusé la copie : le site reste vide. Relancez la commande." >&2; exit 1; }
+
+# Les prochaines copies se ferment avec la même clé.
+[ -s /backups/recipient ] || printf '%s\n' "$typed" | age-keygen -y > /backups/recipient
+cat <<TEXT
+Le site est restauré : $(wc -l < "$work/site.rows") tables et $(wc -l < "$work/files.sha256") fichiers, comptés et comparés.
+Lancez-le : docker compose up --wait
+Puis refaites votre accès : docker compose exec site access-link
+TEXT

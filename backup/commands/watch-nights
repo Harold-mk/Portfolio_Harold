@@ -1,0 +1,20 @@
+#!/bin/sh
+# Lance la copie de chaque nuit. Si l'ordinateur était éteint à 3 h 30, elle part au démarrage.
+set -u
+trap 'exit 0' TERM INT
+
+pause() { sleep "$1" & wait $!; }
+
+if [ ! -s /backups/recipient ]; then
+    echo "Aucune copie avant la création de la clé : docker compose exec backup create-key"
+    until [ -s /backups/recipient ]; do pause 5; done
+fi
+while true; do
+    last="$(psql -At -d "$SITE_DATABASE" -c "select coalesce(max(extract(epoch from finished_at))::bigint, 0) from backup_copy")"
+    if [ -n "$last" ] && [ "$last" -ge "$(last-night)" ]; then
+        pause 30
+    elif ! make-copy; then
+        echo "Nouvel essai dans 15 minutes."
+        pause 900
+    fi
+done

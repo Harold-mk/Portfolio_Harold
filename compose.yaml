@@ -113,6 +113,95 @@ services:
       timeout: 3s
       retries: 15
 
+  # Copie chiffrée du site, chaque nuit à 3 h 30 (U-15). Il n'a que la clé qui ferme : docker compose exec backup create-key
+  backup:
+    build: backup
+    image: portfolio-backup
+    environment: &backup-settings
+      SITE_DATABASE: postgresql://portfolio@database:5432/portfolio
+      VISITS_DATABASE: postgresql://umami@visits-database:5432/umami
+      OUTSIDE: outside:site
+      # Sur le futur serveur : l'adresse et les vraies clés de Cloudflare, gardées hors du dépôt.
+      RCLONE_CONFIG_OUTSIDE_TYPE: s3
+      RCLONE_CONFIG_OUTSIDE_PROVIDER: Rclone
+      RCLONE_CONFIG_OUTSIDE_ENDPOINT: http://storage:9000
+      RCLONE_CONFIG_OUTSIDE_ACCESS_KEY_ID: essai
+      RCLONE_CONFIG_OUTSIDE_SECRET_ACCESS_KEY: essai
+      RCLONE_CONFIG_OUTSIDE_NO_CHECK_BUCKET: "true"
+    volumes:
+      - files:/files:ro
+      - backups:/backups
+    networks: [default, visits]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      # Le site prépare la table où chaque copie est notée.
+      site:
+        condition: service_healthy
+      visits-database:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+  # Joue le rôle de Cloudflare sur cet ordinateur : les copies arrivent dans le dossier « copies », que git ignore.
+  storage:
+    image: portfolio-backup
+    pull_policy: never
+    command: play-outside
+    environment:
+      # Les deux valeurs d'essai que donne « backup ». Ce stockage n'est joignable que par lui.
+      OUTSIDE_ACCESS: essai,essai
+    volumes:
+      - ./copies:/outside
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "9000"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Remet une copie dans un site vide : docker compose run --rm restore
+  restore:
+    image: portfolio-backup
+    pull_policy: never
+    profiles: [tools]
+    entrypoint: ["restore"]
+    environment: *backup-settings
+    volumes:
+      - files:/files
+      - backups:/backups
+    networks: [default, visits]
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      database:
+        condition: service_healthy
+      visits-database:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+  # Fait du dossier « prive », absent du dépôt, un fichier chiffré à poser sur une clé USB : docker compose run --rm private-copy
+  private-copy:
+    image: portfolio-backup
+    pull_policy: never
+    profiles: [tools]
+    entrypoint: ["copy-folder"]
+    volumes:
+      - ./prive:/folder:ro
+      - ./copies:/outside
+      - backups:/backups:ro
+    network_mode: none
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
   # Messagerie d'essai : elle garde les e-mails du site sur cet ordinateur, et n'en envoie aucun. http://localhost:8025
   mail:
     build: mail
@@ -329,6 +418,8 @@ volumes:
   keys:
   mail:
   files:
+  # Les sept dernières copies, et la clé qui les ferme.
+  backups:
   browser-tests-modules:
   # En mémoire : les images des tests disparaissent avec eux.
   files-tests:

@@ -38,15 +38,15 @@ updates:
       default-days: 7
 
   - package-ecosystem: docker
-    directories: ["/", "/database", "/mail", "/proxy", "/umami"]
+    directories: ["/", "/database", "/mail", "/proxy", "/umami", "/backup"]
     schedule:
       interval: monthly
     cooldown:
       default-days: 7
 
-  # Caddy et ses bibliothèques.
+  # Caddy, rclone, age et leurs bibliothèques.
   - package-ecosystem: gomod
-    directory: /proxy
+    directories: ["/proxy", "/backup"]
     schedule:
       interval: monthly
     cooldown:
