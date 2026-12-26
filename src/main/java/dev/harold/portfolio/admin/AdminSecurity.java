@@ -73,7 +73,9 @@ class AdminSecurity {
                         .requestMatchers(HttpMethod.POST, "/api/security/backup-codes").access(Factors.confirmed(Action.BACKUP_CODES, clock))
                         .requestMatchers("/api/**").access(Factors.signedIn())
                         .requestMatchers(HttpMethod.GET, AdminPageController.SECTIONS.toArray(String[]::new)).access(Factors.signedIn())
-                        .requestMatchers(HttpMethod.GET, AdminPageController.PROJECT_EDITOR + "*", AdminPageController.PAGE_EDITOR + "*",
+                        .requestMatchers(HttpMethod.GET, AdminPageController.ARTICLE_EDITOR + "*", AdminPageController.PROJECT_EDITOR + "*",
+                                AdminPageController.PAGE_EDITOR + "*",
+                                PreviewController.FRENCH + PreviewController.ARTICLES + "*", PreviewController.ENGLISH + PreviewController.ARTICLES + "*",
                                 PreviewController.FRENCH + PreviewController.PROJECTS + "*", PreviewController.ENGLISH + PreviewController.PROJECTS + "*",
                                 PreviewController.FRENCH + PreviewController.PAGES + "*", PreviewController.ENGLISH + PreviewController.PAGES + "*")
                         .access(Factors.signedIn())

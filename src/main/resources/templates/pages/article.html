@@ -1,0 +1,99 @@
+<!doctype html>
+<!--/* Un article (B-01, U-08). Ses mots restent en français : sur la page anglaise, « french » le dit aux lecteurs d'écran. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/article.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/article.js}"></script>
+        <th:block th:if="${article.hasPictures()}">
+            <link rel="stylesheet" th:href="@{/assets/css/lens.css}">
+            <script type="module" fetchpriority="low" th:src="@{/assets/js/lens.js}"></script>
+        </th:block>
+    </th:block>
+</head>
+<body>
+<article class="content" th:with="blog=${T(dev.harold.portfolio.publicsite.SitePage).BLOG.path(language)}, french=${language.code() == 'fr' ? null : 'fr'}">
+    <div class="article-tete">
+        <a class="lien retour" th:href="${blog}"><svg th:replace="~{fragments/drawings :: arrow('fleche--gauche')}"></svg><th:block th:text="#{blog.all}">Tous les articles</th:block></a>
+        <h1 class="titre-article" th:classappend="${article.titleSize()}" th:lang="${french}" th:text="${article.title()}">Un article</h1>
+        <p class="chapeau" th:unless="${article.phrase().isEmpty()}" th:lang="${french}" th:text="${article.phrase()}">Sa phrase.</p>
+        <div class="meta">
+            <a th:each="tag : ${article.tags()}" th:href="|${blog}#${tag.id()}|" th:lang="${french}" th:text="${tag.name()}">Finance</a>
+            <time th:datetime="${article.isoDate()}" th:text="${article.date()}">18 décembre 2026</time>
+            <span th:replace="~{fragments/article :: minutes(${article.minutes()})}"></span>
+            <mark class="marqueur" th:if="${french}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="#{article.in-french}">In French</span></mark>
+        </div>
+        <div class="photo" th:if="${article.cover()}"><img fetchpriority="high" decoding="async" sizes="(min-width: 1160px) 87vw, 100vw" th:src="${article.cover().source()}" th:srcset="${article.cover().sources()}" th:width="${article.cover().width()}" th:height="${article.cover().height()}" th:alt="${article.cover().description().text()}" th:lang="${french}"></div>
+    </div>
+
+    <div class="lecture" data-reading>
+        <!--/* Sans JavaScript, le sommaire est ouvert. */-->
+        <details class="sommaire" open data-summary th:unless="${article.summary().isEmpty()}">
+            <summary><th:block th:text="#{article.summary}">Dans cet article</th:block><svg th:replace="~{fragments/drawings :: unfold}"></svg></summary>
+            <nav th:aria-label="#{article.summary}">
+                <ol th:lang="${french}"><li th:each="part : ${article.summary()}"><a th:href="|#${part.id()}|" th:text="${part.title()}">Une partie</a></li></ol>
+                <i aria-hidden="true" data-dot hidden></i>
+            </nav>
+        </details>
+        <div class="lecture-texte">
+            <div class="texte-article" data-text th:lang="${french}" th:data-chart-script="@{/assets/js/chart.js}"><th:block th:each="block : ${article.blocks()}" th:switch="${block.kind()}">
+            <th:block th:case="'paragraph'">
+                <p><th:block th:replace="~{fragments/article :: pieces(${block.pieces()})}"/></p>
+                <p class="glose" role="note" th:each="note : ${block.notes()}"><b th:text="${note.word()}">gradient</b><th:block th:text="|&#160;: ${note.text()}|"> : la pente du terrain</th:block></p>
+            </th:block>
+            <h2 th:case="'heading'" th:id="${block.id()}" th:text="${block.text()}">Une partie</h2>
+            <h3 th:case="'subheading'" th:text="${block.text()}">Une partie dans une partie</h3>
+            <th:block th:case="'points'">
+                <ul class="points" th:unless="${block.numbered()}"><li th:each="item : ${block.items()}"><th:block th:replace="~{fragments/article :: pieces(${item})}"/></li></ul>
+                <ol class="points" th:if="${block.numbered()}"><li th:each="item : ${block.items()}"><th:block th:replace="~{fragments/article :: pieces(${item})}"/></li></ol>
+            </th:block>
+            <blockquote class="citation" th:case="'quote'">
+                <p><th:block th:replace="~{fragments/article :: pieces(${block.pieces()})}"/></p>
+                <p class="auteur" th:unless="${block.author().isEmpty()}" th:text="${block.author()}">Son auteur</p>
+            </blockquote>
+            <figure th:case="'picture'" th:classappend="${block.isWide()} ? 'large'">
+                <button th:replace="~{fragments/lens :: enlarge(${block.shot()}, ${block.isWide() ? '(min-width: 1160px) 67vw, 92vw' : '(min-width: 1160px) 46vw, 92vw'}, 'image', true)}"></button>
+                <figcaption class="legende" th:unless="${block.caption().isEmpty()}" th:text="${block.caption()}">Ce qu’il faut voir.</figcaption>
+            </figure>
+            <figure class="large" th:case="'comparison'">
+                <div class="trois"><th:block th:each="picture : ${block.pictures()}">
+                    <button th:replace="~{fragments/lens :: enlarge(${picture.shot()}, '(min-width: 1160px) 22vw, 31vw', 'image', true)}"></button>
+                    <p><b th:text="${picture.name()}">Bien choisi</b><span th:text="${picture.value()}">η = 0,75</span></p>
+                </th:block></div>
+                <figcaption class="legende" th:unless="${block.caption().isEmpty()}" th:text="${block.caption()}">Ce qu’il faut voir.</figcaption>
+            </figure>
+            <div class="formule" th:case="'formula'" th:role="${block.spoken().isEmpty()} ? null : 'img'" th:aria-label="${block.spoken().isEmpty()} ? null : ${block.spoken()}"><th:block th:each="term : ${block.terms()}"><span th:class="${term.key()} ? 'cle'" th:utext="${term.mathml()}">L</span><th:block th:unless="${term.label().isEmpty()}"><svg th:replace="~{fragments/notes :: term}"></svg><em th:text="${term.label()}">l’erreur</em></th:block><th:block th:if="${term.label().isEmpty()}"><i></i><i></i></th:block></th:block></div>
+            <!--/* Le script trace les courbes. Sans lui, le tableau de leurs valeurs prend la place (fiche 6). */-->
+            <figure class="graphique" th:case="'chart'" th:data-chart="${block.data()}">
+                <h3 th:unless="${block.title().isEmpty()}" th:text="${block.title()}">Ce qu’il faut lire</h3>
+                <div data-frame></div>
+                <div class="tableau" data-values><div><table>
+                    <thead><tr><th scope="col" th:each="name, place : ${block.header()}" th:classappend="${place.first} ? '' : 'nombre'" th:text="${name}">Étape</th></tr></thead>
+                    <tbody><tr th:each="row : ${block.rows()}"><th:block th:each="cell, place : ${row}"><th scope="row" th:if="${place.first}" th:text="${cell}">0</th><td class="nombre" th:unless="${place.first}" th:text="${cell}">2,08</td></th:block></tr></tbody>
+                </table></div></div>
+                <figcaption class="legende" th:unless="${block.caption().isEmpty()}" th:text="${block.caption()}">D’où viennent ces valeurs.</figcaption>
+            </figure>
+            <figure class="tableau" th:case="'table'">
+                <div tabindex="0" role="group" data-scroll th:aria-label="${block.caption().isEmpty() ? 'Tableau' : 'Tableau : ' + block.caption()}"><table>
+                    <thead><tr><th:block th:each="cell : ${block.header()}"><th scope="col" th:unless="${cell.text().isEmpty()}" th:class="${cell.number()} ? 'nombre'" th:text="${cell.text()}">Colonne</th><td th:if="${cell.text().isEmpty()}"></td></th:block></tr></thead>
+                    <tbody><tr th:each="row : ${block.rows()}"><td th:each="cell : ${row}" th:class="${cell.number()} ? 'nombre'" th:text="${cell.text()}">0,4 %</td></tr></tbody>
+                </table></div>
+                <figcaption class="legende" th:unless="${block.caption().isEmpty()}" th:text="${block.caption()}">Les colonnes les plus touchées.</figcaption>
+            </figure>
+            <div class="code" th:case="'code'">
+                <div class="code-tete"><span th:text="${block.language()}">Python</span><button type="button" hidden data-copy th:lang="${french == null ? null : language.code()}" th:data-copied="#{article.copied}" th:text="#{article.copy}">Copier</button></div>
+                <pre tabindex="0" role="group" data-scroll th:aria-label="${block.language().isEmpty() ? 'Code' : 'Code ' + block.language()}"><code th:text="${block.text()}">print("Bonjour")</code></pre>
+            </div>
+            <th:block th:case="'takeaways'">
+                <h2 th:id="${block.id()}">Ce qu’il faut retenir</h2>
+                <ol class="retenir"><li th:each="item : ${block.items()}"><th:block th:replace="~{fragments/article :: pieces(${item})}"/></li></ol>
+            </th:block>
+            </th:block></div>
+            <div class="article-fin"><a class="lien" href="#contenu" th:text="#{article.top}">Revenir au début</a></div>
+        </div>
+    </div>
+
+    <th:block th:if="${article.hasPictures()}"><dialog th:replace="~{fragments/lens :: lens(${french})}"></dialog></th:block>
+</article>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<!doctype html>
+<!--/* Les phrases d'un article. Chaque mot est échappé. Seule une formule, nettoyée juste avant, entre telle quelle (SEC-07). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="pieces(pieces)"><th:block th:each="piece : ${pieces}" th:switch="${piece.kind()}"><th:block th:case="'text'" th:text="${piece.text()}"/><strong th:case="'strong'"><th:block th:replace="~{fragments/article :: pieces(${piece.inside()})}"/></strong><em th:case="'em'"><th:block th:replace="~{fragments/article :: pieces(${piece.inside()})}"/></em><a th:case="'link'" th:href="${piece.address()}" th:rel="${piece.isExternal()} ? 'noopener'"><th:block th:replace="~{fragments/article :: pieces(${piece.inside()})}"/></a><dfn th:case="'word'" th:class="${piece.isLong()} ? 'long'"><th:block th:replace="~{fragments/article :: pieces(${piece.inside()})}"/></dfn><span class="nb" th:case="'mark'"><th:block th:text="${piece.before()}"/><mark class="marqueur"><svg th:replace="~{fragments/drawings :: marker}"></svg><span><th:block th:replace="~{fragments/article :: pieces(${piece.inside()})}"/></span></mark><th:block th:text="${piece.after()}"/></span><span class="nb" th:case="'formula'"><th:block th:text="${piece.before()}"/><th:block th:utext="${piece.text()}"/><th:block th:text="${piece.after()}"/></span></th:block></th:block>
+
+<!--/* « 4 min de lecture ». Dans une liste, sur téléphone, « 4 min » suffit. */-->
+<span class="nb" th:fragment="minutes(minutes)"><th:block th:text="|${minutes} min |">4 min </th:block><span class="duree-mot" th:text="#{article.reading}">de lecture</span></span>
+
+<!--/* Un article dans une liste. french : la langue de ses mots, quand elle n'est pas celle de la page. */-->
+<a class="article" th:fragment="line(card, french)" th:href="${card.path()}">
+    <svg th:replace="~{fragments/drawings :: tag(${card.drawing()})}"></svg>
+    <div>
+        <h4 th:lang="${french}"><span th:text="${card.title()}">Un article</span></h4>
+        <p th:lang="${french}" th:text="${card.phrase()}">Sa phrase.</p>
+        <span class="meta"><span th:lang="${french}" th:text="${card.tags()}">Finance</span><time th:datetime="${card.isoDate()}" th:text="${card.day()}">18 décembre</time><span th:replace="~{fragments/article :: minutes(${card.minutes()})}"></span></span>
+    </div>
+</a>
+</body>
+</html>

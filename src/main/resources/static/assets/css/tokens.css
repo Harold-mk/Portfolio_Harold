@@ -98,6 +98,7 @@
   /* Polices */
   --font-texte: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
   --font-main: "Mynerve", "Segoe Print", cursive;
+  --font-fixe: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 /* Le choix du visiteur l'emporte sur celui de l'appareil (U-02). */

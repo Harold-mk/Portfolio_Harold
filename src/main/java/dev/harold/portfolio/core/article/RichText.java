@@ -97,7 +97,8 @@ public final class RichText {
         }).collect(Collectors.joining());
     }
 
-    private static List<Inline> withoutDefinitions(List<Inline> pieces) {
+    /** Les mêmes morceaux, sans mot expliqué. */
+    public static List<Inline> withoutDefinitions(List<Inline> pieces) {
         return pieces.stream().flatMap(piece -> switch (piece) {
             case Inline.Definition definition -> withoutDefinitions(definition.inside()).stream();
             case Inline.Format format -> List.<Inline>of(new Inline.Format(format.style(), withoutDefinitions(format.inside()))).stream();

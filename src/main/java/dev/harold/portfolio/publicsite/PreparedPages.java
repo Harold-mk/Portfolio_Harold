@@ -6,7 +6,9 @@ import dev.harold.portfolio.core.media.CurriculumVitae.Document;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -44,19 +46,23 @@ class PreparedPages {
      * @param images  les images que ces pages peuvent montrer
      * @param missing les pages qui n'ont encore jamais pu être préparées
      * @param failed  une page au moins montre une ancienne version
+     * @param until   le moment où ces pages ne sont plus justes, même sans changement (R-20)
      */
-    private record Site(long change, Map<String, PreparedPage> pages, Set<String> images, Optional<Document> cv, Set<String> missing, boolean failed) {
+    private record Site(long change, Map<String, PreparedPage> pages, Set<String> images, Optional<Document> cv, Set<String> missing, boolean failed,
+                        Optional<Instant> until) {
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(PreparedPages.class);
 
     private final PublicPages source;
     private final SiteChanges changes;
-    private volatile Site site = new Site(-1, Map.of(), Set.of(), Optional.empty(), Set.of(), true);
+    private final Clock clock;
+    private volatile Site site = new Site(-1, Map.of(), Set.of(), Optional.empty(), Set.of(), true, Optional.empty());
 
-    PreparedPages(PublicPages source, SiteChanges changes) {
+    PreparedPages(PublicPages source, SiteChanges changes, Clock clock) {
         this.source = source;
         this.changes = changes;
+        this.clock = clock;
     }
 
     /** @throws IllegalStateException si cette page existe, mais n'a jamais pu être préparée */
@@ -90,9 +96,9 @@ class PreparedPages {
         prepare();
     }
 
-    /** Une commande lancée à part, ou une page qui a échoué. */
+    /** Une commande lancée à part, une page qui a échoué, ou une mention « nouveau » qui a fait son temps. */
     void prepareIfChanged() {
-        if (site.failed() || site.change() != changes.count()) {
+        if (site.failed() || site.until().filter(end -> !clock.instant().isBefore(end)).isPresent() || site.change() != changes.count()) {
             prepare();
         }
     }
@@ -103,6 +109,7 @@ class PreparedPages {
         try {
             // Lu avant les contenus : un changement fait pendant ce temps sera vu la fois suivante.
             long change = changes.count();
+            Optional<Instant> until = source.endOfNew();
             var pages = new HashMap<String, PreparedPage>();
             var missing = new HashSet<String>();
             boolean failed = false;
@@ -124,12 +131,12 @@ class PreparedPages {
             Set<String> shared = pages.values().stream().flatMap(page -> page.shared().stream()).collect(Collectors.toSet());
             var images = new HashSet<>(source.images());
             images.addAll(shared);
-            site = new Site(change, Map.copyOf(pages), Set.copyOf(images), source.cv(), Set.copyOf(missing), failed);
+            site = new Site(change, Map.copyOf(pages), Set.copyOf(images), source.cv(), Set.copyOf(missing), failed, until);
             source.forgetOthers(shared);
             LOG.info("{} pages préparées en {} ms.", pages.size(), Duration.ofNanos(System.nanoTime() - start).toMillis());
         } catch (RuntimeException failure) {
             LOG.error("Le site n'a pas pu être préparé. Ses dernières pages restent en ligne.", failure);
-            site = new Site(old.change(), old.pages(), old.images(), old.cv(), old.missing(), true);
+            site = new Site(old.change(), old.pages(), old.images(), old.cv(), old.missing(), true, old.until());
         }
     }
 

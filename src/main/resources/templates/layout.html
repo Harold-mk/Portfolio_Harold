@@ -8,6 +8,7 @@
     <meta name="robots" content="noindex, nofollow" th:if="${preview}">
     <!--/* Q-05 : chaque page cite ses deux versions, et l'adresse principale pour les autres langues. */-->
     <th:block th:if="${siteAddress}">
+        <link rel="canonical" th:if="${canonical}" th:href="|${siteAddress}${canonical}|">
         <link rel="alternate" hreflang="fr" th:href="|${siteAddress}${frenchPath}|">
         <link rel="alternate" hreflang="en" th:href="|${siteAddress}${englishPath}|">
         <link rel="alternate" hreflang="x-default" th:href="|${siteAddress}/|">
