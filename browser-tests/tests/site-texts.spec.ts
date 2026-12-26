@@ -157,8 +157,24 @@ test("R-19, Q-05, A-03 : la description et le pied de page changent sur le vrai 
     await expect(page.getByText("Le site est à jour.")).toBeVisible();
     expect(await read("/fr/blog")).toBe(description);
 
-    // Le blog aura son aperçu avec sa page.
-    await expect(button(page, "Aperçu")).toBeHidden();
+    await button(page, "Aperçu").click();
+    await expect(page.frameLocator("iframe").getByRole("heading", { level: 1 })).toHaveText("Blog");
+
+    // A-06 : l'aperçu de Contact s'essaie, mais son formulaire n'envoie rien.
+    await page.goto(`${admin}/pages/contact`);
+    await button(page, "Aperçu").click();
+    const contact = page.frameLocator("iframe");
+    const sendings: string[] = [];
+    page.on("request", (request) => request.method() === "POST" && request.url().endsWith("/contact") && sendings.push(request.url()));
+    await contact.getByRole("textbox", { name: "Nom" }).fill("Camille Martin");
+    await contact.getByRole("textbox", { name: "E-mail" }).fill("camille@example.com");
+    await contact.getByRole("radio", { name: "Un projet" }).check();
+    await contact.getByRole("textbox", { name: "Message" }).fill("Un essai.");
+    await contact.getByRole("button", { name: "Envoyer" }).click();
+    await contact.getByRole("textbox", { name: "Message" }).press("Tab");
+    await expect(contact.getByRole("textbox", { name: "Nom" })).toHaveValue("Camille Martin");
+    await expect(contact.locator("[data-sent]")).toBeHidden();
+    expect(sendings).toEqual([]);
 
     // A-06 : l'aperçu montre la dernière phrase écrite, le site garde l'ancienne.
     const phrase = `Une phrase de ${browserName}, ${Date.now()}.`;

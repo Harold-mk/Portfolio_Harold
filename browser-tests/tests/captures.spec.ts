@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { admin, call, categories, draw, project, screens, send, signInForReal, withAccount } from "./admin.ts";
 import { fillBlog, read } from "./blog.ts";
+import { SENT, answerWith, fill, sendButton } from "./contact.ts";
 import { languages, modes, pages, settle } from "./pages.ts";
 import { emptySite, fillSite } from "./portfolio.ts";
 
@@ -8,7 +9,7 @@ import { emptySite, fillSite } from "./portfolio.ts";
 // docker compose run --rm browser-tests --update-snapshots=changed captures
 const widths = [360, 768, 1440];
 
-for (const { name, ...paths } of pages.filter((page) => ["contact", "composants"].includes(page.name))) {
+for (const { name, ...paths } of pages.filter((page) => page.name === "composants")) {
   for (const language of languages) {
     for (const colorScheme of modes) {
       for (const width of widths) {
@@ -51,12 +52,12 @@ test("Menu du téléphone ouvert", async ({ browser }) => {
   await context.close();
 });
 
-test("Q-03, Q-06 : accueil, À propos et Réalisations, dans les deux langues et les deux modes", async ({ page, browser }) => {
+test("Q-03, Q-06 : accueil, À propos, Réalisations et Contact, dans les deux langues et les deux modes", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await withAccount(async () => {
     await signInForReal(page);
     await fillSite(page);
-    const filled = pages.filter(({ name }) => ["accueil", "a-propos", "realisations"].includes(name));
+    const filled = pages.filter(({ name }) => ["accueil", "a-propos", "realisations", "contact"].includes(name));
     // Chaque mode a sa fenêtre : les deux avancent ensemble.
     await Promise.all(
       modes.map(async (colorScheme) => {
@@ -158,6 +159,41 @@ test("Q-03, Q-06 : le blog, un article et les derniers articles de l'accueil, da
   });
 });
 
+test("Q-03, Q-06, U-07 : Contact, avec ses erreurs, un refus, puis la confirmation", async ({ browser }) => {
+  test.setTimeout(120_000);
+  await Promise.all(
+    modes.map(async (colorScheme) => {
+      const context = await browser.newContext({ colorScheme, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      for (const width of widths) {
+        await page.unrouteAll();
+        await answerWith(page, "LOST", SENT);
+        await page.setViewportSize({ width, height: 830 });
+        await page.goto("/fr/contact");
+        const photo = async (state: string) => {
+          await settle(page);
+          await page.mouse.move(0, 0);
+          // Le CV peut manquer : il vient d'un autre test. Le formulaire et l'enveloppe suffisent ici.
+          await page.locator(".joindre").evaluate((others) => ((others as HTMLElement).style.display = "none"));
+          await expect.soft(page.locator("[data-contact]")).toHaveScreenshot(`contact-${state}-${colorScheme}-${width}.png`);
+        };
+        await page.getByRole("radio", { name: "Autre" }).check();
+        await sendButton(page).click();
+        await expect(page.locator(".faute:visible")).toHaveCount(4);
+        await photo("erreurs");
+        await fill(page);
+        await sendButton(page).click();
+        await expect(page.locator(".refus")).toBeVisible();
+        await photo("refus");
+        await sendButton(page).click();
+        await expect(page.getByRole("heading", { name: "Message envoyé." })).toBeVisible();
+        await photo("envoye");
+      }
+      await context.close();
+    }),
+  );
+});
+
 // L'administration : les écrans qui réunissent tous ses composants.
 const adminScreens = [
   ...["connexion-fausse", "code", "lien-telephone", "lien-codes", "reglages", "confirmer", "toujours-la"],
@@ -165,6 +201,7 @@ const adminScreens = [
   ...["projets", "projet", "projet-a-traduire", "projet-manques", "projet-hors-ligne", "categories"],
   ...["profil", "competence", "experiences", "experience-a-traduire", "pages", "page-a-traduire"],
   ...["articles", "article", "article-formule", "article-graphique", "article-publier", "etiquettes"],
+  ...["messages", "message", "message-repondu", "message-supprimer", "objets-trop"],
 ];
 
 for (const name of adminScreens) {
@@ -179,6 +216,10 @@ for (const name of adminScreens) {
         await settle(page);
         // Une boîte se pose sur l'écran : la page qui continue dessous ne se voit pas.
         const fullPage = (await page.getByRole("dialog").count()) === 0;
+        if (fullPage) {
+          // La barre d'un éditeur suit le défilement, et un ordinateur lent ne s'arrête pas toujours au même endroit.
+          await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        }
         await expect(page).toHaveScreenshot(`admin-${name}-${colorScheme}-${width}.png`, { fullPage });
         await context.close();
       });

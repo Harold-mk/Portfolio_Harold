@@ -445,6 +445,28 @@ const sitePages = Object.entries({ HOME: "ONLINE", ABOUT: "TO_TRANSLATE", WORK: 
   status,
 }));
 
+/** Cinq messages inventés, du plus récent au plus ancien. */
+export const messages = [
+  ["Claire Vasseur", "Nordalia Conseil", "Une alternance", "2026-12-23T16:42:00Z", "UNREAD", "fr", "Bonjour Harold,\n\nJ’ai lu votre projet d’assistant documentaire. Nous ouvrons une alternance en ingénierie IA pour septembre 2027, dans l’équipe qui travaille sur la recherche documentaire.\n\nSeriez-vous disponible pour un échange de trente minutes en janvier\u00a0?\n\nClaire Vasseur"],
+  ["Idriss Benali", "", "Une question", "2026-12-22T08:15:00Z", "UNREAD", "fr", "Bonjour Harold,\n\nVotre article m’a débloqué, merci."],
+  ["Sofia Lindqvist", "Fjordbank", "Un stage", "2026-12-18T10:03:00Z", "READ", "en", "Hi Harold,\n\nWe are looking for an intern in model risk for next summer.\n\nBest regards,\nSofia Lindqvist"],
+  ["Marc Oyono", "Atelier Sept", "Un projet", "2026-12-10T14:27:00Z", "ANSWERED", "fr", "Bonjour Harold,\n\nNous classons chaque mois plusieurs centaines de factures à la main."],
+  ["Léa Fontanel", "", "Autre\u00a0: une relecture", "2026-12-02T19:51:00Z", "READ", "fr", "Bonjour,\n\nJ’ai repéré une faute de frappe."],
+].map(([name, company, subject, receivedAt, status, language, body], i) => ({
+  id: `0a000000-0000-4000-8000-00000000000${i}`,
+  ...{ name: name!, company: company!, subject: subject!, receivedAt: receivedAt!, status: status!, language: language!, body: body! },
+  email: `${name!.split(" ")[0]!.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")}@example.com`,
+  eraseAt: receivedAt!.replace("2026", "2027"),
+  archived: i === 4,
+}));
+type Message = (typeof messages)[number];
+
+export const subjects = [["Un stage", "Internship"], ["Une alternance", "Apprenticeship"], ["Un projet", "Project"], ["Une question", "Question"], ["Autre", "Other"]].map(([fr, en], i) => ({
+  id: `0b000000-0000-4000-8000-00000000000${i}`,
+  name: text(fr, en),
+  other: i === 4,
+}));
+
 const contact = { email: "bonjour@example.com", linkedin: "https://www.linkedin.com/in/exemple", github: "https://github.com/exemple" };
 
 const cv = { name: "cv-essai.pdf", weight: 219_000, addedAt: "2026-12-20T10:00:00Z" };
@@ -463,6 +485,9 @@ const usual: Answers = {
   "/api/pages": sitePages,
   ...Object.fromEntries(Object.keys(loaded).map((id) => [`/api/pages/${id}`, sitePage(id)])),
   "/api/contact": contact,
+  "/api/messages": { messages: messages.filter(({ archived }) => !archived), more: false, none: false },
+  "/api/messages/unread": { count: 2 },
+  "/api/message-subjects": subjects,
   "/api/cv": cv,
   "/api/sign-out": null,
   "/api/session/extend": null,
@@ -602,6 +627,25 @@ export async function openPage(page: Page, id: string, name: string, changes: Pa
   await openSection(page, "Pages");
   await page.getByRole("link", { name }).last().click();
   await expect(page.getByRole("heading", { name: "Dans Google" })).toBeVisible();
+  return Object.assign(server, { kept: () => kept });
+}
+
+/** Ouvre un message. Le serveur inventé garde son état, comme le vrai. */
+export async function openLetter(page: Page, changes: Partial<Message> = {}, answers: Answers = {}) {
+  let kept: Message = { ...messages[0]!, ...changes };
+  const path = `/api/messages/${kept.id}`;
+  const change = (part: Partial<Message>) => (kept = { ...kept, ...part });
+  const server = await pretend(page, signedIn, {
+    "/api/messages": () => ({ messages: [kept], more: false, none: false }),
+    [`${path}/open`]: () => change({ status: kept.status === "UNREAD" ? "READ" : kept.status }),
+    [`${path}/answered`]: ({ answered }) => change({ status: answered ? "ANSWERED" : "READ" }),
+    [`${path}/archived`]: ({ archived }) => change({ archived: archived as boolean }),
+    [`${path}/delete`]: null,
+    ...answers,
+  });
+  await openSection(page, "Messages");
+  await page.locator(".ad-liste a").first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(kept.name);
   return Object.assign(server, { kept: () => kept });
 }
 
@@ -787,6 +831,44 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await screens.etiquettes!(page);
     await button(page, "Changer le dessin de Finance").click();
     await expect(page.getByRole("dialog", { name: "Choisir un dessin" })).toBeVisible();
+  },
+  messages: async (page) => {
+    await pretend(page, signedIn);
+    await openSection(page, "Messages");
+    await expect(page.getByRole("link", { name: /Marc Oyono/ })).toBeVisible();
+    // « Hier » deviendrait une date demain : la photo ne doit pas changer.
+    await page.locator(".ad-ligne--message .ad-ligne-etat").evaluateAll((dates) => dates.forEach((date) => date.textContent !== "Répondu" && (date.textContent = "18 déc.")));
+  },
+  "messages-premier-jour": async (page) => {
+    await pretend(page, signedIn, { "/api/messages": { messages: [], more: false, none: true }, "/api/messages/unread": { count: 0 } });
+    await openSection(page, "Messages");
+    await expect(page.getByText("Aucun message pour l’instant.")).toBeVisible();
+  },
+  message: async (page) => {
+    await openLetter(page);
+  },
+  "message-repondu": async (page) => {
+    await openLetter(page, { status: "ANSWERED" });
+    await expect(page.locator(".ad-cachet")).toContainText("répondu");
+  },
+  "message-supprimer": async (page) => {
+    await openLetter(page);
+    await button(page, "Supprimer").click();
+    await expect(page.getByRole("dialog", { name: "Supprimer ce message" })).toBeVisible();
+  },
+  objets: async (page) => {
+    await openBox(page, "Objets du formulaire");
+    await expect(page.getByRole("dialog", { name: "Objets du formulaire" })).toBeVisible();
+  },
+  "objets-trop": async (page) => {
+    await screens.objets!(page);
+    for (const [french, english] of [["Une conférence", "Talk"], ["Un cours", "Class"]]) {
+      await button(page, "Ligne").click();
+      await page.locator(".ad-boite input:focus").fill(french!);
+      await page.locator(".ad-boite li:has(input:focus) input[name=english]").fill(english!);
+    }
+    await button(page, "Enregistrer").click();
+    await expect(page.getByRole("alert")).toHaveText("Gardez six objets au plus, «\u00a0Autre\u00a0» compris. Il y en a sept.");
   },
   reglages: async (page) => {
     await pretend(page, signedIn);
