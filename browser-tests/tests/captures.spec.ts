@@ -24,6 +24,22 @@ for (const { name, ...paths } of pages.filter((page) => ["contact", "composants"
   }
 }
 
+// Sur une page entière, la vapeur et les symboles sont trop petits pour faire échouer une comparaison : l'avatar a donc ses captures.
+for (const colorScheme of modes) {
+  for (const width of widths) {
+    test(`D-2.8, Q-06 : avatar immobile, ${colorScheme}, ${width} pixels`, async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", viewport: { width, height: 830 } });
+      const page = await context.newPage();
+      await page.goto("/fr");
+      await settle(page);
+      const steam = (await page.locator(".vapeur--immobile").boundingBox())!;
+      const clip = { x: steam.x - steam.width, y: steam.y - 20, width: steam.width * 2, height: steam.height + 60 };
+      await expect(page).toHaveScreenshot(`avatar-${colorScheme}-${width}.png`, { clip });
+      await context.close();
+    });
+  }
+}
+
 test("Menu du téléphone ouvert", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
