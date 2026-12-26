@@ -3,7 +3,7 @@
 
 .admin {
   /* Échelle de l'écran : 1 à 1440 px de large, de 0,94 à 1,12. --u vaut alors un pixel de la maquette. */
-  --s: clamp(0.94, min(tan(atan2(100vw, 1440px)), tan(atan2(max(100vh, 660px), 830px))), 1.12);
+  --s: clamp(0.94, min(tan(var(--angle-largeur)), tan(var(--angle-hauteur))), 1.12);
   --u: calc(1px * var(--s));
   --t: max(17px, calc(18 * var(--u)));
   --d: max(16px, calc(16 * var(--u)));

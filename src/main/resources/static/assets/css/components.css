@@ -2,9 +2,8 @@
    Les noms des classes sont ceux du design system. Un composant se corrige d'abord là-bas, puis ici. */
 
 :root {
-  /* Échelle de l'écran : 1 à 1440 px de large, de 0,79 à 1,5 (composant Page).
-     tan(atan2()) divise deux longueurs, ce que calc() ne sait pas faire partout. */
-  --s: clamp(0.79, min(tan(atan2(100vw, 1440px)), tan(atan2(max(100vh, 660px), 830px))), 1.5);
+  /* Échelle de l'écran : 1 à 1440 px de large, de 0,79 à 1,5 (composant Page). */
+  --s: clamp(0.79, min(tan(var(--angle-largeur)), tan(var(--angle-hauteur))), 1.5);
 
   /* Sur un écran large et bas, la page garde ses proportions et se centre. */
   --bord: calc(var(--marge) * var(--s) + max(0px, (100vw - 1440px * var(--s)) / 2));
@@ -851,7 +850,9 @@ main {
 
 @media (max-width: 1159.98px) {
   :root {
-    --s: min(tan(atan2(100vw, 390px)), 1.75);
+    /* Un écran étroit se compare à celui d'un téléphone. */
+    --angle-largeur: atan2(100vw, 390px);
+    --s: min(tan(var(--angle-largeur)), 1.75);
   }
 
   .pied {

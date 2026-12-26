@@ -1,6 +1,23 @@
 /* Jetons du design system. Une page prend un jeton, jamais une valeur écrite en dur. */
 
+/* L'échelle de l'écran est un rapport entre deux longueurs, que tan(atan2()) calcule dans tous les navigateurs.
+   L'angle passe par une propriété enregistrée : écrit d'un seul tenant, Safari 26 lit ses degrés comme des radians. */
+@property --angle-largeur {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 45deg;
+}
+@property --angle-hauteur {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 45deg;
+}
+
 :root {
+  /* L'écran de référence des maquettes : 1440 px de large, 830 px de haut. */
+  --angle-largeur: atan2(100vw, 1440px);
+  --angle-hauteur: atan2(max(100vh, 660px), 830px);
+
   /* Le mode de l'appareil, tant que le visiteur n'a rien choisi (Q-06). */
   color-scheme: light dark;
 
