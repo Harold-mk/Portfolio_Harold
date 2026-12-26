@@ -1,0 +1,13 @@
+name: Installer OSV-Scanner
+description: L'outil qui compare le projet à la liste publique des failles connues (SEC-25)
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: 2.8.0
+        SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+      run: |
+        curl -fsSL -o /tmp/osv-scanner "https://github.com/google/osv-scanner/releases/download/v${VERSION}/osv-scanner_linux_amd64"
+        echo "${SHA256}  /tmp/osv-scanner" | sha256sum --check
+        sudo install /tmp/osv-scanner /usr/local/bin/osv-scanner

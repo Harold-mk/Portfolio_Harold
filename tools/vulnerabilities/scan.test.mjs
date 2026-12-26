@@ -59,6 +59,15 @@ test("SEC-25 : un libvips ancien est refusé, et celui du site est bien reconnu"
   assert.throws(() => readLibvips("ARG LIBVIPS_VERSION=8.19.0"), /illisible/);
 });
 
+test("SEC-25 : chaque image fabriquée ici est contrôlée, à chaque envoi et chaque nuit", () => {
+  const built = [...readFileSync(join(root, "compose.yaml"), "utf8").matchAll(/^  ([\w-]+):\n(?:    .*\n)*?    build:/gm)].map((match) => `portfolio-${match[1]}:latest`);
+  assert.ok(built.length >= 6, built.join(", "));
+  for (const workflow of ["checks", "nightly"]) {
+    const text = readFileSync(join(root, `.github/workflows/${workflow}.yml`), "utf8");
+    for (const image of built) assert.ok(text.includes(image), `${workflow} : ${image}`);
+  }
+});
+
 test("SEC-26 : chaque famille d'outils est suivie chaque mois, avec 7 jours d'attente", () => {
   const settings = readFileSync(join(root, ".github/dependabot.yml"), "utf8");
   const updates = settings.slice(settings.indexOf("\nupdates:")).split(/\n  - package-ecosystem: /).slice(1);
