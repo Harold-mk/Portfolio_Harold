@@ -7,11 +7,13 @@ const LIMIT = 2000;
 const PORT = 9333;
 
 /** Le temps, en millisecondes, pour afficher le contenu principal sur un téléphone moyen et un réseau lent : la valeur du milieu de trois mesures. */
-async function mainContent(address: string): Promise<number> {
+async function mainContent(address: string, isAvatarExpected: boolean): Promise<number> {
   const times: number[] = [];
   for (let i = 0; i < 3; i++) {
     const result = await lighthouse(address, { port: PORT, onlyCategories: ["performance"], logLevel: "error" });
     times.push(result!.lhr.audits["largest-contentful-paint"]!.numericValue!);
+    // V-02 : la mesure de l'accueil compte bien les gestes de l'avatar.
+    expect(JSON.stringify(result!.lhr.audits["network-requests"]!.details).includes("/gestures-small/")).toBe(isAvatarExpected);
   }
   return Math.round(times.sort((a, b) => a - b)[1]!);
 }
@@ -61,7 +63,7 @@ test("Q-02, V-03 : le contenu principal s'affiche en moins de 2 secondes sur un 
     const browser = await chromium.launch({ args: [`--remote-debugging-port=${PORT}`] });
     const times: Record<string, number> = {};
     for (const path of ["/fr", "/fr/a-propos", "/fr/realisations", project!]) {
-      times[path] = await mainContent(site + path);
+      times[path] = await mainContent(site + path, path === "/fr");
     }
     await browser.close();
     await page.goto(admin);

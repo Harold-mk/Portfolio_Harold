@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { admin, call, categories, draw, project, screens, send, signInForReal, withAccount } from "./admin.ts";
-import { languages, modes, pages } from "./pages.ts";
+import { languages, modes, pages, settle } from "./pages.ts";
 import { emptySite, fillSite } from "./portfolio.ts";
 
 // Chaque écran est comparé à sa dernière version validée. Après un changement voulu :
@@ -15,7 +15,7 @@ for (const { name, ...paths } of pages.filter((page) => ["contact", "composants"
           const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", viewport: { width, height: 830 } });
           const page = await context.newPage();
           await page.goto(paths[language]);
-          await page.evaluate(() => document.fonts.ready);
+          await settle(page);
           await expect(page).toHaveScreenshot(`${name}-${language}-${colorScheme}-${width}.png`, { fullPage: true });
           await context.close();
         });
@@ -24,12 +24,28 @@ for (const { name, ...paths } of pages.filter((page) => ["contact", "composants"
   }
 }
 
+// Sur une page entière, la vapeur et les symboles sont trop petits pour faire échouer une comparaison : l'avatar a donc ses captures.
+for (const colorScheme of modes) {
+  for (const width of widths) {
+    test(`D-2.8, Q-06 : avatar immobile, ${colorScheme}, ${width} pixels`, async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", viewport: { width, height: 830 } });
+      const page = await context.newPage();
+      await page.goto("/fr");
+      await settle(page);
+      const steam = (await page.locator(".vapeur--immobile").boundingBox())!;
+      const clip = { x: steam.x - steam.width, y: steam.y - 20, width: steam.width * 2, height: steam.height + 60 };
+      await expect(page).toHaveScreenshot(`avatar-${colorScheme}-${width}.png`, { clip });
+      await context.close();
+    });
+  }
+}
+
 test("Menu du téléphone ouvert", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto("/fr/realisations");
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await settle(page);
   await expect(page).toHaveScreenshot("menu-telephone.png");
   await context.close();
 });
@@ -50,7 +66,7 @@ test("Q-03, Q-06 : accueil, À propos et Réalisations, dans les deux langues et
             for (const width of widths) {
               await visitor.setViewportSize({ width, height: 830 });
               await visitor.goto(paths[language], { waitUntil: "networkidle" });
-              await visitor.evaluate(() => document.fonts.ready);
+              await settle(visitor);
               await expect.soft(visitor).toHaveScreenshot(`${name}-${language}-${colorScheme}-${width}.png`, { fullPage: true });
             }
           }
@@ -91,7 +107,7 @@ test("Q-03, Q-06 : page d'un projet, dans les deux langues et les deux modes", a
           const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", viewport: { width, height: 830 }, baseURL: admin.replace("admin.", "") });
           const visitor = await context.newPage();
           await visitor.goto(path, { waitUntil: "networkidle" });
-          await visitor.evaluate(() => document.fonts.ready);
+          await settle(visitor);
           // Toutes les tailles sont comparées, même si la première a changé.
           await expect.soft(visitor).toHaveScreenshot(`projet-${language}-${colorScheme}-${width}.png`, { fullPage: true });
           await context.close();
@@ -120,7 +136,7 @@ for (const name of adminScreens) {
         await screens[name]!(page);
         // Un bouton survolé change de couleur : la souris attend dans un coin.
         await page.mouse.move(0, 0);
-        await page.evaluate(() => document.fonts.ready);
+        await settle(page);
         // Une boîte se pose sur l'écran : la page qui continue dessous ne se voit pas.
         const fullPage = (await page.getByRole("dialog").count()) === 0;
         await expect(page).toHaveScreenshot(`admin-${name}-${colorScheme}-${width}.png`, { fullPage });

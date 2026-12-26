@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { admin } from "./admin.ts";
 import { languages, pages } from "./pages.ts";
 
 const widths = [360, 390, 768, 1159, 1160, 1440];
@@ -26,6 +27,48 @@ for (const { name, ...paths } of pages) {
       }
     });
   }
+}
+
+test("Q-03 : l'échelle suit la taille de l'écran", async ({ page }) => {
+  await page.goto("/fr");
+  const wide = (width: number, height: number) => Math.min(1.5, Math.max(0.79, Math.min(width / 1440, Math.max(height, 660) / 830)));
+  const narrow = (width: number) => Math.min(width / 390, 1.75);
+  const cases = [
+    { width: 320, height: 568, scale: narrow(320) },
+    { width: 393, height: 695, scale: narrow(393) },
+    { width: 768, height: 1024, scale: narrow(768) },
+    { width: 1160, height: 830, scale: wide(1160, 830) },
+    { width: 1440, height: 600, scale: wide(1440, 600) },
+    { width: 1440, height: 830, scale: wide(1440, 830) },
+    { width: 1920, height: 1080, scale: wide(1920, 1080) },
+  ];
+  for (const { width, height, scale } of cases) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const ruler = document.createElement("div");
+          ruler.style.width = "calc(1000px * var(--s))";
+          document.body.append(ruler);
+          const measured = ruler.getBoundingClientRect().width / 1000;
+          ruler.remove();
+          return measured;
+        }), `à ${width} sur ${height} pixels`)
+      .toBeCloseTo(scale, 2);
+  }
+});
+
+// Le moteur de Safari utilisé ici est plus récent que celui des iPhone : il ne montre pas ce défaut, qui agrandissait tout le site.
+for (const address of ["/fr", admin]) {
+  test(`Q-03 : aucun angle n'est calculé d'un seul tenant, ${address}`, async ({ page }) => {
+    await page.goto(address);
+    const styles = await page.evaluate(() =>
+      Promise.all([...document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet]")].map(async ({ href }) => (await fetch(href)).text())),
+    );
+    const rules = styles.join("\n").replaceAll(/\/\*.*?\*\//gs, "");
+    expect(rules).toContain("atan2(");
+    expect(rules).not.toMatch(/\btan\(\s*atan2\(/);
+  });
 }
 
 test("Q-03 : tout ce qui se touche mesure au moins 44 pixels", async ({ page }) => {

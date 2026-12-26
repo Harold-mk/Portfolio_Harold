@@ -62,6 +62,7 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 
 - `src/main/resources/db/migration` : les changements de la base, un fichier daté par changement.
 - `src/main/resources/templates` et `static` : les pages et les styles, repris du design system du site.
+- `static/assets/avatar` et `static/assets/js/avatar*.js` : l'avatar de l'accueil. Son image fixe s'affiche avec la page. Les images de ses gestes, calculées d'avance, se chargent ensuite, en deux tailles.
 - `admin-ui` : les écrans de l'administration. Docker les fabrique avec le site.
 - `browser-tests` : les tests dans les navigateurs.
 - `tools` : le blocage des secrets et le contrôle des failles connues.
