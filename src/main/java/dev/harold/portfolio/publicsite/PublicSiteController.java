@@ -1,6 +1,7 @@
 package dev.harold.portfolio.publicsite;
 
 import dev.harold.portfolio.core.Language;
+import dev.harold.portfolio.core.message.ContactDesk;
 import dev.harold.portfolio.publicsite.PreparedPages.PreparedPage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,9 +27,11 @@ class PublicSiteController {
     private static final CacheControl FRESH = CacheControl.noCache();
 
     private final PreparedPages pages;
+    private final ContactDesk desk;
 
-    PublicSiteController(PreparedPages pages) {
+    PublicSiteController(PreparedPages pages, ContactDesk desk) {
         this.pages = pages;
+        this.desk = desk;
     }
 
     /**
@@ -48,6 +51,10 @@ class PublicSiteController {
     @GetMapping({"/{language:fr|en}", "/{language:fr|en}/{page}", "/{language:fr|en}/{page}/{project}"})
     ResponseEntity<byte[]> page(HttpServletRequest request) {
         PreparedPage page = pages.find(request.getRequestURI()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (page.isMarked()) {
+            // Cette page n'est que pour ce visiteur. Son navigateur peut la garder : en y revenant, il retrouve ce qu'il a écrit.
+            return ResponseEntity.ok().contentType(HTML).cacheControl(CacheControl.noCache().cachePrivate()).body(page.marked(desk.newMark()));
+        }
         return ResponseEntity.ok().contentType(HTML).cacheControl(FRESH).eTag(page.etag()).body(page.html());
     }
 }

@@ -18,7 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** L'aperçu de l'accueil, d'À propos, de Réalisations et du blog, avec les textes en cours (A-06). */
+/** L'aperçu de l'accueil, d'À propos, de Réalisations, du blog et de Contact, avec les textes en cours (A-06). */
 class PagePreviewTests extends AdminTest {
 
     private static final Pattern IMAGE = Pattern.compile("src=\"(/[a-z/]*images/[^\"]+)\"");
@@ -44,7 +44,7 @@ class PagePreviewTests extends AdminTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"HOME, /fr, /en", "ABOUT, /fr/a-propos, /en/about", "WORK, /fr/realisations, /en/work", "BLOG, /fr/blog, /en/blog"})
+    @CsvSource({"HOME, /fr, /en", "ABOUT, /fr/a-propos, /en/about", "WORK, /fr/realisations, /en/work", "BLOG, /fr/blog, /en/blog", "CONTACT, /fr/contact, /en/contact"})
     @DisplayName("A-06, R-19 : l'aperçu d'une page montre la dernière phrase écrite, le site garde l'ancienne")
     void lastSentence(String page, String french, String english) {
         Map<String, Object> texts = texts(page);
@@ -65,7 +65,7 @@ class PagePreviewTests extends AdminTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"HOME", "ABOUT", "WORK", "BLOG"})
+    @ValueSource(strings = {"HOME", "ABOUT", "WORK", "BLOG", "CONTACT"})
     @DisplayName("SEC-07, SEC-10, SEC-13 : l'aperçu d'une page suit les mêmes règles que celui d'un projet")
     void previewIsPrivate(String page) {
         Map<String, Object> texts = texts(page);
@@ -85,14 +85,22 @@ class PagePreviewTests extends AdminTest {
     }
 
     @Test
-    @DisplayName("A-06 : l'aperçu d'une page jamais écrite s'ouvre, celui d'une page inconnue ou pas encore construite est introuvable")
+    @DisplayName("A-06 : l'aperçu d'une page jamais écrite s'ouvre, celui d'une page inconnue est introuvable")
     void otherPreviews() {
-        for (String page : List.of("HOME", "ABOUT", "WORK", "BLOG")) {
+        for (String page : List.of("HOME", "ABOUT", "WORK", "BLOG", "CONTACT")) {
             assertThat(harold.get("/fr/apercu/pages/" + page).status()).as(page).isEqualTo(200);
         }
-        for (String page : List.of("CONTACT", "COMPONENTS", "home", "autre")) {
+        for (String page : List.of("COMPONENTS", "home", "autre")) {
             assertThat(harold.get("/fr/apercu/pages/" + page).status()).as(page).isEqualTo(404);
         }
+    }
+
+    @Test
+    @DisplayName("A-06 : le formulaire de l'aperçu ne mène nulle part")
+    void previewedForm() {
+        String body = harold.get("/fr/apercu/pages/CONTACT").body();
+        assertThat(body).contains("data-form").doesNotContain("action=");
+        assertThat(visitor().get("/fr/contact").body()).contains("action=\"/fr/contact\"");
     }
 
     @Test

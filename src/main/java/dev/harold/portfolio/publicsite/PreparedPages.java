@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -23,6 +24,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.thymeleaf.context.Context;
 
 /**
  * Les pages du site, prêtes avant d'être demandées (R-08). Elles restent en mémoire : une visite ne lit pas la base.
@@ -33,10 +35,33 @@ import org.springframework.transaction.event.TransactionalEventListener;
 class PreparedPages {
 
     /**
-     * @param etag   l'empreinte de la page : un navigateur qui l'a déjà ne la reçoit pas une deuxième fois
-     * @param shared le nom de l'image de son lien partagé, si elle a la sienne
+     * @param etag    l'empreinte de la page : un navigateur qui l'a déjà ne la reçoit pas une deuxième fois
+     * @param shared  le nom de l'image de son lien partagé, si elle a la sienne
+     * @param context ce qui a rempli la page, si elle répond à un formulaire
      */
-    record PreparedPage(byte[] html, String etag, Optional<String> shared) {
+    record PreparedPage(byte[] html, String etag, Optional<String> shared, Optional<Context> context) {
+
+        /** SEC-11 : une page qui porte un formulaire reçoit une marque neuve à chaque visite. Le reste ne change pas. */
+        boolean isMarked() {
+            return context.isPresent();
+        }
+
+        byte[] marked(String mark) {
+            byte[] page = html.clone();
+            byte[] written = mark.getBytes(StandardCharsets.US_ASCII);
+            System.arraycopy(written, 0, page, placeOfMark(), written.length);
+            return page;
+        }
+
+        private int placeOfMark() {
+            byte[] blank = SitePages.BLANK_MARK.getBytes(StandardCharsets.US_ASCII);
+            for (int i = 0; i <= html.length - blank.length; i++) {
+                if (Arrays.equals(html, i, i + blank.length, blank, 0, blank.length)) {
+                    return i;
+                }
+            }
+            throw new IllegalStateException("Cette page n'a pas de place pour sa marque");
+        }
     }
 
     /**
@@ -115,8 +140,9 @@ class PreparedPages {
             boolean failed = false;
             for (PublicPages.Sheet sheet : source.all()) {
                 try {
-                    byte[] html = sheet.content().get().getBytes(StandardCharsets.UTF_8);
-                    pages.put(sheet.path(), new PreparedPage(html, etag(html), sheet.shared()));
+                    PublicPages.Written written = sheet.content().get();
+                    byte[] html = written.html().getBytes(StandardCharsets.UTF_8);
+                    pages.put(sheet.path(), new PreparedPage(html, etag(html), sheet.shared(), written.context()));
                 } catch (RuntimeException failure) {
                     LOG.error("La page {} n'a pas pu être préparée. Sa dernière version reste en ligne.", sheet.path(), failure);
                     failed = true;

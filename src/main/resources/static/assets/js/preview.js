@@ -8,3 +8,12 @@ document.addEventListener(
   },
   true,
 );
+// Son formulaire n'envoie rien.
+document.addEventListener(
+  "submit",
+  (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  },
+  true,
+);

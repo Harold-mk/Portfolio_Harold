@@ -2,6 +2,9 @@ package dev.harold.portfolio.publicsite;
 
 import dev.harold.portfolio.core.Language;
 import dev.harold.portfolio.core.media.CurriculumVitae;
+import dev.harold.portfolio.core.message.ContactDesk;
+import dev.harold.portfolio.core.message.ContactForm;
+import dev.harold.portfolio.core.message.MessageSubjects;
 import dev.harold.portfolio.core.page.EditablePage;
 import dev.harold.portfolio.core.page.PageContent;
 import dev.harold.portfolio.core.page.Pages;
@@ -9,11 +12,11 @@ import dev.harold.portfolio.core.profile.Domain;
 import dev.harold.portfolio.core.profile.Skill;
 import dev.harold.portfolio.core.profile.Skills;
 import dev.harold.portfolio.core.project.Project;
+import dev.harold.portfolio.core.settings.SiteSettings;
+import dev.harold.portfolio.core.settings.SiteSettings.Setting;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -28,8 +31,10 @@ public class SitePages {
     /** Une page que Harold n'a pas encore écrite. */
     private static final PageContent NOTHING = new PageContent(Map.of(), true);
 
-    /** Les pages déjà construites. Le contact aura son aperçu avec sa page. */
-    private static final Set<EditablePage> BUILT = EnumSet.of(EditablePage.HOME, EditablePage.ABOUT, EditablePage.WORK, EditablePage.BLOG);
+    /** Le gabarit de la page Contact. */
+    static final String CONTACT = "pages/contact";
+    /** La place de la marque, dans la page préparée. Elle a la longueur d'une marque, donc rien d'autre ne bouge. */
+    static final String BLANK_MARK = "-".repeat(ContactDesk.MARK_LENGTH);
 
     private final Pages pages;
     private final PageFrame frame;
@@ -38,8 +43,11 @@ public class SitePages {
     private final Skills skills;
     private final Career career;
     private final CurriculumVitae cv;
+    private final MessageSubjects subjects;
+    private final SiteSettings settings;
 
-    SitePages(Pages pages, PageFrame frame, ProjectPages projects, ArticlePages articles, Skills skills, Career career, CurriculumVitae cv) {
+    SitePages(Pages pages, PageFrame frame, ProjectPages projects, ArticlePages articles, Skills skills, Career career, CurriculumVitae cv, MessageSubjects subjects,
+              SiteSettings settings) {
         this.pages = pages;
         this.frame = frame;
         this.projects = projects;
@@ -47,6 +55,8 @@ public class SitePages {
         this.skills = skills;
         this.career = career;
         this.cv = cv;
+        this.subjects = subjects;
+        this.settings = settings;
     }
 
     /** La page en ligne. @return le nom de son gabarit */
@@ -59,15 +69,12 @@ public class SitePages {
      *
      * @param folder l'adresse des images dans l'administration
      * @param paths  les adresses de l'aperçu, pour le lien qui change la langue
-     * @return le nom du gabarit, ou rien si cette page n'est pas encore construite
+     * @return le nom du gabarit
      */
-    public Optional<String> preview(Model model, EditablePage edited, Language language, String folder, Map<Language, String> paths) {
-        if (!BUILT.contains(edited)) {
-            return Optional.empty();
-        }
+    public String preview(Model model, EditablePage edited, Language language, String folder, Map<Language, String> paths) {
         SitePage page = SitePage.valueOf(edited.name());
         frame.fillPreview(model, language, page, frame.signed(frame.name(page, language), language), paths);
-        return Optional.of(fill(model, page, pages.get(edited).draft(), language, folder));
+        return fill(model, page, pages.get(edited).draft(), language, folder);
     }
 
     private String fill(Model model, SitePage page, PageContent content, Language language, String folder) {
@@ -90,6 +97,11 @@ public class SitePages {
             case BLOG -> {
                 model.addAttribute("blog", articles.blog(title, Words.of(content.text(EditablePage.PHRASE), language), language, folder));
                 yield "pages/blog";
+            }
+            case CONTACT -> {
+                model.addAttribute("contact", contact(content, title, language));
+                model.addAttribute("reply", ContactReply.blank(BLANK_MARK));
+                yield CONTACT;
             }
             default -> {
                 model.addAttribute("heading", title.text());
@@ -158,6 +170,15 @@ public class SitePages {
         PageContent home = online(EditablePage.HOME);
         return new WorkPage(title, Words.of(content.text(EditablePage.PHRASE), language), projects.filters(kinds, language), cards, career.experiences(language),
                 home != NOTHING && home.searchShown(), Words.of(online(EditablePage.ABOUT).text(EditablePage.INTERNSHIP + EditablePage.DETAIL), language));
+    }
+
+    // ---------- contact ----------
+
+    private ContactPage contact(PageContent content, Words title, Language language) {
+        return new ContactPage(title, Words.of(content.text(EditablePage.PHRASE), language),
+                subjects.all().stream().map(subject -> new ContactPage.Choice(subject.id(), Words.of(subject.name(), language).text(), subject.other())).toList(),
+                settings.get(Setting.EMAIL), settings.get(Setting.LINKEDIN), settings.get(Setting.GITHUB), cv.current().isPresent(),
+                new ContactPage.Longest(ContactForm.LONGEST_LINE, ContactForm.LONGEST_EMAIL, ContactForm.LONGEST_MESSAGE));
     }
 
     private PageContent online(EditablePage page) {

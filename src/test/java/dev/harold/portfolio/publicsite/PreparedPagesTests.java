@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import dev.harold.portfolio.TestClock;
 import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.publicsite.PublicPages.Sheet;
+import dev.harold.portfolio.publicsite.PublicPages.Written;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -31,7 +32,7 @@ class PreparedPagesTests {
     }
 
     private static Sheet sheet(String path, String content) {
-        return new Sheet(path, () -> content, Optional.empty());
+        return new Sheet(path, () -> new Written(content, Optional.empty()), Optional.empty());
     }
 
     private static Sheet broken(String path) {

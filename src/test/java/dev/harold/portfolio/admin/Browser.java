@@ -68,6 +68,14 @@ final class Browser {
         return send("POST", path, JSON.writeValueAsString(body));
     }
 
+    /** Envoie un formulaire du site public. @param accept ce que le navigateur attend : une page, ou la réponse que lit le script */
+    Answer submit(String path, String accept, Map<String, String> fields) {
+        String body = fields.entrySet().stream()
+                .map(field -> URLEncoder.encode(field.getKey(), StandardCharsets.UTF_8) + "=" + URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8))
+                .collect(Collectors.joining("&"));
+        return send(request(path).POST(HttpRequest.BodyPublishers.ofString(body)).header("Accept", accept).header("Content-Type", "application/x-www-form-urlencoded"));
+    }
+
     Answer send(String method, String path, String body) {
         var request = request(path).method(method, HttpRequest.BodyPublishers.ofString(body)).header("Content-Type", "application/json");
         if (token != null) {
