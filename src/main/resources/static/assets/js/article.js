@@ -185,8 +185,10 @@ const finish = () => {
   document.fonts.ready.then(place);
   const charts = [...text.querySelectorAll("[data-chart]")];
   if (charts.length) {
-    import(text.dataset.chartScript).then(({ chart }) =>
-      charts.forEach((figure) => chart(figure.querySelector("[data-frame]"), JSON.parse(figure.dataset.chart))),
+    import(text.dataset.chartScript).then(
+      ({ chart }) => charts.forEach((figure) => chart(figure.querySelector("[data-frame]"), JSON.parse(figure.dataset.chart))),
+      // Le script n'est pas arrivé : le tableau des valeurs prend la place du dessin.
+      () => charts.forEach((figure) => figure.classList.add("graphique--tableau")),
     );
   }
 };
