@@ -1,0 +1,206 @@
+/* Le blog, et les composants du design system qui le forment : ArticleUne et LigneArticle. */
+
+.blog-tete {
+  position: relative;
+}
+.savoir {
+  position: absolute;
+  right: var(--bord);
+  bottom: calc(6px * var(--s));
+  font-size: calc(38px * var(--s));
+}
+.savoir .integrale {
+  height: 1.75em;
+  margin: 0 0.12em 0 0.16em;
+  vertical-align: -0.6em;
+}
+.blog-vide {
+  margin: calc(84px * var(--s)) var(--bord) 0;
+  font-size: calc(29px * var(--s));
+  letter-spacing: -0.02em;
+}
+
+/* ---------- ArticleUne : le dernier article ---------- */
+
+.une {
+  display: grid;
+  grid-template-columns: minmax(0, 784fr) minmax(0, 424fr);
+  gap: calc(var(--gouttiere) * var(--s));
+  align-items: end;
+  margin-top: calc(46px * var(--s));
+  text-decoration: none;
+}
+.une h3 {
+  margin-top: calc(10px * var(--s));
+  font-size: calc(52px * var(--s));
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.une p {
+  margin-top: calc(16px * var(--s));
+  font-size: max(17px, calc(20px * var(--s)));
+  line-height: 1.48;
+  color: var(--gris-doux);
+  text-wrap: pretty;
+}
+.une .meta {
+  margin-top: calc(20px * var(--s));
+}
+.une .note {
+  rotate: -4deg;
+}
+
+/* ---------- LigneArticle, rangées par mois ---------- */
+
+.mois-liste {
+  margin-top: calc(104px * var(--s));
+}
+.mois-liste--tri {
+  margin-top: calc(52px * var(--s));
+}
+.mois:not([hidden]) ~ .mois {
+  margin-top: calc(72px * var(--s));
+}
+.mois-liste--tri .mois:not([hidden]) ~ .mois {
+  margin-top: calc(30px * var(--s));
+}
+.mois h3 {
+  position: sticky;
+  top: calc(28px * var(--s));
+  align-self: start;
+  padding-top: calc(20px * var(--s));
+  font-size: calc(40px * var(--s));
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.mois h3 span {
+  color: var(--gris-moyen);
+  font-weight: 500;
+}
+.mois li {
+  border-top: var(--trait-filet) solid var(--filet);
+}
+.mois li:not([hidden], li:not([hidden]) ~ li) {
+  border-color: var(--encre);
+}
+/* Avec JavaScript, les articles suivants attendent leur bouton. */
+@media (scripting: enabled) {
+  .mois-liste:not([data-ready]) :is([data-later], .mois:not(:has(li:not([hidden], [data-later])))) {
+    display: none;
+  }
+}
+.article {
+  display: grid;
+  grid-template-columns: calc(112px * var(--s)) minmax(0, 1fr);
+  column-gap: calc(44px * var(--s));
+  align-items: start;
+  padding: calc(var(--ligne-haut) * var(--s)) 0 calc(28px * var(--s));
+  text-decoration: none;
+}
+.article .vignette {
+  margin-top: calc(2px * var(--s));
+}
+.article h4 {
+  font-size: calc(31px * var(--s));
+  line-height: 1.18;
+  letter-spacing: -0.036em;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.article h4 span,
+.une h3 span {
+  text-decoration: underline transparent var(--trait-survol);
+  text-underline-offset: 0.16em;
+  transition: text-decoration-color var(--rapide);
+}
+.article:hover h4 span,
+.une:hover h3 span {
+  text-decoration-color: var(--bleu);
+}
+.article p {
+  max-width: 36em;
+  margin-top: calc(8px * var(--s));
+  font-size: max(16px, calc(19px * var(--s)));
+  line-height: 1.46;
+  color: var(--gris-doux);
+  text-wrap: pretty;
+}
+.article .meta {
+  margin-top: calc(12px * var(--s));
+}
+
+/* ---------- téléphone et tablette ---------- */
+
+@media (max-width: 1159.98px) {
+  .savoir {
+    position: static;
+    display: block;
+    width: max-content;
+    margin: 14px var(--marge-tel) 0;
+    font-size: 26px;
+    rotate: -2deg;
+  }
+  .blog-vide {
+    margin: 48px var(--marge-tel) 0;
+    font-size: 22px;
+  }
+  .une {
+    display: block;
+    margin-top: 30px;
+  }
+  .une > :last-child {
+    margin-top: 16px;
+  }
+  .une h3 {
+    margin-top: 4px;
+    font-size: clamp(33px, calc(5.6 * 1vw), 46px);
+  }
+  .une p {
+    max-width: 36em;
+    margin-top: 12px;
+    font-size: clamp(17px, calc(2.4 * 1vw), 20px);
+  }
+  .une .meta {
+    margin-top: 14px;
+  }
+  .mois-liste {
+    margin-top: 64px;
+  }
+  .mois-liste--tri {
+    margin-top: 34px;
+  }
+  .mois:not([hidden]) ~ .mois {
+    margin-top: 52px;
+  }
+  .mois-liste--tri .mois:not([hidden]) ~ .mois {
+    margin-top: 26px;
+  }
+  .mois h3 {
+    position: static;
+    padding: 0 0 14px;
+    font-size: clamp(27px, calc(4.4 * 1vw), 38px);
+  }
+  .article {
+    grid-template-columns: 74px minmax(0, 1fr);
+    column-gap: 20px;
+    padding: 20px 0 22px;
+  }
+  .article h4 {
+    font-size: clamp(23px, calc(3.4 * 1vw), 29px);
+  }
+  .article p {
+    margin-top: 7px;
+    font-size: 17px;
+  }
+  .article .meta {
+    margin-top: 10px;
+  }
+  .article .duree-mot {
+    display: none;
+  }
+}

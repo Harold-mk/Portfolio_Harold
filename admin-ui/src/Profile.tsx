@@ -4,6 +4,7 @@ import { PlusIcon } from "./icons";
 import { MilestoneBox } from "./MilestoneBox";
 import { Filters, Title } from "./parts";
 import { type Domain, KINDS, type Milestone, newMilestone, period } from "./career";
+import type { ArticleRow } from "./ArticleList";
 import type { Row } from "./ProjectList";
 import { type EditedSkill, SkillBox } from "./SkillBox";
 import { explain } from "./texts";
@@ -23,18 +24,21 @@ export function Profile({ paused, onToast }: ProfileProps) {
   const [domains, setDomains] = useState<Domain[] | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [projects, setProjects] = useState<Row[]>([]);
+  const [articles, setArticles] = useState<ArticleRow[]>([]);
   const [skill, setSkill] = useState<EditedSkill | null>(null);
   const [milestone, setMilestone] = useState<Milestone | null>(null);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
     try {
-      const [allDomains, allMilestones, allProjects] = await Promise.all([
+      const [allDomains, allMilestones, allProjects, allArticles] = await Promise.all([
         get<Domain[]>("/api/domains"),
         get<Milestone[]>("/api/milestones"),
         get<Row[]>("/api/projects"),
+        get<ArticleRow[]>("/api/articles"),
       ]);
       setMilestones(allMilestones);
       setProjects(allProjects);
+      setArticles(allArticles);
       setDomains(allDomains);
       setError("");
     } catch {
@@ -52,7 +56,7 @@ export function Profile({ paused, onToast }: ProfileProps) {
   const add = () => {
     if (tab === "SKILLS") {
       const { id, skills } = domains![0]!;
-      setSkill({ id: null, name: { fr: "", en: "" }, domain: id, place: skills.length, projects: [] });
+      setSkill({ id: null, name: { fr: "", en: "" }, domain: id, place: skills.length, projects: [], article: null });
     } else {
       setMilestone(newMilestone(tab === "EDUCATIONS" ? "EDUCATION" : "INTERNSHIP"));
     }
@@ -85,12 +89,12 @@ export function Profile({ paused, onToast }: ProfileProps) {
                 <h2>{name.fr}</h2>
                 {skills.length > 0 ? (
                   <ul className="ad-mots">
-                    {skills.map(({ id: skillId, name: skillName, projects: used, used: online }, place) => (
+                    {skills.map(({ id: skillId, name: skillName, projects: used, article, used: online }, place) => (
                       <li key={skillId}>
                         <button
                           type="button"
                           className={online ? "ad-mot--relie" : undefined}
-                          onClick={() => setSkill({ id: skillId, name: skillName, domain: id, place, projects: used })}
+                          onClick={() => setSkill({ id: skillId, name: skillName, domain: id, place, projects: used, article })}
                         >
                           {skillName.fr}
                           {online && <span className="lu">, reliée à un projet</span>}
@@ -127,7 +131,7 @@ export function Profile({ paused, onToast }: ProfileProps) {
         </ul>
       )}
       {skill && !paused && (
-        <SkillBox skill={skill} domains={domains!} projects={projects} onChange={setSkill} onDone={done} onClose={() => setSkill(null)} />
+        <SkillBox skill={skill} domains={domains!} projects={projects} articles={articles} onChange={setSkill} onDone={done} onClose={() => setSkill(null)} />
       )}
       {milestone && !paused && (
         <MilestoneBox milestone={milestone} onChange={setMilestone} onDone={done} onClose={() => setMilestone(null)} />

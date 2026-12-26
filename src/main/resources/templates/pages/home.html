@@ -64,6 +64,20 @@
             </a>
         </div>
     </section>
+
+    <section class="section" aria-labelledby="derniers" th:unless="${home.articles().isEmpty()}" th:with="french=${language.code() == 'fr' ? null : 'fr'}">
+        <div class="tete">
+            <h2 class="titre-section titre-phares" id="derniers"><th:block th:text="#{home.latest}">Mes derniers articles</th:block><em class="note note--expo" th:if="${french}"><i th:text="#{home.in-french}">in French</i></em></h2>
+            <a class="lien" th:href="${pages.BLOG.path(language)}" th:text="#{home.all-articles}">Aller au blog</a>
+        </div>
+        <ul class="liste derniers">
+            <li th:each="card : ${home.articles()}"><a class="article--court" th:href="${card.path()}">
+                <svg th:replace="~{fragments/drawings :: tag(${card.drawing()})}"></svg>
+                <b><th:block th:if="${french}"><span th:lang="${french}" th:text="${card.title()}">Un article</span></th:block><th:block th:unless="${french}" th:text="${card.title()}">Un article</th:block><em class="note note--nouveau" th:if="${card.recent()}"><i th:text="#{blog.new}">nouveau</i></em></b>
+                <small th:lang="${french}" th:text="${card.tags()}">Finance</small>
+            </a></li>
+        </ul>
+    </section>
 </div>
 </body>
 </html>

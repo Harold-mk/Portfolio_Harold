@@ -304,6 +304,36 @@
   clip-path: inset(-60% 106% -60% -8%);
 }
 
+/* ---------- LigneArticle courte ---------- */
+
+.derniers {
+  margin-top: calc(34px * var(--s));
+}
+.article--court {
+  display: grid;
+  grid-template-columns: calc(112px * var(--s)) minmax(0, 1fr) auto;
+  column-gap: calc(46px * var(--s));
+  align-items: center;
+  padding: calc(22px * var(--s)) 0;
+  text-decoration: none;
+}
+.article--court b {
+  font-size: calc(35px * var(--s));
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+.article--court small {
+  font-size: 16px;
+  color: var(--gris-doux);
+}
+.article--court .note {
+  margin-left: 0.5em;
+  font-size: 0.72em;
+  translate: 0 -0.35em;
+}
+
 /* ---------- CartePhare ---------- */
 
 .titre-phares {
@@ -493,6 +523,25 @@
   }
   .domaines-courts .note {
     display: none;
+  }
+  .derniers {
+    margin-top: 20px;
+  }
+  .article--court {
+    grid-template-columns: 74px minmax(0, 1fr);
+    column-gap: 20px;
+    padding: 18px 0;
+  }
+  .article--court b {
+    font-size: clamp(21px, calc(3.4 * 1vw), 29px);
+  }
+  .article--court small {
+    grid-column: 2;
+    margin-top: 4px;
+  }
+  .article--court .note {
+    margin-left: 0.4em;
+    font-size: 0.86em;
   }
   .note--expo {
     right: 0;

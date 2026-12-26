@@ -63,12 +63,13 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 - `src/main/resources/db/migration` : les changements de la base, un fichier daté par changement.
 - `src/main/resources/templates` et `static` : les pages et les styles, repris du design system du site.
 - `static/assets/avatar` et `static/assets/js/avatar*.js` : l'avatar de l'accueil. Son image fixe s'affiche avec la page. Les images de ses gestes, calculées d'avance, se chargent ensuite, en deux tailles.
-- `admin-ui` : les écrans de l'administration. Docker les fabrique avec le site.
+- `static/assets/js/chart.js` : les graphiques des articles. Le même script les trace sur le site, dans l'aperçu et dans l'éditeur.
+- `admin-ui` : les écrans de l'administration. Docker les fabrique avec le site. L'éditeur d'un article ne se charge qu'à son ouverture.
 - `browser-tests` : les tests dans les navigateurs.
 - `tools` : le blocage des secrets et le contrôle des failles connues.
 - `database` et `mail` : les images de PostgreSQL et de la messagerie d'essai, avec leurs corrections de sécurité.
 
-Construit avec Spring Boot, Spring Security, Thymeleaf, React, PostgreSQL, libvips, PDFBox, Playwright et Lighthouse.
+Construit avec Spring Boot, Spring Security, Thymeleaf, React, Tiptap, KaTeX, OWASP Java HTML Sanitizer, PostgreSQL, libvips, PDFBox, Playwright et Lighthouse.
 
 ## Licences
 

@@ -9,6 +9,8 @@ public class RefusedChangeException extends RuntimeException {
     public enum Reason {
         /** V-12 : une catégorie retirée est la seule de ces projets. */
         ONLY_CATEGORY,
+        /** V-12 : une étiquette retirée est la seule de ces articles. */
+        ONLY_TAG,
         /** Un domaine retiré contient encore ces compétences. */
         DOMAIN_IN_USE,
         /** Q-05 : cette page a déjà la même description pour Google. */

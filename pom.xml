@@ -25,6 +25,7 @@
         <zxing.version>3.5.4</zxing.version>
         <vips-ffm.version>1.11.2</vips-ffm.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <html-sanitizer.version>20261226.1</html-sanitizer.version>
     </properties>
 
     <dependencyManagement>
@@ -101,6 +102,13 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+        </dependency>
+
+        <!-- Articles : ne garde que les mises en forme permises (SEC-07) -->
+        <dependency>
+            <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
+            <artifactId>owasp-java-html-sanitizer</artifactId>
+            <version>${html-sanitizer.version}</version>
         </dependency>
 
         <!-- Alertes par e-mail -->

@@ -24,9 +24,18 @@ public record AboutPage(Words title, Words phrase, boolean hasCv, List<Words.Par
     /**
      * R-21 : ce qu'un projet en ligne prouve, puis le reste.
      *
-     * @param known les noms des compétences sans projet en ligne
+     * @param known les compétences sans projet en ligne
      */
-    public record SkillDomain(String name, List<ProvenSkill> proven, List<String> known) {
+    public record SkillDomain(String name, List<ProvenSkill> proven, List<KnownSkill> known) {
+
+        /** Un mot souligné mène à un article : le domaine l'explique alors. */
+        public boolean hasArticle() {
+            return known.stream().anyMatch(skill -> skill.article() != null);
+        }
+    }
+
+    /** @param article l'adresse de l'article en ligne qui en parle, ou rien */
+    public record KnownSkill(String name, String article) {
     }
 
     public record ProvenSkill(String name, List<ProjectCard> projects) {

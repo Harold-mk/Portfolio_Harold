@@ -33,14 +33,14 @@ class ProfileController {
     }
 
     /** @param used R-21 : elle est reliée à un projet en ligne */
-    record SkillView(UUID id, Text name, List<UUID> projects, boolean used) {
+    record SkillView(UUID id, Text name, List<UUID> projects, UUID article, boolean used) {
     }
 
     record DomainsForm(List<Domain> domains) {
     }
 
     /** @param place sa place dans son domaine, à partir de zéro */
-    record SkillForm(UUID domain, Text name, List<UUID> projects, Integer place) {
+    record SkillForm(UUID domain, Text name, List<UUID> projects, UUID article, Integer place) {
     }
 
     private final Skills skills;
@@ -62,7 +62,7 @@ class ProfileController {
         List<Skill> all = skills.all();
         return skills.domains().stream()
                 .map(domain -> new DomainView(domain.id(), domain.name(), domain.formula(), all.stream().filter(skill -> skill.domain().equals(domain.id()))
-                        .map(skill -> new SkillView(skill.id(), skill.name(), skill.projects(), skill.isUsedIn(online))).toList()))
+                        .map(skill -> new SkillView(skill.id(), skill.name(), skill.projects(), skill.article(), skill.isUsedIn(online))).toList()))
                 .toList();
     }
 
@@ -92,7 +92,7 @@ class ProfileController {
         Texts.of(json.writeValueAsString(form));
         List<UUID> used = form.projects() == null ? List.of() : form.projects().stream().filter(Objects::nonNull).toList();
         int place = form.place() == null ? Integer.MAX_VALUE : form.place();
-        skills.save(new Skill(id, form.domain(), form.name(), used), place, RequestVisitor.of(request).deviceName());
+        skills.save(new Skill(id, form.domain(), form.name(), used, form.article()), place, RequestVisitor.of(request).deviceName());
         return domains();
     }
 

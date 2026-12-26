@@ -13,9 +13,10 @@ interface BarProps {
   /** Le nom de la liste d'où l'on vient. */
   from: string;
   onBack: () => void;
-  language: Language;
-  onLanguage: (language: Language) => void;
-  toTranslate: number;
+  /** Rien pour un contenu écrit en français seulement. */
+  language?: Language;
+  onLanguage?: (language: Language) => void;
+  toTranslate?: number;
   saving: Saving;
   /** L'heure du dernier enregistrement, montrée au survol. */
   savedAt: Date | null;
@@ -25,7 +26,7 @@ interface BarProps {
 
 const STATES: Record<Saving, string> = { SAVED: "Enregistré", SAVING: "Enregistrement…", UNSAVED: "Non enregistré" };
 
-export function EditorBar({ from, onBack, language, onLanguage, toTranslate, saving, savedAt, problem, children }: BarProps) {
+export function EditorBar({ from, onBack, language, onLanguage, toTranslate = 0, saving, savedAt, problem, children }: BarProps) {
   return (
     <>
       <header className="ad-barre ad-noir">
@@ -33,25 +34,27 @@ export function EditorBar({ from, onBack, language, onLanguage, toTranslate, sav
           <BackIcon />
           {from}
         </button>
-        <Filters
-          label="Langue de saisie"
-          choices={{
-            fr: "Français",
-            en: (
-              <>
-                English
-                {toTranslate > 0 && (
-                  <>
-                    <span className="ad-point" />
-                    <span className="lu">, {toTranslate} à traduire</span>
-                  </>
-                )}
-              </>
-            ),
-          }}
-          value={language}
-          onChange={onLanguage}
-        />
+        {language && onLanguage && (
+          <Filters
+            label="Langue de saisie"
+            choices={{
+              fr: "Français",
+              en: (
+                <>
+                  English
+                  {toTranslate > 0 && (
+                    <>
+                      <span className="ad-point" />
+                      <span className="lu">, {toTranslate} à traduire</span>
+                    </>
+                  )}
+                </>
+              ),
+            }}
+            value={language}
+            onChange={onLanguage}
+          />
+        )}
         <div className="ad-actions">
           <span className="ad-heure" role="status" title={savedAt ? `à ${time(savedAt)}` : undefined}>
             {saving === "UNSAVED" && <span className="ad-point" aria-hidden="true" />}

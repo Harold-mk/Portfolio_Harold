@@ -5,6 +5,8 @@ export interface Skill {
   id: string;
   name: Text;
   projects: string[];
+  /** L'article qui l'explique, ouvert par « Mes connaissances ». */
+  article: string | null;
   /** R-21 : elle est reliée à un projet en ligne. */
   used: boolean;
 }

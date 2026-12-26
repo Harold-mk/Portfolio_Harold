@@ -1,6 +1,7 @@
 import { type Page, chromium, expect, test } from "@playwright/test";
 import lighthouse from "lighthouse";
 import { admin, signInForReal, withAccount } from "./admin.ts";
+import { fillBlog, written } from "./blog.ts";
 import { emptySite, fillSite } from "./portfolio.ts";
 
 const LIMIT = 2000;
@@ -49,10 +50,13 @@ async function busyPicture(page: Page): Promise<Buffer> {
 
 // Ce test tourne seul, après tous les autres : ils fausseraient ses mesures.
 test("Q-02, V-03 : le contenu principal s'affiche en moins de 2 secondes sur un téléphone", async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   await withAccount(async () => {
     await signInForReal(page);
-    await fillSite(page, await busyPicture(page));
+    const picture = await busyPicture(page);
+    await fillSite(page, picture);
+    // Le premier article a des formules, un graphique et cinq images.
+    const [article] = await fillBlog(page, written.length, picture);
     const site = admin.replace("admin.", "");
     await page.goto(`${site}/fr/realisations`);
     const project = await page.locator("[data-cards] a").first().getAttribute("href");
@@ -62,7 +66,7 @@ test("Q-02, V-03 : le contenu principal s'affiche en moins de 2 secondes sur un 
     expect((await (await page.request.get(site + usual)).body()).length).toBeGreaterThan(45_000);
     const browser = await chromium.launch({ args: [`--remote-debugging-port=${PORT}`] });
     const times: Record<string, number> = {};
-    for (const path of ["/fr", "/fr/a-propos", "/fr/realisations", project!]) {
+    for (const path of ["/fr", "/fr/a-propos", "/fr/realisations", project!, "/fr/blog", article!.addresses.french]) {
       times[path] = await mainContent(site + path, path === "/fr");
     }
     await browser.close();

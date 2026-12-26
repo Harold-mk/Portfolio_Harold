@@ -1,0 +1,752 @@
+/* L'éditeur d'un article (composants AdminTexte et AdminPanneau du design system). Le texte ressemble à celui du site,
+   à la taille de l'administration. */
+
+/* ---------- ce que l'éditeur demande au navigateur ---------- */
+
+.ad-corps {
+  position: relative;
+  margin-top: calc(44 * var(--u));
+  font-size: calc(20 * var(--u));
+  line-height: 1.66;
+}
+.ProseMirror {
+  position: relative;
+  outline: none;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+}
+.ProseMirror [contenteditable="false"] {
+  white-space: normal;
+}
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+.ProseMirror-hideselection {
+  caret-color: transparent;
+}
+img.ProseMirror-separator {
+  display: inline !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+
+/* ---------- les blocs ---------- */
+
+.ad-bloc {
+  position: relative;
+  padding: calc(9 * var(--u)) 0;
+}
+.ad-bloc.ProseMirror-selectednode {
+  outline: 2px solid var(--bleu);
+  outline-offset: 6px;
+  border-radius: var(--angle-focus);
+}
+.ad-bloc.ProseMirror-selectednode:has(.ad-panneau) {
+  outline: none;
+}
+/* Sous la barre du haut, et avec un peu d'air. */
+.ad-bloc > * {
+  scroll-margin: calc(90 * var(--u)) 0 24px;
+}
+.ad-bloc.ad-bloc--heading,
+.ad-bloc--takeaways {
+  padding-top: calc(35 * var(--u));
+}
+.ad-corps .ad-bloc--subheading {
+  padding-top: calc(28 * var(--u));
+  font-size: calc(26.6 * var(--u));
+  line-height: 1.2;
+  letter-spacing: -0.034em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.ad-corps strong {
+  font-weight: 600;
+}
+.ad-corps a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+/* Les mots gris d'un texte vide. Ils ne prennent pas de place : le curseur est devant eux. */
+.ad-corps [data-vide]:not(li)::before {
+  content: attr(data-vide);
+  float: left;
+  height: 0;
+  color: var(--gris-moyen);
+  pointer-events: none;
+}
+/* Les gestes d'un bloc : seulement là où l'on travaille. */
+.ad-sous-bloc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px calc(24 * var(--u));
+  margin-top: 6px;
+  font-size: var(--t);
+}
+.ad-bloc:not(.ad-actif) .ad-sous-bloc {
+  display: none;
+}
+
+/* ---------- liste, citation, à retenir ---------- */
+
+.ad-points {
+  display: grid;
+  gap: 0.5em;
+  margin: calc(5 * var(--u)) 0;
+  counter-reset: p;
+}
+.ad-points li {
+  position: relative;
+  counter-increment: p;
+  padding-left: calc(34 * var(--u));
+}
+.ad-points li::before {
+  content: "";
+  position: absolute;
+  left: calc(3 * var(--u));
+  top: 0.76em;
+  width: calc(14 * var(--u));
+  height: max(2px, 2.6 * var(--u));
+  border-radius: 3px;
+  background: var(--gris-moyen);
+  rotate: -5deg;
+}
+ol.ad-points li::before {
+  content: counter(p) ".";
+  left: 0;
+  top: 0;
+  width: auto;
+  height: auto;
+  background: none;
+  rotate: none;
+  font-weight: 500;
+  color: var(--gris-doux);
+}
+.ad-corps li[data-vide]::after {
+  content: attr(data-vide);
+  position: absolute;
+  top: 0;
+  color: var(--gris-moyen);
+  pointer-events: none;
+}
+.ad-retenir li[data-vide]::after {
+  top: 12px;
+}
+.ad-corps .ad-citation {
+  margin: calc(14 * var(--u)) 0 0;
+}
+.ad-citation p {
+  font-size: calc(27.5 * var(--u));
+  line-height: 1.36;
+  letter-spacing: -0.026em;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.ad-citation .ad-auteur {
+  margin-top: calc(11 * var(--u));
+  font-size: var(--d);
+  line-height: 1.45;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--gris-doux);
+}
+.ad-retenir {
+  counter-reset: n;
+  margin-top: 10px;
+}
+.ad-retenir li {
+  position: relative;
+  counter-increment: n;
+  padding: 12px 0 13px calc(48 * var(--u));
+  border-top: 1px solid var(--filet);
+}
+.ad-retenir li:first-child {
+  border-top: var(--trait-filet) solid var(--encre);
+}
+.ad-retenir li::before {
+  content: counter(n);
+  position: absolute;
+  left: 0;
+  top: calc(8 * var(--u));
+  font: 400 calc(36 * var(--u)) / 1.2 var(--main);
+  color: var(--bleu);
+}
+
+/* ---------- mots expliqués ---------- */
+
+.ad-corps dfn {
+  position: static;
+  padding: 0;
+  background: none;
+  font-style: normal;
+  font-weight: inherit;
+  white-space: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted var(--gris-moyen);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+.ad-definitions {
+  position: absolute;
+  left: calc(100% + 32 * var(--u));
+  top: calc(12 * var(--u));
+  display: grid;
+  gap: calc(16 * var(--u));
+  width: min(calc(220 * var(--u)), calc((100vw - var(--col)) / 2 - 60px));
+}
+.ad-definition {
+  font: 400 calc(23 * var(--u)) / 1.4 var(--main);
+  color: var(--gris-doux);
+  rotate: -1.2deg;
+  transform-origin: 0 0;
+}
+.ad-definition b {
+  font-weight: 400;
+  color: var(--encre);
+}
+
+/* ---------- code et tableau ---------- */
+
+.ad-code {
+  margin-top: calc(5 * var(--u));
+  border-radius: var(--angle-image);
+  overflow: hidden;
+  background: var(--carte);
+}
+.ad-code-tete {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 calc(21 * var(--u));
+  font-size: max(15px, calc(15.2 * var(--u)));
+  color: var(--gris-doux);
+}
+.ad-code-tete input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+}
+.ad-code-tete input:focus {
+  box-shadow: inset 0 -1.5px 0 var(--bleu);
+}
+.ad-code-tete input::placeholder,
+.ad-case textarea::placeholder {
+  color: var(--gris-moyen);
+  opacity: 1;
+}
+.ad-code pre {
+  min-height: 2.6em;
+  margin: 0;
+  padding: 2px calc(21 * var(--u)) calc(21 * var(--u));
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 4;
+  font: 400 max(14.5px, calc(15.7 * var(--u))) / 1.62 var(--font-fixe);
+  letter-spacing: 0;
+}
+.ad-grille {
+  margin-top: calc(5 * var(--u));
+}
+.ad-grille > div {
+  overflow-x: auto;
+}
+.ad-grille table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: max(16px, calc(17 * var(--u)));
+  line-height: 1.4;
+  letter-spacing: -0.006em;
+}
+.ad-grille :is(th, td) {
+  padding: 0 calc(23 * var(--u)) 0 0;
+  border-top: 1px solid var(--filet);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.ad-grille :is(th, td):last-child {
+  padding-right: 0;
+}
+.ad-grille thead th {
+  border: 0;
+  font-weight: 600;
+}
+.ad-grille tbody tr:first-child > * {
+  border-top: var(--trait-filet) solid var(--encre);
+}
+/* La case prend la taille de son texte : une copie invisible la mesure, et le champ se pose dessus. */
+.ad-case {
+  display: grid;
+  min-width: 3.4em;
+}
+.ad-case::after {
+  content: attr(data-texte);
+  visibility: hidden;
+}
+.ad-case::after,
+.ad-case textarea {
+  grid-area: 1/1;
+  padding: calc(11 * var(--u)) 0 calc(12 * var(--u));
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ad-case textarea {
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  outline: none;
+  overflow: hidden;
+  resize: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+}
+.ad-case textarea:focus {
+  box-shadow: inset 0 -2px 0 var(--bleu);
+}
+.ad-grille .ad-nombre {
+  text-align: right;
+}
+.ad-legende {
+  margin-top: 8px;
+  font-size: var(--d);
+  line-height: 1.45;
+  color: var(--gris-doux);
+}
+
+/* ---------- images ---------- */
+
+.ad-image > img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(420 * var(--u));
+  border-radius: 4px;
+}
+.ad-image .ad-bandeau--vide {
+  width: 100%;
+  margin: 0;
+}
+/* Trois images gardent la largeur du texte : la marge reste au bouton « + ». */
+.ad-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(18 * var(--u));
+}
+.ad-trio button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 10px;
+  aspect-ratio: 1;
+  border-radius: var(--angle-image);
+  overflow: hidden;
+  background: var(--carte);
+  font-size: var(--d);
+  font-weight: 500;
+  color: var(--gris-doux);
+}
+.ad-trio .ad-libre {
+  border: 1.5px dashed var(--gris-moyen);
+  background: none;
+}
+.ad-trio .ad-libre:hover {
+  border-color: var(--encre);
+  color: var(--encre);
+}
+.ad-trio img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ad-image .ad-nue,
+.ad-grille .ad-legende .ad-nue {
+  min-height: 28px;
+  padding-block: 2px;
+  line-height: 1.35;
+}
+.ad-trio button + .ad-nue {
+  font-weight: 600;
+}
+.ad-trio .ad-nue + .ad-nue {
+  font-size: var(--d);
+  color: var(--gris-doux);
+}
+.ad-trio + .ad-legende {
+  margin-top: 14px;
+}
+
+/* ---------- formules et graphiques ---------- */
+
+.ad-rendu {
+  position: relative;
+  padding: calc(18 * var(--u)) 0;
+  border-radius: var(--angle);
+  text-align: center;
+}
+.ad-rendu > button {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.ad-rendu:hover {
+  background: var(--carte);
+}
+.ad-corps math {
+  font-family: "Noto Sans Math", math;
+  letter-spacing: 0;
+}
+.ad-formule {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  grid-auto-flow: column;
+  justify-content: safe center;
+  justify-items: center;
+  align-items: baseline;
+  column-gap: calc(14 * var(--u));
+  overflow: hidden;
+  font-size: calc(36 * var(--u));
+  line-height: 1.35;
+}
+.ad-formule svg {
+  display: block;
+  align-self: end;
+  width: 100%;
+  min-width: calc(44 * var(--u));
+  height: calc(13 * var(--u));
+  margin-top: 8px;
+  color: var(--gris-moyen);
+}
+.ad-formule em {
+  margin-top: 4px;
+  font: 400 calc(24 * var(--u)) / 1.12 var(--main);
+  color: var(--gris-doux);
+  text-align: center;
+  text-wrap: balance;
+}
+.ad-formule .ad-formule-cle {
+  color: var(--bleu);
+}
+.ad-corps [data-inline] {
+  cursor: pointer;
+}
+.ad-corps [data-inline]:hover,
+.ad-corps [data-inline].ProseMirror-selectednode,
+.ad-corps .ad-ouverte {
+  border-radius: 4px;
+  background: var(--carte);
+  box-shadow: 0 0 0 4px var(--carte);
+}
+.ad-graphique-titre {
+  font-size: calc(22 * var(--u));
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ad-graphique .ad-rendu {
+  padding: 10px 0;
+}
+.ad-courbes {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 0.56;
+}
+.ad-courbes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.ad-courbes .bulle {
+  display: none;
+}
+
+/* ---------- les réglages d'un élément ---------- */
+
+.ad-panneau {
+  display: grid;
+  gap: calc(22 * var(--u));
+  margin: 6px 0 10px;
+  padding: calc(24 * var(--u));
+  border-radius: 8px;
+  background: var(--carte);
+  font-size: var(--t);
+  line-height: 1.5;
+  white-space: normal;
+}
+.ad-panneau--phrase {
+  margin-top: 14px;
+}
+.ad-panneau > .ad-champ {
+  margin: 0;
+}
+.ad-symboles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 -8px;
+}
+.ad-symboles button {
+  min-width: 33px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 4px;
+  text-align: center;
+}
+.ad-symboles button:hover {
+  background: var(--filet);
+}
+.ad-termes li {
+  display: grid;
+  grid-template-columns: calc(110 * var(--u)) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.ad-termes math {
+  justify-self: start;
+  font-size: 1.15em;
+  text-align: left;
+}
+.ad-termes li > span {
+  overflow: hidden;
+}
+.ad-termes .ad-action[aria-pressed="true"] {
+  color: var(--bleu);
+  font-weight: 500;
+}
+.ad-tableau {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+.ad-tableau table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.ad-tableau input {
+  width: 3.7em;
+  min-height: 38px;
+  padding: 4px;
+  border: 0;
+  border-bottom: 1px solid var(--filet);
+  border-radius: 0;
+  background: none;
+}
+.ad-tableau tr > :first-child input {
+  width: 7.4em;
+}
+.ad-tableau thead input {
+  color: var(--gris-doux);
+}
+.ad-tableau th {
+  padding: 0;
+  text-align: left;
+  font-weight: 400;
+}
+.ad-tableau td {
+  padding: 0;
+}
+.ad-tableau input:focus {
+  outline: none;
+  box-shadow: 0 1.5px 0 var(--bleu);
+}
+
+/* ---------- le bouton « + » et son menu ---------- */
+
+.ad-prise {
+  position: absolute;
+  left: 0;
+  width: 0;
+}
+.ad-poignee {
+  position: absolute;
+  left: calc(-46 * var(--u));
+  top: calc(8 * var(--u));
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  color: var(--gris-doux);
+}
+.ad-poignee:hover,
+.ad-poignee[aria-expanded="true"] {
+  color: var(--encre);
+  background: var(--carte);
+}
+.ad-prise--basse .ad-poignee {
+  top: calc(39 * var(--u));
+}
+.ad-menu-ajout {
+  position: fixed;
+  inset: auto;
+  width: 190px;
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  overflow: auto;
+  background: var(--fond);
+  color: var(--encre);
+  box-shadow: 0 0 0 1px var(--filet), 0 14px 40px -10px #0000004d;
+}
+.ad-menu-ajout button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: var(--d);
+}
+.ad-menu-ajout button:is(:hover, :focus-visible) {
+  background: var(--carte);
+}
+.ad-menu-ajout hr {
+  margin: 6px 12px;
+  border: 0;
+  border-top: 1px solid var(--filet);
+}
+.ad-bulle [aria-pressed="true"] {
+  color: var(--bleu);
+}
+
+/* ---------- téléphone et tablette ---------- */
+
+@media (max-width: 1159.98px) {
+  .ad-corps {
+    margin-top: 30px;
+    font-size: 18px;
+    line-height: 1.65;
+  }
+  .ad-bloc.ad-bloc--heading,
+  .ad-bloc--takeaways {
+    padding-top: 29px;
+  }
+  .ad-corps .ad-bloc--subheading {
+    padding-top: 22px;
+    font-size: 24px;
+  }
+  .ad-points li {
+    padding-left: 28px;
+  }
+  .ad-points li::before {
+    left: 1px;
+    width: 13px;
+  }
+  .ad-citation p {
+    font-size: 24px;
+  }
+  .ad-citation .ad-auteur {
+    font-size: 16px;
+  }
+  .ad-definitions {
+    position: static;
+    gap: 8px;
+    width: auto;
+    margin-top: 10px;
+  }
+  .ad-definition {
+    padding-left: 14px;
+    border-left: 1.5px solid var(--gris-moyen);
+    font-size: 22px;
+    rotate: none;
+  }
+  .ad-code {
+    margin-inline: -20px;
+    border-radius: 0;
+  }
+  .ad-code-tete,
+  .ad-code pre {
+    padding-inline: 20px;
+  }
+  .ad-grille table {
+    min-width: 460px;
+  }
+  .ad-grille :is(th, td) {
+    padding-right: 20px;
+  }
+  .ad-trio {
+    gap: 10px 8px;
+  }
+  .ad-trio button {
+    font-size: 15px;
+  }
+  .ad-image .ad-nue,
+  .ad-grille .ad-legende .ad-nue {
+    min-height: 44px;
+    padding-block: 11px;
+    font-size: 16px;
+  }
+  .ad-corps .ad-legende:has(textarea) {
+    margin-top: 0;
+  }
+  .ad-trio button {
+    margin-bottom: 0;
+  }
+  .ad-formule {
+    column-gap: min(12px, calc(1.3 * 1vw));
+    font-size: min(25px, calc(6 * 1vw));
+  }
+  .ad-formule em {
+    font-size: min(20px, calc(5 * 1vw));
+  }
+  .ad-panneau {
+    margin: 4px -10px 10px;
+    padding: 18px 16px;
+  }
+  .ad-symboles button {
+    min-width: 44px;
+    height: 44px;
+  }
+  .ad-termes li {
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .ad-tableau input,
+  .ad-menu-ajout button {
+    min-height: 44px;
+  }
+  /* Sans survol, le bouton se range sous le bloc en cours, et le bloc lui garde sa place. */
+  .ad-bloc.ad-actif,
+  .ad-bloc:last-child {
+    padding-bottom: calc(9 * var(--u) + 44px);
+  }
+  .ad-poignee,
+  .ad-prise--basse .ad-poignee {
+    top: auto;
+    bottom: 0;
+    left: -14px;
+    width: 44px;
+    height: 44px;
+  }
+  .ad-bulle {
+    flex-wrap: wrap;
+    max-width: min(calc(100vw - 16px), 318px);
+  }
+  .ad-bulle button {
+    flex: 1 0 30%;
+    min-height: 44px;
+  }
+}
+@media (max-width: 559.98px) {
+  .ad-courbes {
+    aspect-ratio: 1 / 0.86;
+  }
+}

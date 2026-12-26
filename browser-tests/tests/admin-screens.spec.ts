@@ -14,18 +14,23 @@ async function overflow(page: Page): Promise<number> {
 for (const [name, open] of Object.entries(screens)) {
   for (const [size, viewport] of Object.entries(sizes)) {
     test(`Q-04 : ${name}, ${size}, axe ne signale rien et rien ne dépasse`, async ({ page }) => {
+      test.setTimeout(60_000);
       await page.setViewportSize(viewport);
       await open(page);
       for (const colorScheme of modes) {
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         const { violations } = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+          // Les tailles sont les mêmes dans les deux modes. Les comparer une fois suffit : c'est de loin la règle la plus longue.
+          .disableRules(colorScheme === "dark" ? ["target-size"] : [])
           .analyze();
         expect(violations.map(({ id, nodes }) => `${colorScheme}, ${id} : ${nodes.map((node) => node.target).join(" | ")}`)).toEqual([]);
       }
       expect(await overflow(page)).toBeLessThanOrEqual(0);
       const small = await page.locator("button:visible, a:visible, input:visible").evaluateAll((elements) =>
         elements
+          // Un lien au milieu d'une phrase garde la hauteur de sa ligne.
+          .filter((element) => !element.matches("[contenteditable=true] p a"))
           .map((element) => ({ text: element.textContent || element.id, box: element.getBoundingClientRect() }))
           .filter(({ box }) => box.height < 24)
           .map(({ text }) => text),

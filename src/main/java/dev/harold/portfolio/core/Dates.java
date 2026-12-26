@@ -13,7 +13,8 @@ import java.util.Locale;
 /** Dates pour la base, et dates écrites en français à l'heure de Paris. */
 public final class Dates {
 
-    private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
+    /** L'heure des visiteurs et de Harold, où que soit le serveur. */
+    public static final ZoneId PARIS = ZoneId.of("Europe/Paris");
     // L'espace insécable garde « 14 h 05 » sur une seule ligne.
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("H'\u00a0h\u00a0'mm", Locale.FRENCH);
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.FRENCH);

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--/* Une seule page pour toute l'administration. React y affiche la bonne rubrique. */-->
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:attr="data-site=${siteAddress},data-drawings=@{/assets/drawings/covers.svg}">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:attr="data-site=${siteAddress},data-drawings=@{/assets/drawings/covers.svg},data-tags=@{/assets/drawings/tags.svg},data-chart=@{/assets/js/chart.js}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,6 @@
     <link rel="icon" type="image/svg+xml" th:href="@{/assets/icons/icon.svg}">
     <script th:src="@{/assets/js/preferences.js}"></script>
     <link rel="preload" as="font" type="font/woff2" crossorigin th:href="@{/assets/fonts/schibsted-grotesk-latin-wght-normal.woff2}">
-    <link rel="stylesheet" th:href="@{/assets/css/fonts.css}">
     <link rel="stylesheet" th:href="@{/assets/css/tokens.css}">
     <link rel="stylesheet" th:href="@{/assets/css/components.css}">
     <link rel="stylesheet" th:href="@{/assets/admin/admin.css}">

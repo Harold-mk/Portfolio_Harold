@@ -7,6 +7,7 @@ import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.Text;
 import dev.harold.portfolio.core.journal.Journal;
 import dev.harold.portfolio.core.journal.JournalAction;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -48,7 +49,7 @@ public class Skills {
                 .query((row, number) -> {
                     UUID id = row.getObject("id", UUID.class);
                     return new Skill(id, row.getObject("domain_id", UUID.class), new Text(row.getString("name_fr"), row.getString("name_en")),
-                            projects.get(id));
+                            projects.get(id), row.getObject("article_id", UUID.class));
                 })
                 .list();
     }
@@ -104,16 +105,18 @@ public class Skills {
         boolean isNew = skill.id() == null;
         UUID id = isNew ? UUID.randomUUID() : find(skill.id()).id();
         database.sql("""
-                        insert into skill (id, domain_id, name_fr, name_en, position) values (:id, :domain, :french, :english, 0)
-                        on conflict (id) do update set domain_id = :domain, name_fr = :french, name_en = :english
+                        insert into skill (id, domain_id, name_fr, name_en, article_id, position)
+                        values (:id, :domain, :french, :english, (select article.id from article where article.id = :article), 0)
+                        on conflict (id) do update set domain_id = :domain, name_fr = :french, name_en = :english, article_id = excluded.article_id
                         """)
                 .param("id", id)
                 .param("domain", skill.domain())
                 .param("french", skill.name().fr())
                 .param("english", skill.name().en())
+                .param("article", skill.article(), Types.OTHER)
                 .update();
         database.sql("delete from skill_project where skill_id = :id").param("id", id).update();
-        // Un projet supprimé entre-temps n'est plus dans la base : son lien est oublié.
+        // Un projet ou un article supprimé entre-temps n'est plus dans la base : son lien est oublié.
         skill.projects().forEach(project -> database
                 .sql("insert into skill_project (skill_id, project_id) select :id, project.id from project where project.id = :project")
                 .param("id", id).param("project", project).update());

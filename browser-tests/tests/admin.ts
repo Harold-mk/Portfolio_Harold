@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { type Page, expect, test } from "@playwright/test";
+import { blocks } from "./article.ts";
 
 export const admin = process.env.ADMIN_URL ?? "http://admin.localhost:8080";
 
@@ -104,6 +105,8 @@ async function ask<T>(page: Page, path: string, body?: { type: string; content: 
 export async function signInForReal(page: Page): Promise<void> {
   const link = new URL(await askForLink());
   await page.goto(`${admin}/connexion`);
+  // L'écran demande lui-même une session. Deux premières demandes au même instant en ouvriraient deux.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const step = async <T>(path: string, body: object): Promise<T> => {
     const answer = await call<T>(page, path, body);
     expect(answer.status, `${path} : ${JSON.stringify(answer.body)}`).toBeLessThan(300);
@@ -310,10 +313,55 @@ const projects = [
   row("Comparateur", "ONLINE", "2026-08", 0, 1),
 ];
 
+export const tags = [
+  { id: "70000000-0000-4000-8000-000000000001", name: "Machine Learning", drawing: "LEARNING" },
+  { id: "70000000-0000-4000-8000-000000000002", name: "IA", drawing: "INTELLIGENCE" },
+  { id: "70000000-0000-4000-8000-000000000003", name: "Finance", drawing: "FINANCE" },
+  { id: "70000000-0000-4000-8000-000000000004", name: "Astuces", drawing: "TIPS" },
+];
+
+/** Un article inventé, avec tous ses éléments. Les tests en changent une copie. */
+export const article = {
+  id: "80000000-0000-4000-8000-000000000001",
+  version: 4,
+  status: "ONLINE",
+  online: true,
+  content: {
+    title: "Comment un modèle apprend de ses erreurs",
+    phrase: "Une descente, un pas après l’autre.",
+    tags: [tags[0]!.id],
+    cover: images[0]!.id as string | null,
+    blocks: blocks([images[3]!.id, images[1]!.id, images[2]!.id, images[4]!.id]),
+  },
+  addresses: { french: "/fr/blog/comment-un-modele-apprend-de-ses-erreurs", english: "/en/blog/comment-un-modele-apprend-de-ses-erreurs" },
+  minutes: 3,
+  missing: [] as { field: string; language: "FRENCH" }[],
+  changedAt: "2026-12-25T10:00:00Z",
+};
+
+const articleRow = (id: number, title: string, chosen: number[], status: string, publishedAt: string | null) => ({
+  id: id === 1 ? article.id : `80000000-0000-4000-8000-00000000000${id}`,
+  title,
+  tags: chosen.map((tag) => tags[tag]!.id),
+  status,
+  publishedAt,
+  changedAt: "2026-12-25T10:00:00Z",
+  drawing: chosen.length ? tags[chosen[0]!]!.drawing : null,
+});
+
+export const articles = [
+  articleRow(2, "Ce que l’attention regarde", [1], "DRAFT", null),
+  articleRow(3, "", [], "DRAFT", null),
+  articleRow(1, article.content.title, [0], "ONLINE", "2026-12-02T09:00:00Z"),
+  articleRow(4, "Un titre bien plus long que les autres, pour voir ce que fait la ligne", [2, 0], "CHANGED", "2026-11-18T09:00:00Z"),
+  articleRow(5, "Trois raccourcis pour gagner du temps", [3], "ONLINE", "2026-10-05T09:00:00Z"),
+];
+
 const skill = (id: number, fr: string, en: string, used = false) => ({
   id: `d0000000-0000-4000-8000-0000000000${10 + id}`,
   name: text(fr, en),
   projects: used ? [project.id] : [],
+  article: id === 3 ? article.id : null,
   used,
 });
 
@@ -403,6 +451,9 @@ const cv = { name: "cv-essai.pdf", weight: 219_000, addedAt: "2026-12-20T10:00:0
 const png = { name: "vacances.png", mimeType: "image/png", buffer: Buffer.from("image") };
 
 const usual: Answers = {
+  "/api/articles": articles,
+  [`/api/articles/${article.id}`]: article,
+  "/api/tags": tags,
   "/api/images": images,
   "/api/categories": categories,
   "/api/projects": projects,
@@ -470,6 +521,9 @@ export async function pretend(page: Page, session: Session, answers: Answers = {
 export async function openSection(page: Page, name: string): Promise<void> {
   await page.goto(`${admin}/connexion`);
   await expect(page.getByRole("heading", { name: "Articles", level: 1 })).toBeVisible();
+  if (name === "Articles") {
+    return;
+  }
   const menu = page.getByRole("button", { name: "Menu", exact: true });
   if (await menu.isVisible()) {
     await menu.click();
@@ -502,6 +556,35 @@ export async function openProject(page: Page, changes: Partial<typeof project> =
   await page.getByRole("link", { name: /Prévision de trafic/ }).click();
   await expect(page.getByRole("heading", { name: "La méthode" })).toBeVisible();
   return Object.assign(server, { kept: () => kept });
+}
+
+/** Ouvre un article dans son éditeur. Le serveur inventé garde ce qu'il reçoit, comme le vrai. */
+export async function openArticle(page: Page, changes: Partial<typeof article> = {}, answers: Answers = {}) {
+  let kept = structuredClone({ ...article, ...changes });
+  const path = `/api/articles/${article.id}`;
+  const server = await pretend(page, signedIn, {
+    [path]: () => kept,
+    [`POST ${path}`]: ({ content }) => (kept = { ...kept, content: content as typeof article.content, version: kept.version + 1 }),
+    [`${path}/publish`]: () => (kept = { ...kept, version: kept.version + 1, status: "ONLINE", online: true }),
+    [`${path}/withdraw`]: () => (kept = { ...kept, version: kept.version + 1, status: "DRAFT", online: false }),
+    ...answers,
+  });
+  await openSection(page, "Articles");
+  await page.getByRole("link", { name: article.content.title }).click();
+  await expect(articleText(page)).toBeVisible();
+  return Object.assign(server, { kept: () => kept, blocks: () => kept.content.blocks });
+}
+
+/** Le texte d'un article, dans l'éditeur. */
+export const articleText = (page: Page) => page.getByRole("textbox", { name: "Texte de l’article" });
+
+/** Un bloc de l'article, par son rang. */
+export const block = (page: Page, index: number) => articleText(page).locator("> *:not(.ProseMirror-widget)").nth(index);
+
+/** Ouvre le menu « + » du bloc en cours, puis y choisit un élément. */
+export async function addBlock(page: Page, name: string): Promise<void> {
+  await page.locator('.ad-poignee[tabindex="0"]').click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
 }
 
 /** Ouvre l'éditeur d'une page. Le serveur inventé garde ce qu'il reçoit, comme le vrai. */
@@ -613,8 +696,97 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   },
   articles: async (page) => {
     await pretend(page, signedIn);
-    await page.goto(`${admin}/connexion`);
-    await expect(page.getByRole("heading", { name: "Articles", level: 1 })).toBeVisible();
+    await openSection(page, "Articles");
+    await expect(page.getByText("2 décembre 2026")).toBeVisible();
+  },
+  "articles-premier-jour": async (page) => {
+    await pretend(page, signedIn, { "/api/articles": [] });
+    await openSection(page, "Articles");
+    await expect(page.getByText("Aucun article pour l’instant.")).toBeVisible();
+  },
+  "article-nouveau": async (page) => {
+    await screens["articles-premier-jour"]!(page);
+    await button(page, "Écrire").click();
+    await expect(page.getByPlaceholder("Titre", { exact: true })).toBeVisible();
+    await expect(articleText(page)).toBeVisible();
+  },
+  article: async (page) => {
+    await openArticle(page);
+    await expect(page.locator(".ad-courbes svg")).toBeVisible();
+  },
+  "article-menu": async (page) => {
+    await openArticle(page);
+    await block(page, 0).click({ position: { x: 5, y: 15 } });
+    await page.locator('.ad-poignee[tabindex="0"]').click();
+    await expect(page.getByRole("menuitem", { name: "Descendre" })).toBeVisible();
+  },
+  "article-barre": async (page) => {
+    await openArticle(page);
+    await block(page, 0).locator("p").first().dblclick({ position: { x: 12, y: 12 } });
+    await expect(page.getByRole("toolbar", { name: "Mise en forme" })).toBeVisible();
+  },
+  "article-definition": async (page) => {
+    await openArticle(page);
+    await block(page, 0).locator("dfn").click();
+    await expect(page.getByRole("dialog", { name: "Définition" })).toBeVisible();
+  },
+  "article-lien": async (page) => {
+    await screens["article-barre"]!(page);
+    await button(page, "Lien").click();
+    await page.getByLabel("Adresse").fill("example");
+    await button(page, "Ajouter").click();
+    await expect(page.getByRole("alert")).toBeVisible();
+  },
+  "article-formule": async (page) => {
+    await openArticle(page);
+    await button(page, "Modifier la formule").click();
+    await page.getByLabel("Formule, avec les boutons ou en LaTeX").fill("x = \\frac{1");
+    await expect(page.getByRole("alert")).toHaveText(/une accolade \} n’est pas fermée/);
+  },
+  "article-formule-phrase": async (page) => {
+    await openArticle(page);
+    await block(page, 2).locator("[data-inline]").click();
+    await expect(button(page, "Retirer la formule")).toBeVisible();
+  },
+  "article-graphique": async (page) => {
+    await openArticle(page);
+    await button(page, "Modifier le graphique").click();
+    await expect(button(page, "Coller un tableau")).toBeVisible();
+  },
+  "article-tableau": async (page) => {
+    await openArticle(page);
+    await page.getByLabel("Colonne, ligne 1").click();
+    await expect(button(page, "Ajouter une ligne")).toBeVisible();
+  },
+  "article-images": async (page) => {
+    await openArticle(page);
+    await page.getByLabel("Nom de l’image 1").click();
+    await expect(button(page, "Revenir à une seule image")).toBeVisible();
+  },
+  "article-manques": async (page) => {
+    const missing = ["cover.description", "tags", "blocks.3.spoken", "blocks.5.pictures", "blocks.7.spoken"].map((field) => ({ field, language: "FRENCH" as const }));
+    await openArticle(page, { missing });
+    await button(page, "Mettre à jour").click();
+    await expect(page.getByRole("dialog", { name: "Il manque 5 éléments" })).toBeVisible();
+  },
+  "article-publier": async (page) => {
+    await openArticle(page, { status: "DRAFT", online: false });
+    await button(page, "Publier").click();
+    await expect(page.getByRole("dialog", { name: "Publier cet article" })).toBeVisible();
+  },
+  "article-retirer": async (page) => {
+    await openArticle(page);
+    await button(page, "Retirer du site").click();
+    await expect(page.getByRole("dialog", { name: "Retirer cet article du site" })).toBeVisible();
+  },
+  etiquettes: async (page) => {
+    await openBox(page, "Étiquettes du blog");
+    await expect(page.getByRole("dialog", { name: "Étiquettes du blog" })).toBeVisible();
+  },
+  "etiquettes-dessin": async (page) => {
+    await screens.etiquettes!(page);
+    await button(page, "Changer le dessin de Finance").click();
+    await expect(page.getByRole("dialog", { name: "Choisir un dessin" })).toBeVisible();
   },
   reglages: async (page) => {
     await pretend(page, signedIn);

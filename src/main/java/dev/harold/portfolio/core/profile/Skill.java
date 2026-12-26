@@ -5,8 +5,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** @param projects les projets où elle a servi, en ligne ou non */
-public record Skill(UUID id, UUID domain, Text name, List<UUID> projects) {
+/**
+ * @param projects les projets où elle a servi, en ligne ou non
+ * @param article  l'article qui en parle, en ligne ou non, ou rien
+ */
+public record Skill(UUID id, UUID domain, Text name, List<UUID> projects, UUID article) {
 
     public Skill {
         name = name == null ? Text.EMPTY : new Text(name.fr().strip(), name.en().strip());

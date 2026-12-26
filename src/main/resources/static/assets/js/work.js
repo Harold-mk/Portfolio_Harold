@@ -18,6 +18,7 @@ if (block) {
 
   let kind = "";
   let shown = 0;
+  let speaking = 0;
   const matching = () => cards.filter((card) => !kind || card.dataset.kinds.split(" ").includes(kind));
 
   /** Montre les premiers projets du filtre. Les nouveaux entrent l'un après l'autre. */
@@ -60,6 +61,7 @@ if (block) {
       buttons.forEach((other) => other.setAttribute("aria-pressed", other === button));
       show(step(), 0);
       writeNote(button.dataset.formula);
+      clearTimeout(speaking);
       status.textContent = `${filters.dataset.shown} ${kind ? button.textContent.trim() : filters.dataset.every}.`;
     });
   }
@@ -68,7 +70,7 @@ if (block) {
     const first = show(shown + step(), shown);
     status.textContent = "";
     // Un même message répété n'est pas relu : il change après un instant.
-    setTimeout(() => (status.textContent = status.dataset.moreShown), 50);
+    speaking = setTimeout(() => (status.textContent = status.dataset.moreShown), 50);
     first?.querySelector("a").focus({ preventScroll: true });
   });
 

@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useRef, useState } from "react";
 import { type Session, post } from "./api";
+import { ArticleList, NEW_ARTICLE } from "./ArticleList";
 import { Dialog } from "./Dialog";
 import { BrushMark, SignatureLine } from "./drawings";
+import { LoadingEditor } from "./LoadingEditor";
 import { Media } from "./Media";
 import { PageEditor } from "./PageEditor";
 import { PageList } from "./PageList";
@@ -28,10 +30,14 @@ const SECTIONS = [
 export const HOME = "/articles";
 
 const PROJECT = /^\/projets\/([^/]+)$/;
+const ARTICLE = /^\/articles\/([^/]+)$/;
+
+/** L'éditeur d'un article et ses formules pèsent lourd : ils n'arrivent qu'à l'ouverture d'un article (choix 14 de la fiche 6). */
+const ArticleEditor = lazy(() => import("./ArticleEditor").then((loaded) => ({ default: loaded.ArticleEditor })));
 
 /** Une adresse de l'administration : une rubrique, ou un contenu ouvert dans son éditeur. */
 export function isSection(path: string): boolean {
-  return SECTIONS.some((section) => section.path === path) || PROJECT.test(path) || pageAt(path) !== undefined;
+  return SECTIONS.some((section) => section.path === path) || PROJECT.test(path) || ARTICLE.test(path) || pageAt(path) !== undefined;
 }
 
 interface FrameProps {
@@ -68,8 +74,9 @@ export function Frame({ session, failure, path, visit, navigate, refresh, onSign
   };
 
   const project = PROJECT.exec(path)?.[1];
+  const article = ARTICLE.exec(path)?.[1];
   const page = pageAt(path);
-  const isEditor = Boolean(project ?? page);
+  const isEditor = Boolean(project ?? article ?? page);
   useEffect(() => {
     if (!isEditor) {
       document.title = `${section.name} – Administration`;
@@ -147,6 +154,8 @@ export function Frame({ session, failure, path, visit, navigate, refresh, onSign
       <main className="ad-colonne ad-depot" id="contenu" tabIndex={-1} ref={main}>
         {section.path === "/medias" ? (
           <Media paused={paused} onToast={setToast} />
+        ) : section.path === "/articles" ? (
+          <ArticleList navigate={open} />
         ) : section.path === "/projets" ? (
           <ProjectList navigate={open} />
         ) : section.path === "/profil" ? (
@@ -166,6 +175,10 @@ export function Frame({ session, failure, path, visit, navigate, refresh, onSign
     <>
       {project ? (
         <ProjectEditor key={visit} id={path === NEW_PROJECT ? null : project} paused={paused} navigate={open} onToast={setToast} />
+      ) : article ? (
+        <LoadingEditor list="Articles" onBack={() => open(HOME)}>
+          <ArticleEditor key={visit} id={path === NEW_ARTICLE ? null : article} paused={paused} navigate={open} onToast={setToast} />
+        </LoadingEditor>
       ) : page ? (
         <PageEditor key={visit} id={page} paused={paused} navigate={open} onToast={setToast} />
       ) : (

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { admin, call, categories, draw, project, screens, send, signInForReal, withAccount } from "./admin.ts";
+import { fillBlog, read } from "./blog.ts";
 import { languages, modes, pages, settle } from "./pages.ts";
 import { emptySite, fillSite } from "./portfolio.ts";
 
@@ -119,12 +120,51 @@ test("Q-03, Q-06 : page d'un projet, dans les deux langues et les deux modes", a
   });
 });
 
+test("Q-03, Q-06 : le blog, un article et les derniers articles de l'accueil, dans les deux langues et les deux modes", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  await withAccount(async () => {
+    await signInForReal(page);
+    await emptySite(page);
+    const [article] = await fillBlog(page, 8);
+    await Promise.all(
+      modes.map(async (colorScheme) => {
+        const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", baseURL: admin.replace("admin.", "") });
+        const visitor = await context.newPage();
+        for (const [language, blog, home, reading] of [["fr", "/fr/blog", "/fr", article!.addresses.french], ["en", "/en/blog", "/en", article!.addresses.english]] as const) {
+          for (const width of widths) {
+            await visitor.setViewportSize({ width, height: 830 });
+            for (const [name, path] of [["blog", blog], ["article", reading], ["accueil-articles", home]] as const) {
+              await (name === "article" ? read(visitor, path) : visitor.goto(path));
+              await visitor.waitForLoadState("networkidle");
+              // Un article porte la date du jour, qui changerait la photo chaque matin.
+              await visitor.evaluate(() => {
+                document.querySelectorAll("main time").forEach((time) => (time.textContent = "18.12.2026"));
+                document.querySelectorAll("[data-month] h3").forEach((month) => (month.textContent = "Mois"));
+              });
+              await settle(visitor);
+              const photo = `${name}-${language}-${colorScheme}-${width}.png`;
+              if (name === "accueil-articles") {
+                await expect.soft(visitor.locator("section[aria-labelledby=derniers]")).toHaveScreenshot(photo);
+              } else {
+                await expect.soft(visitor).toHaveScreenshot(photo, { fullPage: true });
+              }
+            }
+          }
+        }
+        await context.close();
+      }),
+    );
+    await emptySite(page);
+  });
+});
+
 // L'administration : les écrans qui réunissent tous ses composants.
 const adminScreens = [
   ...["connexion-fausse", "code", "lien-telephone", "lien-codes", "reglages", "confirmer", "toujours-la"],
   ...["medias", "medias-envoi", "medias-refus", "image", "cv-refus"],
   ...["projets", "projet", "projet-a-traduire", "projet-manques", "projet-hors-ligne", "categories"],
   ...["profil", "competence", "experiences", "experience-a-traduire", "pages", "page-a-traduire"],
+  ...["articles", "article", "article-formule", "article-graphique", "article-publier", "etiquettes"],
 ];
 
 for (const name of adminScreens) {

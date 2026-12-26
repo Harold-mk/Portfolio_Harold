@@ -1,18 +1,18 @@
-package dev.harold.portfolio.core.project;
+package dev.harold.portfolio.core;
 
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.function.Predicate;
 
 /** La fin d'une adresse, faite avec un titre : « Assistant documentaire » donne « assistant-documentaire ». */
-final class Slugs {
+public final class Slugs {
 
     private static final int LONGEST = 80;
 
     private Slugs() {
     }
 
-    static String of(String title, String fallback) {
+    public static String of(String title, String fallback) {
         String plain = Normalizer.normalize(title.toLowerCase(Locale.ROOT).replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "")
                 .replaceAll("[^a-z0-9]+", "-");
@@ -25,7 +25,7 @@ final class Slugs {
     }
 
     /** Deux titres identiques donnent deux adresses différentes. */
-    static String free(String slug, Predicate<String> taken) {
+    public static String free(String slug, Predicate<String> taken) {
         String free = slug;
         for (int i = 2; taken.test(free); i++) {
             free = slug + "-" + i;

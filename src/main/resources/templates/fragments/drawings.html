@@ -24,6 +24,9 @@
 </svg>
 <!-- Le dessin d'une catégorie, à la place de l'image d'un projet qui n'en a pas. -->
 <svg th:fragment="cover(drawing)" aria-hidden="true"><use th:href="|@{/assets/drawings/covers.svg}#${drawing.code()}|"/></svg>
+<!--/* Le dessin d'une étiquette du blog. */-->
+<svg th:fragment="tag(drawing)" class="vignette" viewBox="0 0 142 96" aria-hidden="true"><use th:href="|@{/assets/drawings/tags.svg}#${drawing.code()}|"/></svg>
+<svg th:fragment="unfold" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5l6 6 6-6"/></svg>
 <svg th:fragment="mode" viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
     <path fill="currentColor" d="M12 2.8a9.2 9.2 0 0 1 0 18.4z"/>
