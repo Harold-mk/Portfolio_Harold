@@ -203,6 +203,8 @@ test("Demande de Harold : chaque lien a son icône, LinkedIn et GitHub gardent l
 });
 
 test("Q-06 : axe ne signale rien sur les erreurs, le refus et la confirmation", async ({ page }) => {
+  // Six analyses : un ordinateur lent en a besoin.
+  test.setTimeout(90_000);
   await answerWith(page, "LOST", SENT);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/fr/contact");

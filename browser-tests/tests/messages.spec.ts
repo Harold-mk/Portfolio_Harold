@@ -155,8 +155,10 @@ test("R-02 : les objets changent de nom et d'ordre. « Autre » reste le dernier
   expect(await french()).toEqual(["Une alternance", "Un stage", "Un projet", "Une question", "Une conférence", "Autre"]);
   await button(page, "Enregistrer").click();
   await expect(box(page).getByRole("alert")).toHaveText("Il manque l’anglais de «\u00a0Une conférence\u00a0».");
+  await expect(box(page).getByLabel("English, ligne 5")).toBeFocused();
   await page.keyboard.type("Talk");
   await button(page, "Ligne").click();
+  await expect(box(page).getByLabel("Français, ligne 6")).toBeFocused();
   await page.keyboard.type("Un cours");
   await box(page).getByLabel("English, ligne 6").fill("Class");
   await button(page, "Enregistrer").click();
@@ -167,6 +169,7 @@ test("R-02 : les objets changent de nom et d'ordre. « Autre » reste le dernier
   await button(page, "Enregistrer").click();
   await expect(box(page).getByRole("alert")).toHaveText("Gardez trois objets au moins, «\u00a0Autre\u00a0» compris.");
   await button(page, "Ligne").click();
+  await expect(box(page).getByLabel("Français, ligne 2")).toBeFocused();
   await page.keyboard.type("Un cours");
   await box(page).getByLabel("English, ligne 2").fill("Class");
   await button(page, "Enregistrer").click();
