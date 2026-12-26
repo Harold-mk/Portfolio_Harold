@@ -9,6 +9,7 @@ import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.access.AccessLinks;
 import dev.harold.portfolio.core.alert.TestMailbox;
 import dev.harold.portfolio.core.media.TestImageTool;
+import dev.harold.portfolio.core.message.TestMessageTasks;
 import java.security.InvalidKeyException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ import tools.jackson.databind.JsonNode;
  * le site public à localhost. Chaque test commence sans compte, à la même heure.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"admin.address=http://127.0.0.1", "files.folder=${test.files:target/test-files}"})
-@Import({TestDatabase.class, TestMailbox.class, TestImageTool.class, AdminTest.Time.class})
+@Import({TestDatabase.class, TestMailbox.class, TestImageTool.class, TestMessageTasks.class, AdminTest.Time.class})
 abstract class AdminTest {
 
     static final String EMAIL = "harold@example.com";
@@ -65,6 +66,9 @@ abstract class AdminTest {
     TestMailbox.Inbox inbox;
 
     @Autowired
+    TestMessageTasks.Minute minute;
+
+    @Autowired
     ApplicationEventPublisher events;
 
     /** La clé reliée au téléphone de Harold, et ses dix codes de secours. */
@@ -76,10 +80,10 @@ abstract class AdminTest {
         clock.reset();
         database.sql("""
                 truncate administrator, backup_code, known_device, attempt_counter, access_link, journal, alert_digest, outgoing_email, image, cv,
-                         project, skill_domain, skill, skill_project, milestone, page_text, site_setting, article
+                         project, skill_domain, skill, skill_project, milestone, page_text, site_setting, article, message, message_digest, contact_sending, contact_acknowledgement
                 """).update();
-        // Les catégories et les étiquettes de départ viennent de la migration : chaque test les retrouve.
-        for (String table : List.of("category", "tag")) {
+        // Les catégories, les étiquettes et les objets de départ viennent de la migration : chaque test les retrouve.
+        for (String table : List.of("category", "tag", "message_subject")) {
             database.sql("create table if not exists first_" + table + " as select * from " + table).update();
             database.sql("delete from " + table).update();
             database.sql("insert into " + table + " select * from first_" + table).update();

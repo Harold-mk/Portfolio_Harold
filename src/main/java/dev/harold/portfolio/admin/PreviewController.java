@@ -62,7 +62,7 @@ class PreviewController {
     @GetMapping({FRENCH + PAGES + "{name}", ENGLISH + PAGES + "{name}"})
     String page(@PathVariable String name, HttpServletRequest request, Model model) {
         return Arrays.stream(EditablePage.values()).filter(page -> page.name().equals(name)).findFirst()
-                .flatMap(page -> sitePages.preview(model, page, language(request), MediaController.IMAGE_FILES, addresses(PAGES + name)))
+                .map(page -> sitePages.preview(model, page, language(request), MediaController.IMAGE_FILES, addresses(PAGES + name)))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

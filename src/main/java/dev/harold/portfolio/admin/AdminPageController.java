@@ -16,10 +16,11 @@ class AdminPageController {
     /** L'accueil et les sept rubriques du menu : il faut une session pour les ouvrir. */
     static final Set<String> SECTIONS = Set.of("/", HOME, "/projets", "/profil", "/pages", "/medias", "/messages", "/reglages");
 
-    /** Les éditeurs. L'adresse d'un contenu qui n'existe pas donne la même page : elle n'apprend rien. */
+    /** Les éditeurs et la lecture d'un message. L'adresse d'un contenu qui n'existe pas donne la même page : elle n'apprend rien. */
     static final String ARTICLE_EDITOR = HOME + "/";
     static final String PROJECT_EDITOR = "/projets/";
     static final String PAGE_EDITOR = "/pages/";
+    static final String MESSAGE = "/messages/";
 
     private final AdminProperties properties;
 
@@ -28,7 +29,8 @@ class AdminPageController {
     }
 
     static boolean isSection(String path) {
-        return SECTIONS.contains(path) || path.startsWith(ARTICLE_EDITOR) || path.startsWith(PROJECT_EDITOR) || path.startsWith(PAGE_EDITOR);
+        return SECTIONS.contains(path) || path.startsWith(ARTICLE_EDITOR) || path.startsWith(PROJECT_EDITOR) || path.startsWith(PAGE_EDITOR)
+                || path.startsWith(MESSAGE);
     }
 
     @GetMapping("/")
@@ -37,7 +39,7 @@ class AdminPageController {
     }
 
     @GetMapping({SIGN_IN, ACCESS_LINK, HOME, ARTICLE_EDITOR + "{id}", "/projets", PROJECT_EDITOR + "{id}", "/profil", "/pages", PAGE_EDITOR + "{id}",
-             "/medias", "/messages", "/reglages"})
+             "/medias", "/messages", MESSAGE + "{id}", "/reglages"})
     String page(Model model) {
         model.addAttribute("siteAddress", properties.siteAddress());
         return "admin";

@@ -13,7 +13,8 @@ export default defineConfig({
   workers: process.env.CI ? 4 : "50%",
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: [["list"], ["html", { open: "never" }]],
+  // Sur GitHub, le nom d'un essai en échec s'affiche aussi sur la page du contrôle.
+  reporter: [["list"], ["html", { open: "never" }], ...(process.env.CI ? ([["github"]] as const) : [])],
   use: {
     baseURL: process.env.SITE_URL ?? "http://localhost:8080",
     locale: "fr-FR",

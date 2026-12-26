@@ -66,7 +66,7 @@ test("Q-02, V-03 : le contenu principal s'affiche en moins de 2 secondes sur un 
     expect((await (await page.request.get(site + usual)).body()).length).toBeGreaterThan(45_000);
     const browser = await chromium.launch({ args: [`--remote-debugging-port=${PORT}`] });
     const times: Record<string, number> = {};
-    for (const path of ["/fr", "/fr/a-propos", "/fr/realisations", project!, "/fr/blog", article!.addresses.french]) {
+    for (const path of ["/fr", "/fr/a-propos", "/fr/realisations", project!, "/fr/blog", article!.addresses.french, "/fr/contact"]) {
       times[path] = await mainContent(site + path, path === "/fr");
     }
     await browser.close();

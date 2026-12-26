@@ -15,6 +15,8 @@ import dev.harold.portfolio.core.Language;
 import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.media.CurriculumVitae;
 import dev.harold.portfolio.core.media.Images;
+import dev.harold.portfolio.core.message.ContactDesk;
+import dev.harold.portfolio.core.message.MessageSubjects;
 import dev.harold.portfolio.core.page.Pages;
 import dev.harold.portfolio.core.profile.Milestones;
 import dev.harold.portfolio.core.profile.Skills;
@@ -76,6 +78,12 @@ class PublicSiteTests {
     @MockitoBean
     private SiteChanges changes;
 
+    @MockitoBean
+    private MessageSubjects subjects;
+
+    @MockitoBean
+    private ContactDesk desk;
+
     @Autowired
     private PreparedPages prepared;
 
@@ -83,6 +91,7 @@ class PublicSiteTests {
     void nothingIsWrittenYet() {
         when(articles.blog(any(), any(), any(), any())).thenAnswer(asked -> new BlogPage(asked.getArgument(0), asked.getArgument(1), List.of(), null, List.of()));
         when(settings.get(any())).thenReturn("");
+        when(desk.newMark()).thenReturn("m".repeat(ContactDesk.MARK_LENGTH));
         prepared.prepare();
     }
 

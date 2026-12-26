@@ -41,8 +41,6 @@ interface Description {
   /** Son adresse dans l'administration. */
   path: string;
   groups: Group[];
-  /** La page est construite : elle a un aperçu. Celui du blog et du contact viendra avec leur page. */
-  built?: boolean;
 }
 
 const TOP: Group = {
@@ -67,7 +65,6 @@ export const PAGES: Record<PageId, Description> = {
   HOME: {
     name: "Accueil",
     path: "/pages/accueil",
-    built: true,
     groups: [
       { name: TOP.name, fields: TOP.fields.map((field) => (field.name === "top.phrase" ? { ...field, emphasis: "HIGHLIGHT" } : field)) },
       { name: "Recherche en cours", fields: [{ name: "search.phrase", label: "Phrase", emphasis: "BOLD" }], search: true },
@@ -78,7 +75,6 @@ export const PAGES: Record<PageId, Description> = {
   ABOUT: {
     name: "À propos",
     path: "/pages/a-propos",
-    built: true,
     groups: [
       TOP,
       { name: "Mon histoire", fields: [{ name: "story.text", label: "Texte", long: true }] },
@@ -105,7 +101,7 @@ export const PAGES: Record<PageId, Description> = {
       GOOGLE,
     ],
   },
-  WORK: { name: "Réalisations", path: "/pages/realisations", built: true, groups: [TOP, GOOGLE] },
+  WORK: { name: "Réalisations", path: "/pages/realisations", groups: [TOP, GOOGLE] },
   BLOG: { name: "Blog", path: "/pages/blog", groups: [TOP, GOOGLE] },
   CONTACT: { name: "Contact", path: "/pages/contact", groups: [TOP, GOOGLE] },
 };

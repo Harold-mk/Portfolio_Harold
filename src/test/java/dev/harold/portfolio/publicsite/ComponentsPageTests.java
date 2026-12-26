@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.media.CurriculumVitae;
 import dev.harold.portfolio.core.media.Images;
+import dev.harold.portfolio.core.message.ContactDesk;
+import dev.harold.portfolio.core.message.MessageSubjects;
 import dev.harold.portfolio.core.page.Pages;
 import dev.harold.portfolio.core.profile.Milestones;
 import dev.harold.portfolio.core.profile.Skills;
@@ -66,6 +68,12 @@ class ComponentsPageTests {
 
     @MockitoBean
     private SiteChanges changes;
+
+    @MockitoBean
+    private MessageSubjects subjects;
+
+    @MockitoBean
+    private ContactDesk desk;
 
     @Autowired
     private PreparedPages prepared;

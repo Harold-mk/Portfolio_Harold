@@ -101,7 +101,7 @@ export function TagsBox({ tags, onSaved, onClose }: TagsBoxProps) {
         const articles = id ? onlyFor.get(id) : undefined;
         return articles ? refusal(tags.find((tag) => tag.id === id), articles) : "";
       }}
-      neverEmpty="Gardez au moins une étiquette."
+      refuses={(written) => (written.length ? "" : "Gardez au moins une étiquette.")}
       save={async (written) =>
         onSaved(await post<Tag[]>("/api/tags", { tags: written.map(({ id, name, drawing }) => ({ id, name: name.fr, drawing })) }))
       }

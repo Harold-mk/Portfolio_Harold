@@ -42,6 +42,8 @@ export async function addPictures(page: Page, same?: Buffer): Promise<string[]> 
 export async function read(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await expect(page.locator("[data-text]")).toHaveAttribute("data-loaded");
+  // Le script des graphiques arrive après le reste. Quitter la page avant lui laisse une erreur dans Firefox et Safari.
+  await expect(page.locator("[data-chart]:not(:has(svg))")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
 }
 

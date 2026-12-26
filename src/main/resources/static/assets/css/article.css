@@ -432,12 +432,13 @@ dfn.long {
 .graphique .tableau {
   margin: calc(14px * var(--s)) 0 0;
 }
+/* « graphique--tableau » : le script n'est pas arrivé. Le tableau des valeurs reste alors visible, comme sans JavaScript. */
 @media (scripting: enabled) {
-  .graphique > [data-frame] {
+  .graphique:not(.graphique--tableau) > [data-frame] {
     aspect-ratio: 1 / 0.56;
     margin-top: calc(14px * var(--s));
   }
-  .graphique > .tableau {
+  .graphique:not(.graphique--tableau) > .tableau {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -447,7 +448,7 @@ dfn.long {
     white-space: nowrap;
   }
   /* Caché, le tableau ne défile pas : le clavier n'a rien à y faire. */
-  .graphique > .tableau > div {
+  .graphique:not(.graphique--tableau) > .tableau > div {
     overflow: visible;
   }
 }
@@ -780,7 +781,7 @@ dfn.long {
   }
 }
 @media (scripting: enabled) and (max-width: 559.98px) {
-  .graphique > [data-frame] {
+  .graphique:not(.graphique--tableau) > [data-frame] {
     aspect-ratio: 1 / 0.86;
   }
 }

@@ -294,10 +294,37 @@ test("Blog et article : axe, tailles, étiquettes, lecture, clavier, et sans Jav
         await expect(visitor.locator("[data-filters]:visible, [data-more]:visible")).toHaveCount(0);
         await visitor.goto(full.french);
         await expect(visitor.locator("[data-values] tbody tr:visible")).toHaveCount(5);
+        for (const viewport of [{ width: 360, height: 740 }, wide]) {
+          await visitor.setViewportSize(viewport);
+          expect((await visitor.locator("[data-chart] [data-frame]").boundingBox())?.height ?? 0, `${viewport.width}`).toBe(0);
+        }
         await expect(visitor.getByRole("note")).toHaveCount(3);
         await expect(visitor.locator("[data-summary] a:visible")).toHaveCount(4);
         await expect(visitor.locator("[data-copy]:visible")).toHaveCount(0);
       }));
+
+    await test.step("B-01 : si le script d'un graphique n'arrive pas, le tableau de ses valeurs prend la place", async () => {
+      const context = await browser.newContext({ reducedMotion: "reduce", viewport: wide, baseURL: admin.replace("admin.", "") });
+      const visitor = await context.newPage();
+      const problems: string[] = [];
+      visitor.on("pageerror", (error) => problems.push(String(error)));
+      await visitor.route("**/assets/js/chart*.js", (route) => route.abort());
+      await visitor.goto(full.french);
+      const values = visitor.locator("[data-values]");
+      for (const viewport of [wide, { width: 360, height: 740 }]) {
+        await visitor.setViewportSize(viewport);
+        await expect.poll(async () => (await values.boundingBox())!.height).toBeGreaterThan(150);
+        await expect(values.locator("tbody tr:visible")).toHaveCount(5);
+        // Ni l'espace vide du dessin, ni défilement en largeur.
+        expect(await visitor.locator("[data-chart] [data-frame]").evaluate((frame) => frame.getBoundingClientRect().height)).toBe(0);
+        expect(await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+        await visitor.locator("[data-chart]").screenshot({ path: test.info().outputPath(`tableau-${viewport.width}.png`) });
+      }
+      const { violations } = await new AxeBuilder({ page: visitor }).include("[data-chart]").analyze();
+      expect(violations.map(({ id }) => id)).toEqual([]);
+      expect(problems).toEqual([]);
+      await context.close();
+    });
 
     await test.step("R-21 : une compétence mène à son article, tant qu'il est en ligne", async () => {
       const text = (word: string) => ({ fr: word, en: word });
@@ -470,7 +497,8 @@ test("SEC-07, SEC-10 : un article piégé, envoyé sans passer par l'éditeur, n
     visitor.on("console", (message) => message.type() === "error" && problems.push(message.text()));
     visitor.on("pageerror", (error) => problems.push(String(error)));
     for (const path of [online.addresses.french, online.addresses.english, "/fr/blog", "/fr"]) {
-      await visitor.goto(path);
+      // Un graphique dessiné peut aussi porter un piège : il est attendu avant le contrôle.
+      await (path.split("/").length > 3 ? read(visitor, path) : visitor.goto(path));
       expect(await visitor.evaluate(() => document.title), path).not.toBe("1");
       const found = await visitor.locator("main").evaluate((main) => ({
         traps: main.querySelectorAll("script, img[src=x], svg[onload], annotation-xml, [style*=fixed], a[href^=javascript], math[href]").length,

@@ -144,6 +144,7 @@ test("A-04, SEC-07 : un lien et une définition s'ajoutent, se corrigent et se r
   await field(page, "Adresse").fill("https://example.org/etude");
   await page.keyboard.press("Enter");
   await expect.poll(written).toContain('<a href="https://example.org/etude"');
+  await expect(articleText(page)).toBeFocused();
   await page.keyboard.type(" suivi");
   await expect.poll(written).toMatch(/>mot<\/a> suivi$/);
   await block(page, 0).locator("a").dblclick();
@@ -159,6 +160,7 @@ test("A-04, SEC-07 : un lien et une définition s'ajoutent, se corrigent et se r
   await expect(field(page, "En une phrase courte")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(box(page).getByRole("alert")).toHaveText("Ce champ est vide.");
+  await expect(field(page, "En une phrase courte")).toBeFocused();
   await page.keyboard.type("Ce qui vient après");
   await page.keyboard.press("Enter");
   await expect.poll(written).toBe('Voici un mot <dfn data-word="suivi" data-note="ce qui vient après">suivi</dfn>');
@@ -208,7 +210,9 @@ test("A-04 : un article entier s'écrit au clavier", async ({ page, browserName 
     }
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menu")).toBeHidden();
+    await expect(articleText(page)).toBeFocused();
   };
+  await expect(articleText(page)).toBeFocused();
   await page.keyboard.type("Un début.");
   await add("Titre");
   await page.keyboard.type("Une partie");
@@ -265,6 +269,7 @@ test("B-01 : une formule s'écrit en LaTeX ou avec les boutons, et chaque terme 
   const formula = () => server.blocks()[1] as unknown as Formula;
   await latex(page).fill("z = ");
   await button(page, "a/b, fraction").click();
+  await expect(latex(page)).toBeFocused();
   await page.keyboard.type("x - ");
   await button(page, "Sigma").click();
   await expect.poll(() => formula()?.latex).toContain("\\sigma");
@@ -409,6 +414,7 @@ test("U-10 : un bloc se déplace, se supprime et revient, sans jamais disparaît
   await block(page, 4).locator("figcaption, .ad-legende").first().waitFor();
   await block(page, 2).click();
   await addBlock(page, "Paragraphe");
+  await expect(articleText(page)).toBeFocused();
   await page.keyboard.type("Entre deux");
   await page.keyboard.press("Delete");
   await expect(page.locator(".ad-bloc--formula")).toHaveClass(/ProseMirror-selectednode/);

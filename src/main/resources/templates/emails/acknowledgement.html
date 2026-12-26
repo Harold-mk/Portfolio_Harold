@@ -1,0 +1,17 @@
+<!doctype html>
+<!--/* Accusé de réception (composant AdminEmail). Aucun mot du visiteur, aucun lien (SEC-12). Une messagerie n'accepte que des styles en ligne. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:lang="${language}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title th:text="${title}">Accusé de réception</title>
+</head>
+<body style="margin:0;padding:24px 12px;background:#f1f1f3;color:#101012;font:400 17px/1.55 'Schibsted Grotesk','Helvetica Neue',Arial,sans-serif">
+<div style="max-width:600px;margin:0 auto;padding:26px 0 30px;border:1px solid #dcdce0;border-radius:8px;background:#ffffff">
+    <p style="margin:0;padding:0 28px" th:text="${paragraphs[0]}">Merci pour votre message.</p>
+    <img src="cid:signature" width="420" alt="Harold" style="display:block;width:100%;max-width:420px;height:auto;margin:30px 0 0">
+    <div style="padding:26px 28px 0"><p style="margin:0;padding-top:16px;border-top:1px solid #dcdce0;font-size:15px;line-height:1.5;color:#5a5a60" th:text="${paragraphs[1]}">E-mail automatique.</p></div>
+</div>
+</body>
+</html>

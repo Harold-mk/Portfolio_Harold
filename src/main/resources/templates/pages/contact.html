@@ -1,0 +1,92 @@
+<!doctype html>
+<!--/* La page Contact (P-12, U-07). Le formulaire part aussi sans JavaScript : le serveur rend alors cette même page, avec sa réponse. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/lists.css}">
+        <link rel="stylesheet" th:href="@{/assets/css/contact.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/contact.js}"></script>
+    </th:block>
+</head>
+<body>
+<div class="content" th:with="privacy=${T(dev.harold.portfolio.publicsite.SitePage).PRIVACY_POLICY.path(language)}, work=${T(dev.harold.portfolio.publicsite.SitePage).WORK.path(language)}">
+    <div class="page-tete contact-tete">
+        <h1 class="titre-page"><th:block th:replace="~{fragments/texts :: words(${contact.title()})}"/></h1>
+        <p class="introduction" th:unless="${contact.phrase().isEmpty()}"><th:block th:replace="~{fragments/texts :: words(${contact.phrase()})}"/></p>
+        <em class="note plus" aria-hidden="true"><i>1 + 1 &gt; 2</i></em>
+    </div>
+
+    <div class="uni ecrire" data-contact>
+        <!--/* Les règles et les phrases sont écrites une seule fois, ici : le script de la page les lit. */-->
+        <form class="formulaire" method="post" novalidate data-form th:if="${reply.sent() == null}" th:attr="action=${preview} ? null : ${path}"
+              th:data-too-long="#{contact.too-long('{0}', '{1}')}" th:data-message-too-long="#{contact.message-too-long('{0}', '{1}')}"
+              th:data-failed="${contact.email().isEmpty()} ? #{contact.failed('')} : #{contact.failed(${#messages.msg('contact.or-write', contact.email())})}"
+              th:data-sending="#{contact.sending}">
+            <h2 class="lu" th:text="#{contact.form}">Votre message</h2>
+            <div class="champ">
+                <label for="name" th:text="#{contact.name}">Nom</label>
+                <input class="saisie" id="name" name="name" autocomplete="name" required th:value="${reply.written().name()}" th:attr="aria-invalid=${reply.fault('name')} ? 'true',aria-describedby=${reply.fault('name')} ? 'name-fault'" th:autofocus="${reply.isFirstFault('name')}" th:data-longest="${contact.longest().line()}" th:data-missing="#{contact.fault.name.missing}">
+                <p class="faute" id="name-fault" th:hidden="${reply.fault('name') == null}" th:text="${reply.fault('name')}"></p>
+            </div>
+            <div class="champ">
+                <label for="email" th:text="#{contact.email}">E-mail</label>
+                <input class="saisie" id="email" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required th:value="${reply.written().email()}" th:attr="aria-invalid=${reply.fault('email')} ? 'true',aria-describedby=${reply.fault('email')} ? 'email-fault'" th:autofocus="${reply.isFirstFault('email')}" th:data-longest="${contact.longest().email()}" th:data-missing="#{contact.fault.email.missing}" th:data-no-at="#{contact.fault.email.no-at}" th:data-incomplete="#{contact.fault.email.incomplete}">
+                <p class="faute" id="email-fault" th:hidden="${reply.fault('email') == null}" th:text="${reply.fault('email')}"></p>
+            </div>
+            <div class="champ champ--large">
+                <label for="company"><th:block th:text="#{contact.company}">Entreprise</th:block> <small th:text="#{contact.optional}">(facultatif)</small></label>
+                <input class="saisie" id="company" name="company" autocomplete="organization" th:value="${reply.written().company()}" th:attr="aria-invalid=${reply.fault('company')} ? 'true',aria-describedby=${reply.fault('company')} ? 'company-fault'" th:autofocus="${reply.isFirstFault('company')}" th:data-longest="${contact.longest().line()}">
+                <p class="faute" id="company-fault" th:hidden="${reply.fault('company') == null}" th:text="${reply.fault('company')}"></p>
+            </div>
+            <fieldset class="champ champ--large" id="subject" th:data-missing="#{contact.fault.subject.missing}" th:attr="aria-describedby=${reply.fault('subject')} ? 'subject-fault'">
+                <legend th:text="#{contact.subject}">Objet</legend>
+                <div class="choix">
+                    <label th:each="choice, place : ${contact.subjects()}"><input type="radio" name="subject" required th:value="${choice.id()}" th:checked="${#strings.toString(choice.id()) == reply.written().subject()}" th:data-other="${choice.other()} ? 'true'" th:autofocus="${place.first and reply.isFirstFault('subject')}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="${choice.name()}">Un stage</span></label>
+                </div>
+                <p class="faute" id="subject-fault" th:hidden="${reply.fault('subject') == null}" th:text="${reply.fault('subject')}"></p>
+                <!--/* « Autre » l'ouvre : les styles s'en chargent, donc sans JavaScript aussi. */-->
+                <div class="precision">
+                    <label class="lu" for="other" th:text="#{contact.other}">Précisez l’objet</label>
+                    <input class="saisie" id="other" name="other" autocomplete="off" th:placeholder="#{contact.other-help}" th:value="${reply.written().other()}" th:attr="aria-invalid=${reply.fault('other')} ? 'true',aria-describedby=${reply.fault('other')} ? 'other-fault'" th:autofocus="${reply.isFirstFault('other')}" th:data-longest="${contact.longest().line()}" th:data-missing="#{contact.fault.other.missing}">
+                    <p class="faute" id="other-fault" th:hidden="${reply.fault('other') == null}" th:text="${reply.fault('other')}"></p>
+                </div>
+            </fieldset>
+            <div class="champ champ--large">
+                <label for="message" th:text="#{contact.message}">Message</label>
+                <textarea class="saisie saisie--papier" id="message" name="message" rows="5" required th:placeholder="#{contact.message-help}" th:text="${reply.written().message()}" th:attr="aria-invalid=${reply.fault('message')} ? 'true',aria-describedby=${reply.fault('message')} ? 'message-fault'" th:autofocus="${reply.isFirstFault('message')}" th:data-longest="${contact.longest().message()}" th:data-missing="#{contact.fault.message.missing}"></textarea>
+                <p class="faute" id="message-fault" th:hidden="${reply.fault('message') == null}" th:text="${reply.fault('message')}"></p>
+            </div>
+            <!--/* SEC-11 : le champ piège. Personne ne le voit, un robot le remplit. */-->
+            <div class="lu" aria-hidden="true"><label for="site" th:text="#{contact.trap}">Ne pas remplir</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+            <input type="hidden" name="mark" th:value="${reply.mark()}">
+            <div class="envoi">
+                <button class="bouton bouton--plein" type="submit"><span data-send th:text="#{contact.send}">Envoyer</span><svg th:replace="~{fragments/drawings :: arrow('fleche--droite')}"></svg></button>
+                <p><th:block th:text="#{contact.privacy}">Vos informations servent seulement à vous répondre. Elles sont effacées après 12 mois.</th:block> <a th:href="${privacy}" th:text="#{page.privacy-policy}">Politique de confidentialité</a></p>
+            </div>
+            <p class="faute refus" role="alert" tabindex="-1" data-refusal th:autofocus="${reply.refusal() != null}" th:hidden="${reply.refusal() == null}" th:text="${reply.refusal()}"></p>
+        </form>
+
+        <div class="recu" id="sent" role="group" tabindex="-1" aria-labelledby="sent-title" aria-describedby="sent-text" data-sent th:hidden="${reply.sent() == null}" th:autofocus="${reply.sent() != null}">
+            <h2 id="sent-title" th:text="#{contact.sent}">Message envoyé.</h2>
+            <p id="sent-text"><th:block th:text="#{contact.thanks}">Merci. Je vous répondrai à l’adresse</th:block> <b data-sent-to th:text="${reply.sent() == null ? '' : reply.written().email()}">camille.martin@exemple.fr</b>.</p>
+            <div class="boutons">
+                <a class="bouton bouton--plein" th:href="${work}" th:text="#{contact.see-work}">Voir mes réalisations</a>
+                <a class="lien" data-another th:href="${path}" th:text="#{contact.another}">Écrire un autre message</a>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/envelope :: envelope(${reply.sent()})}"></div>
+
+        <aside class="joindre" aria-labelledby="joindre" th:if="${contact.hasOtherWays()}">
+            <h2 id="joindre" th:text="#{contact.other-ways}">Me joindre autrement</h2>
+            <ul role="list">
+                <li th:unless="${contact.email().isEmpty()}"><a data-address th:href="|mailto:${contact.email()}|"><span class="joindre-icone" aria-hidden="true"><svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 5.2C9 4.5 17 4.8 23.6 4.4C23.9 9 23.4 14.5 23.7 19.4C16.5 20 9.5 19.5 2.2 19.9C2.7 15 2 10 2.4 5.2Z"/><path d="M2.8 5.8C6 9 9.5 12 13 13.7C16.8 11.7 20 8.5 23.2 5.2"/></svg></span><span data-address-text th:text="${contact.email()}">contact@exemple.fr</span></a><button class="lien lien--discret" type="button" hidden data-copy th:data-copied="#{contact.copied}" th:data-selected="#{contact.selected}" th:text="#{contact.copy}">Copier</button></li>
+                <li th:unless="${contact.linkedin().isEmpty()}"><a th:href="${contact.linkedin()}"><span class="joindre-icone" aria-hidden="true"><img class="clair" loading="lazy" width="26" height="24" alt="" th:src="@{/assets/logos/linkedin-black.png}"><img class="nuit" loading="lazy" width="26" height="24" alt="" th:src="@{/assets/logos/linkedin-white.png}"></span><th:block th:text="#{footer.linkedin}">LinkedIn</th:block></a></li>
+                <li th:unless="${contact.github().isEmpty()}"><a th:href="${contact.github()}"><span class="joindre-icone" aria-hidden="true"><img class="clair" loading="lazy" width="25" height="24" alt="" th:src="@{/assets/logos/github-black.svg}"><img class="nuit" loading="lazy" width="25" height="24" alt="" th:src="@{/assets/logos/github-white.svg}"></span><th:block th:text="#{footer.github}">GitHub</th:block></a></li>
+                <li th:if="${contact.hasCv()}"><a href="/cv" download><span class="joindre-icone" aria-hidden="true"><svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.3 2.4C9 2.1 12.5 2.5 15.8 2.2L21 7.5C20.7 12.5 21.2 17 20.9 21.7C15.5 22.1 10.5 21.6 5.1 21.9C5.5 15.5 4.9 9 5.3 2.4Z"/><path d="M15.6 2.6C15.5 4.5 15.8 6 15.6 7.7C17.5 7.5 19 7.8 20.7 7.6"/></svg></span><th:block th:text="#{home.cv}">Télécharger mon CV</th:block></a></li>
+            </ul>
+        </aside>
+    </div>
+</div>
+</body>
+</html>

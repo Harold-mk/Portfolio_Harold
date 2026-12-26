@@ -30,10 +30,14 @@ class PublicPages {
      * Une page à préparer.
      *
      * @param path    son adresse
-     * @param content son HTML entier, écrit au moment où on le demande
+     * @param content son contenu, écrit au moment où on le demande
      * @param shared  le nom de l'image de son lien partagé, si elle a la sienne
      */
-    record Sheet(String path, Supplier<String> content, Optional<String> shared) {
+    record Sheet(String path, Supplier<Written> content, Optional<String> shared) {
+    }
+
+    /** @param context ce qui a rempli la page, si elle répond à un formulaire : elle s'écrit alors de nouveau, sans lire la base */
+    record Written(String html, Optional<Context> context) {
     }
 
     private final SiteProperties properties;
@@ -112,7 +116,8 @@ class PublicPages {
         return new Sheet(path, () -> {
             var model = new ExtendedModelMap();
             String view = filling.apply(model);
-            return templates.process(view, new Context(language.locale(), model));
+            var context = new Context(language.locale(), model);
+            return new Written(templates.process(view, context), view.equals(SitePages.CONTACT) ? Optional.of(context) : Optional.empty());
         }, shared);
     }
 

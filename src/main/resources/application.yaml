@@ -9,6 +9,9 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/portfolio}
     username: ${DATABASE_USER:portfolio}
     password: ${DATABASE_PASSWORD:}
+    hikari:
+      # R-04 : si la base est en panne, le visiteur l'apprend en cinq secondes et garde son texte.
+      connection-timeout: 5000
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}

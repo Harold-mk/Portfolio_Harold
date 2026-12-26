@@ -28,9 +28,8 @@ class AccessConfiguration {
         return new Argon2PasswordEncoder(16, 32, 1, 19 * 1024, 2);
     }
 
-    /** SEC-02 : chiffre la clé de l'application de codes (AES-256-GCM). */
     @Bean
-    BytesEncryptor appKeyEncryptor(AccessProperties properties) throws IOException {
+    AccessKey accessKey(AccessProperties properties) throws IOException {
         Path file = properties.keyFile();
         if (!Files.exists(file) && properties.createKey()) {
             create(file);
@@ -43,7 +42,13 @@ class AccessConfiguration {
         if (key.length != KEY_BYTES) {
             throw new IllegalStateException("La clé de chiffrement doit compter " + KEY_BYTES + " octets : " + file);
         }
-        return new AesBytesEncryptor(new SecretKeySpec(key, "AES"), KeyGenerators.secureRandom(16), CipherAlgorithm.GCM);
+        return new AccessKey(key);
+    }
+
+    /** SEC-02 : chiffre la clé de l'application de codes (AES-256-GCM). */
+    @Bean
+    BytesEncryptor appKeyEncryptor(AccessKey key) {
+        return new AesBytesEncryptor(new SecretKeySpec(key.bytes(), "AES"), KeyGenerators.secureRandom(16), CipherAlgorithm.GCM);
     }
 
     private static void create(Path file) throws IOException {

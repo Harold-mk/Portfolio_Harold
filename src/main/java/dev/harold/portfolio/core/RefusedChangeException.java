@@ -17,7 +17,10 @@ public class RefusedChangeException extends RuntimeException {
         SAME_DESCRIPTION,
         END_BEFORE_START,
         NOT_AN_EMAIL,
-        NOT_A_LINK
+        NOT_A_LINK,
+        /** R-02 : le formulaire garde entre trois et six objets, « Autre » compris. */
+        TOO_FEW_SUBJECTS,
+        TOO_MANY_SUBJECTS
     }
 
     private final Reason reason;
