@@ -51,8 +51,10 @@ test("L-04, R-24 : la base d'Umami garde la page, le pays, le site d'origine et 
   expect(event("/fr/contact")).toContain("'cv'");
   expect(lines.some((line) => line.startsWith("INSERT INTO public.session ") && line.includes("'FR'"))).toBe(true);
   // Ni l'adresse, même coupée, ni le navigateur, ni une région ou une ville : dans aucune table.
+  // Les adresses des pages sont mises à part : un article d'essai peut s'appeler « article-de-firefox ».
+  const besidesPages = content.replace(/'\/(fr|en)(\/[a-z0-9-]+)*'/g, "'page'");
   for (const secret of ["82.64.10", "Firefox", "Gecko", "firefox", "Linux", "desktop", "FR-", "1920"]) {
-    expect(content, secret).not.toContain(secret);
+    expect(besidesPages, secret).not.toContain(secret);
   }
 });
 

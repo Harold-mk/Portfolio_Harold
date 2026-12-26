@@ -9,7 +9,7 @@ import { emptySite, fillSite } from "./portfolio.ts";
 // docker compose run --rm browser-tests --update-snapshots=changed captures
 const widths = [360, 768, 1440];
 
-for (const { name, ...paths } of pages.filter((page) => page.name === "composants")) {
+for (const { name, ...paths } of pages.filter((page) => ["composants", "mentions-legales", "confidentialite"].includes(page.name))) {
   for (const language of languages) {
     for (const colorScheme of modes) {
       for (const width of widths) {
@@ -23,6 +23,28 @@ for (const { name, ...paths } of pages.filter((page) => page.name === "composant
         });
       }
     }
+  }
+}
+
+// Les pages d'un seul message. La seconde vient de Caddy, devant un site arrêté.
+const alone = "http://localhost:8091";
+const messagePages = { introuvable: ["/fr/nulle-part", "/en/nowhere"], "je-reviens-vite": [`${alone}/fr`, `${alone}/en`] };
+for (const [name, addresses] of Object.entries(messagePages)) {
+  for (const colorScheme of modes) {
+    test(`Q-03, Q-06, SEC-13 : ${name}, dans les deux langues, ${colorScheme}`, async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      for (const [i, address] of addresses.entries()) {
+        for (const width of widths) {
+          await page.setViewportSize({ width, height: 830 });
+          await page.goto(address);
+          await expect(page.locator(".page-message .fil path").first()).toHaveAttribute("d", /^M/);
+          await settle(page);
+          await expect.soft(page).toHaveScreenshot(`${name}-${languages[i]}-${colorScheme}-${width}.png`, { fullPage: true });
+        }
+      }
+      await context.close();
+    });
   }
 }
 

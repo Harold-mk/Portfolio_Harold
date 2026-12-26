@@ -40,7 +40,7 @@ export function BackupBox({ backup, onClose }: { backup: Backup; onClose: () => 
   return (
     <Dialog title="Sauvegarde" onClose={onClose}>
       <p>{missed ? late(finishedAt) : finishedAt ? done(finishedAt, backup.weight) : "Aucune copie n’est encore faite. La première part dès que votre clé est créée."}</p>
-      <p>Une copie part chaque nuit. Chacune est gardée 30 jours, et ne s’ouvre qu’avec votre clé.</p>
+      <p>{"Une copie part chaque nuit. Chacune est gardée 30\u00a0jours, et ne s’ouvre qu’avec votre clé."}</p>
       <div className="ad-actions">
         <button type="button" className="ad-bouton" onClick={onClose}>
           Fermer
