@@ -27,7 +27,23 @@ docker compose exec site load-texts /tmp/textes.json
 
 Les e-mails du site ne partent pas : une messagerie d'essai les garde sur l'ordinateur, sur <http://localhost:8025>.
 
+Umami compte les visites, sans cookie et sans garder d'adresse. Il s'ouvre depuis l'administration, dans Réglages.
+
 La page <http://localhost:8080/fr/composants> montre les composants communs. Elle n'existe que sur un ordinateur de développement.
+
+## Garder et restaurer le site
+
+Une copie chiffrée part chaque nuit à 3 h 30 : les textes, les messages, les images, le CV et les visites. Elle ne s'ouvre qu'avec une clé, créée une seule fois et montrée une seule fois. Le site n'en garde rien : elle se range ailleurs, dans un gestionnaire de mots de passe. Sur un ordinateur, le dossier `copies` joue le rôle du stockage extérieur.
+
+| Besoin | Commande |
+| --- | --- |
+| Créer la clé, avant la première copie | `docker compose exec backup create-key` |
+| Faire une copie tout de suite | `docker compose exec backup make-copy` |
+| Voir les copies, puis en remettre une dans un site vide | `docker compose run --rm restore`, puis `docker compose run --rm restore <copie>` |
+| Chiffrer un dossier de documents privés, puis le rouvrir | `docker compose run --rm private-copy`, puis `docker compose run --rm private-copy open <fichier>` |
+| Fermer l'administration en cas d'incident, sans fermer le site | `docker compose exec site close-administration` |
+
+Une restauration refuse un site qui a déjà un contenu. Les accès ne sont pas dans la copie : ils se refont ensuite avec `access-link`.
 
 ## Lancer les tests
 
@@ -38,9 +54,10 @@ La page <http://localhost:8080/fr/composants> montre les composants communs. Ell
 | Vitesse sur un téléphone, avec Lighthouse, sans rien lancer d'autre | `docker compose run --rm browser-tests speed.spec --no-deps` |
 | Blocage des secrets (Node 26 et [Betterleaks](https://github.com/betterleaks/betterleaks) 1.10.1) | `node --test tools/secrets/` |
 | Failles connues des outils (Node 26, Java 25 et [OSV-Scanner](https://github.com/google/osv-scanner)) | `node tools/vulnerabilities/scan.mjs` |
-| Failles connues des images, une fois le site lancé | `node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-mail:latest` |
+| Failles connues des images, une fois le site lancé | `node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-proxy:latest portfolio-umami:latest portfolio-backup:latest portfolio-mail:latest` |
+| Sauvegarde et restauration, sur deux sites jetables | `docker compose build` puis `node --test tools/backup/` |
 
-Les tests du navigateur ont leur propre site et leur propre base : le compte créé sur l'ordinateur ne change pas. GitHub lance les mêmes contrôles à chaque envoi.
+Les tests du navigateur ont leur propre site et leur propre base : le compte créé sur l'ordinateur ne change pas. GitHub lance les mêmes contrôles à chaque envoi, et cherche les failles connues chaque nuit.
 
 ## Avant le premier commit
 
@@ -67,10 +84,13 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 - `static/assets/logos` : les logos de LinkedIn et de GitHub, dans leurs fichiers officiels. Ils mènent à un profil et ne se recolorent pas.
 - `admin-ui` : les écrans de l'administration. Docker les fabrique avec le site. L'éditeur d'un article ne se charge qu'à son ouverture.
 - `browser-tests` : les tests dans les navigateurs.
-- `tools` : le blocage des secrets et le contrôle des failles connues.
+- `tools` : le blocage des secrets, le contrôle des failles connues et l'essai de restauration.
+- `proxy` : Caddy, la seule porte du site. Il montre « Je reviens vite. » quand le site ne répond pas.
+- `umami` : la mesure des visites.
+- `backup` : les copies chiffrées et leur restauration.
 - `database` et `mail` : les images de PostgreSQL et de la messagerie d'essai, avec leurs corrections de sécurité.
 
-Construit avec Spring Boot, Spring Security, Thymeleaf, React, Tiptap, KaTeX, OWASP Java HTML Sanitizer, PostgreSQL, libvips, PDFBox, Playwright et Lighthouse.
+Construit avec Spring Boot, Spring Security, Thymeleaf, React, Tiptap, KaTeX, OWASP Java HTML Sanitizer, PostgreSQL, Caddy, Umami, age, rclone, libvips, PDFBox, Playwright et Lighthouse.
 
 ## Licences
 

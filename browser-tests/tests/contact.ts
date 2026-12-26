@@ -40,5 +40,5 @@ export async function sendForReal(page: Page): Promise<void> {
   const answer = page.waitForResponse((response) => response.request().method() === "POST");
   await sendButton(page).click();
   const status = (await answer).status();
-  expect(status, "Cinq envois depuis une heure ? docker compose --profile tests rm -sf database-tests site-tests access-links-tests").not.toBe(429);
+  expect(status, "Cinq envois depuis une heure ? docker compose --profile tests rm -sf database-tests site-tests access-links-tests umami-tests visits-database-tests").not.toBe(429);
 }
