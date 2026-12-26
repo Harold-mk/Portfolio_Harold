@@ -24,5 +24,7 @@ public enum JournalAction {
     CONTENT_UPDATED,
     CONTENT_WITHDRAWN,
     CONTENT_DELETED,
-    SETTINGS_CHANGED
+    SETTINGS_CHANGED,
+    /** Un message supprimé par Harold. Son auteur n'est pas nommé. */
+    MESSAGE_DELETED
 }
