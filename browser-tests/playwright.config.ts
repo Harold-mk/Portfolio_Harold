@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const speed = /speed\.spec\.ts/;
-const chromeOnly = /(captures|files|speed|zoom)\.spec\.ts/;
+const chromeOnly = /(admin-keyboard|captures|files|reading|speed|zoom)\.spec\.ts/;
 
 // Les moteurs de Chrome, de Firefox et de Safari. Le dernier n'est pas Safari lui-même :
 // un essai sur un vrai iPhone reste à faire à l'étape 9.
@@ -26,7 +26,8 @@ export default defineConfig({
   snapshotPathTemplate: "{testDir}/captures/{arg}{ext}",
   projects: [
     { name: "chrome", use: { ...devices["Desktop Chrome"] }, testIgnore: speed },
-    // Les captures vérifient le dessin, les fichiers vérifient le serveur, et le zoom compare des tailles : un seul navigateur suffit.
+    // Les captures vérifient le dessin, les fichiers vérifient le serveur, la lecture compare des textes, et le zoom des tailles : un seul navigateur suffit.
+    // Le clavier de l'administration se parcourt dans Chrome, le navigateur de Harold. Le reste du clavier se vérifie dans les trois.
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: chromeOnly },
     { name: "safari", use: { ...devices["Desktop Safari"] }, testIgnore: chromeOnly },
     // La vitesse se mesure seule, quand les autres tests sont finis.

@@ -20,6 +20,13 @@
 .ProseMirror [contenteditable="false"] {
   white-space: normal;
 }
+/* Sans cette règle, Chrome perd un bloc choisi entre deux autres dès la première touche, et remonte en haut de l'article. */
+.ProseMirror > [contenteditable="false"] {
+  user-select: none;
+}
+.ProseMirror > [contenteditable="false"] :is(input, textarea) {
+  user-select: text;
+}
 .ProseMirror-hideselection *::selection {
   background: transparent;
 }

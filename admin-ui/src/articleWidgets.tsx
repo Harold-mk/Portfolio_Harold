@@ -289,10 +289,6 @@ function Curves({ data: { axis, marks, curves, key } }: { data: BlockOf<"CHART">
           return;
         }
         clean = chart(frame.current!, { axis, marks, curves, key, spoken: "" });
-        // Ici, c'est le bouton posé dessus qui prend le clavier.
-        const drawing = frame.current!.querySelector("svg");
-        drawing?.removeAttribute("tabindex");
-        drawing?.setAttribute("aria-hidden", "true");
       })
       .catch(() => {});
     return () => {
@@ -300,7 +296,8 @@ function Curves({ data: { axis, marks, curves, key } }: { data: BlockOf<"CHART">
       clean();
     };
   }, [axis, marks, curves, key]);
-  return <span className="ad-courbes" ref={frame} />;
+  // Le script redessine la courbe quand il veut. Ici, c'est le bouton posé dessus qui prend le clavier.
+  return <span className="ad-courbes" inert ref={frame} />;
 }
 
 /** Ce qui vient d'être ajouté est prêt à écrire, dès qu'il est dessiné. */
