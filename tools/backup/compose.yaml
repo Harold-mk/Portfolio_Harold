@@ -1,0 +1,39 @@
+# S'ajoute au vrai compose.yaml pour l'essai de restauration : les mêmes conteneurs, sans port ouvert sur l'ordinateur,
+# et un stockage extérieur commun aux deux sites jetables. Le site de Harold n'est jamais touché.
+services:
+  database: &ready-made
+    image: portfolio-database
+    pull_policy: never
+    build: !reset null
+  site:
+    <<: *ready-made
+    image: portfolio-site
+  umami:
+    <<: *ready-made
+    image: portfolio-umami
+  proxy:
+    <<: *ready-made
+    image: portfolio-proxy
+    ports: !reset []
+  mail:
+    <<: *ready-made
+    image: portfolio-mail
+    ports: !reset []
+  backup:
+    <<: *ready-made
+    image: portfolio-backup
+  storage:
+    volumes: !override
+      # « nocopy » : ce dossier appartient à l'administrateur, comme « copies » que Docker crée sous Linux.
+      - &outside { type: volume, source: outside, target: /outside, volume: { nocopy: true } }
+  # Un dossier inventé, et non le vrai.
+  private-copy:
+    volumes: !override
+      - ./browser-tests/tests/captures:/folder:ro
+      - *outside
+      - backups:/backups:ro
+
+volumes:
+  outside:
+    external: true
+    name: portfolio-restore-outside

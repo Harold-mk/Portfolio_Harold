@@ -17,6 +17,9 @@ public enum JournalAction {
     ACCESS_LINK_CREATED,
     ACCESS_LINK_REFUSED,
     ACCESS_RESTORED,
+    /** SEC-32 : la commande qui ferme l'administration, puis les essais faits pendant ce temps. */
+    ACCESS_CLOSED,
+    REFUSED_WHILE_CLOSED,
     IMAGE_REPLACED,
     IMAGE_DELETED,
     CV_CHANGED,

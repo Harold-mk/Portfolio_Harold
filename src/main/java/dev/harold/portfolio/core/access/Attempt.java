@@ -24,6 +24,10 @@ public sealed interface Attempt {
     record Blocked(Instant until) implements Attempt {
     }
 
+    /** SEC-32 : l'administration est fermée, même à un mot de passe juste. */
+    record Closed() implements Attempt {
+    }
+
     enum Reason {
         /** L'e-mail ou le mot de passe : la réponse ne dit pas lequel. */
         CREDENTIALS,

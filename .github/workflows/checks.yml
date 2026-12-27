@@ -9,8 +9,6 @@ permissions:
 env:
   BETTERLEAKS_VERSION: 1.10.1
   BETTERLEAKS_SHA256: c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
-  OSV_SCANNER_VERSION: 2.8.0
-  OSV_SCANNER_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -56,11 +54,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Installer OSV-Scanner
-        run: &install-osv-scanner |
-          curl -fsSL -o /tmp/osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
-          echo "${OSV_SCANNER_SHA256}  /tmp/osv-scanner" | sha256sum --check
-          sudo install /tmp/osv-scanner /usr/local/bin/osv-scanner
+      - uses: ./.github/actions/install-osv-scanner
       - name: Vérifier que le contrôle refuse un outil ancien
         run: node --test tools/vulnerabilities/
       - name: Outils Java, de l'administration et des tests
@@ -84,7 +78,8 @@ jobs:
   browser:
     name: Lancement et navigateurs
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Ces machines sont lentes : fabriquer les images, puis passer 1 490 essais.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -94,10 +89,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Installer OSV-Scanner
-        run: *install-osv-scanner
-      - name: Failles connues dans les images du site, de la base et de la messagerie
-        run: node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-mail:latest
+      - uses: ./.github/actions/install-osv-scanner
+      - name: Failles connues dans les images du site, de sa base, de Caddy, d'Umami, de la sauvegarde et de la messagerie
+        run: node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-proxy:latest portfolio-umami:latest portfolio-backup:latest portfolio-mail:latest
       - name: Chrome, Firefox et Safari
         # Une faille dans une image ne doit pas cacher le résultat de ces tests.
         if: success() || failure()
@@ -111,4 +105,20 @@ jobs:
           retention-days: 7
       - name: Garder les journaux du site
         if: failure()
-        run: docker compose --profile tests logs site site-tests access-links-tests
+        run: docker compose --profile tests logs site proxy umami backup storage site-tests umami-tests proxy-tests proxy-alone-tests access-links-tests
+
+  backup:
+    name: Sauvegarde et restauration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Fabriquer les images
+        run: docker compose build
+      - name: Copier un site inventé, puis le remettre dans un site vide
+        run: node --test tools/backup/

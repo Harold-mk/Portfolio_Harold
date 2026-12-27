@@ -30,12 +30,13 @@ services:
       ACCESS_KEY_CREATE: "true"
       # SEC-17 : les images et le CV ont leur propre volume.
       FILES_FOLDER: /files
+      # Le site n'attend pas Umami : s'il est arrêté, les visites sont seulement perdues.
+      VISITS_UMAMI: http://umami:3000
+      VISITS_DATABASE_URL: jdbc:postgresql://visits-database:5432/umami
     volumes:
       - keys:/keys
       - files:/files
-    ports:
-      # Visible depuis cet ordinateur seulement.
-      - "127.0.0.1:8080:8080"
+    networks: [default, visits]
     depends_on:
       database:
         condition: service_healthy
@@ -46,6 +47,167 @@ services:
       interval: 2s
       timeout: 3s
       retries: 45
+
+  # Umami compte les visites que le site lui transmet (L-04). http://mesures.localhost:8080, ouvert depuis Réglages seulement.
+  umami:
+    build: umami
+    environment: &umami
+      DATABASE_URL: postgresql://umami@visits-database:5432/umami
+      # R-24 : l'empreinte d'une visite change chaque jour, à minuit.
+      SALT_ROTATION: day
+      TZ: Europe/Paris
+      # Il n'appelle aucun serveur extérieur.
+      PRIVATE_MODE: "1"
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+    # Un réseau sans Internet, où ne se trouvent ni la base du site, ni sa messagerie (SEC-19).
+    networks: [visits]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      visits-database:
+        condition: service_healthy
+    healthcheck: &umami-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/heartbeat"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Umami a sa propre base : une faille d'Umami ne donne pas accès aux messages.
+  visits-database:
+    image: portfolio-database
+    pull_policy: never
+    environment: &visits-database
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - visits:/var/lib/postgresql
+    networks: [visits]
+    healthcheck: &visits-database-health
+      test: ["CMD", "pg_isready", "-U", "umami", "-d", "umami"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Caddy, la seule porte du site, comme sur le futur serveur : http://localhost:8080
+  proxy:
+    build:
+      context: .
+      dockerfile: proxy/Dockerfile
+    ports:
+      # Visible depuis cet ordinateur seulement.
+      - "127.0.0.1:8080:8080"
+    networks: [default, visits]
+    # SEC-22 : il lit ses fichiers et parle au site. Il n'écrit rien et ne peut gagner aucun droit.
+    read_only: true
+    tmpfs: ["/data:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      site:
+        condition: service_healthy
+    healthcheck: &proxy-health
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:$${PORT:-8080}/unavailable/icons/icon.svg"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Copie chiffrée du site, chaque nuit à 3 h 30 (U-15). Il n'a que la clé qui ferme : docker compose exec backup create-key
+  backup:
+    build: backup
+    image: portfolio-backup
+    environment: &backup-settings
+      SITE_DATABASE: postgresql://portfolio@database:5432/portfolio
+      VISITS_DATABASE: postgresql://umami@visits-database:5432/umami
+      OUTSIDE: outside:site
+      # Sur le futur serveur : l'adresse et les vraies clés de Cloudflare, gardées hors du dépôt.
+      RCLONE_CONFIG_OUTSIDE_TYPE: s3
+      RCLONE_CONFIG_OUTSIDE_PROVIDER: Rclone
+      RCLONE_CONFIG_OUTSIDE_ENDPOINT: http://storage:9000
+      RCLONE_CONFIG_OUTSIDE_ACCESS_KEY_ID: essai
+      RCLONE_CONFIG_OUTSIDE_SECRET_ACCESS_KEY: essai
+      RCLONE_CONFIG_OUTSIDE_NO_CHECK_BUCKET: "true"
+    volumes:
+      - files:/files:ro
+      - backups:/backups
+    networks: [default, visits]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      # Le site prépare la table où chaque copie est notée.
+      site:
+        condition: service_healthy
+      visits-database:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+  # Joue le rôle de Cloudflare sur cet ordinateur : les copies arrivent dans le dossier « copies », que git ignore.
+  storage:
+    image: portfolio-backup
+    pull_policy: never
+    command: play-outside
+    environment:
+      # Les deux valeurs d'essai que donne « backup ». Ce stockage n'est joignable que par lui.
+      OUTSIDE_ACCESS: essai,essai
+    volumes:
+      - ./copies:/outside
+    # Le temps de donner ce dossier au compte « site », puis de le devenir.
+    user: root
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "9000"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Remet une copie dans un site vide : docker compose run --rm restore
+  restore:
+    image: portfolio-backup
+    pull_policy: never
+    profiles: [tools]
+    entrypoint: ["restore"]
+    environment: *backup-settings
+    volumes:
+      - files:/files
+      - backups:/backups
+    networks: [default, visits]
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      database:
+        condition: service_healthy
+      visits-database:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+  # Fait du dossier « prive », absent du dépôt, un fichier chiffré à poser sur une clé USB : docker compose run --rm private-copy
+  private-copy:
+    image: portfolio-backup
+    pull_policy: never
+    profiles: [tools]
+    entrypoint: ["copy-folder"]
+    volumes:
+      - ./prive:/folder:ro
+      - ./copies:/outside
+      - backups:/backups:ro
+    network_mode: none
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      # Il prépare le dossier « copies ».
+      storage:
+        condition: service_healthy
 
   # Messagerie d'essai : elle garde les e-mails du site sur cet ordinateur, et n'en envoie aucun. http://localhost:8025
   mail:
@@ -72,6 +234,7 @@ services:
       - access-links:/access-links
       # Le dossier des fichiers du site d'essai : un test vérifie que rien ne s'y lance (SEC-17).
       - files-tests:/files
+      - visits-answers:/visits-answers
     ipc: host
     # Le même réseau que le site d'essai : les adresses localhost et admin.localhost y marchent comme sur l'ordinateur.
     network_mode: service:site-tests
@@ -79,6 +242,14 @@ services:
       site-tests:
         condition: service_healthy
       access-links-tests:
+        condition: service_healthy
+      umami-tests:
+        condition: service_healthy
+      visits-answers-tests:
+        condition: service_started
+      proxy-tests:
+        condition: service_healthy
+      proxy-alone-tests:
         condition: service_healthy
     entrypoint: ["sh", "-c", "npm ci --silent --no-audit --no-fund && npx tsc && npx playwright test \"$$@\"", "--"]
 
@@ -96,10 +267,14 @@ services:
       ACCESS_KEY_FILE: /tmp/access.key
       ACCESS_KEY_CREATE: "true"
       FILES_FOLDER: /files
+      VISITS_UMAMI: http://umami-tests:3000
+      VISITS_ADDRESS: http://mesures.localhost:8090
     volumes:
       - files-tests:/files
+    networks: [default, visits-tests]
     extra_hosts:
       - "admin.localhost:127.0.0.1"
+      - "mesures.localhost:127.0.0.1"
     depends_on:
       database-tests:
         condition: service_healthy
@@ -124,6 +299,80 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Caddy devant le site d'essai, au port 8090.
+  proxy-tests: &proxy-tests
+    image: portfolio-proxy
+    pull_policy: never
+    profiles: [tests]
+    environment:
+      PORT: "8090"
+      SITE: localhost:8080
+      UMAMI: umami-tests:3000
+    network_mode: service:site-tests
+    read_only: true
+    tmpfs: ["/data:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      site-tests:
+        condition: service_healthy
+    healthcheck: *proxy-health
+
+  umami-tests:
+    image: portfolio-umami
+    pull_policy: never
+    profiles: [tests]
+    environment:
+      <<: *umami
+      DATABASE_URL: postgresql://umami@visits-database-tests:5432/umami
+    networks: [visits-tests]
+    depends_on:
+      visits-database-tests:
+        condition: service_healthy
+    healthcheck: *umami-health
+
+  visits-database-tests:
+    image: portfolio-database
+    pull_policy: never
+    profiles: [tests]
+    environment: *visits-database
+    tmpfs:
+      - /var/lib/postgresql:mode=1777
+    networks: [visits-tests]
+    healthcheck: *visits-database-health
+
+  # Donne à un test tout ce que contient la base d'Umami, quand il le demande (R-24).
+  visits-answers-tests:
+    image: portfolio-database
+    pull_policy: never
+    profiles: [tests]
+    volumes:
+      - visits-answers:/visits-answers
+    networks: [visits-tests]
+    init: true
+    entrypoint:
+      - sh
+      - -c
+      - |
+        cd /visits-answers
+        while sleep 0.2; do
+          for ask in ask-*; do
+            [ -e "$$ask" ] || continue
+            rm "$$ask"
+            pg_dump -h visits-database-tests -U umami -d umami --data-only --column-inserts > "part-$$ask" && mv "part-$$ask" "answer-$${ask#ask-}"
+          done
+        done
+    depends_on:
+      umami-tests:
+        condition: service_healthy
+
+  # Le même Caddy, au port 8091, devant un site arrêté : personne ne répond à l'adresse qu'on lui donne.
+  proxy-alone-tests:
+    <<: *proxy-tests
+    environment:
+      PORT: "8091"
+      SITE: localhost:9
 
   # Charge des textes inventés avec la vraie commande, puis lance celle du lien (SEC-06) quand un test le demande.
   access-links-tests:
@@ -163,11 +412,21 @@ services:
       site-tests:
         condition: service_healthy
 
+networks:
+  # Umami n'a pas Internet : il ne peut rien envoyer dehors.
+  visits:
+    internal: true
+  visits-tests:
+    internal: true
+
 volumes:
   database:
+  visits:
   keys:
   mail:
   files:
+  # Les sept dernières copies, et la clé qui les ferme.
+  backups:
   browser-tests-modules:
   # En mémoire : les images des tests disparaissent avec eux.
   files-tests:
@@ -177,6 +436,11 @@ volumes:
       o: mode=0777
   # En mémoire, et ouvert aux deux conteneurs qui s'échangent un lien.
   access-links:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: mode=0777
+  visits-answers:
     driver_opts:
       type: tmpfs
       device: tmpfs

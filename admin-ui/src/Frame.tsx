@@ -11,7 +11,7 @@ import { unreadMessages } from "./messages";
 import { PageEditor } from "./PageEditor";
 import { PageList } from "./PageList";
 import { pageAt } from "./pages";
-import { PageLink } from "./parts";
+import { PageLink, SiteLink } from "./parts";
 import { Profile } from "./Profile";
 import { ProjectEditor } from "./ProjectEditor";
 import { NEW_PROJECT, ProjectList } from "./ProjectList";
@@ -237,9 +237,7 @@ function BottomLinks({ onSignOut }: { onSignOut: () => Promise<void> }) {
   }, []);
   return (
     <>
-      <a href={document.documentElement.dataset.site} target="_blank" rel="noopener">
-        Voir le site
-      </a>
+      <SiteLink />
       <button type="button" onClick={toggleTheme}>
         {dark ? "Mode clair" : "Mode sombre"}
       </button>

@@ -5,6 +5,7 @@
     <th:block class="head">
         <link rel="stylesheet" th:href="@{/assets/css/article.css}">
         <script type="module" fetchpriority="low" th:src="@{/assets/js/article.js}"></script>
+        <script type="module" fetchpriority="low" th:unless="${article.summary().isEmpty()}" th:src="@{/assets/js/summary.js}"></script>
         <th:block th:if="${article.hasPictures()}">
             <link rel="stylesheet" th:href="@{/assets/css/lens.css}">
             <script type="module" fetchpriority="low" th:src="@{/assets/js/lens.js}"></script>

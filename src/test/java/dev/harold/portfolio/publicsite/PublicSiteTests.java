@@ -39,7 +39,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PublicSiteController.class)
-@Import({PublicSiteConfiguration.class, PageFrame.class, PublicPages.class, SitePages.class, Career.class, PreparedPages.class, AssetLinks.class})
+@Import({PublicSiteConfiguration.class, PageFrame.class, PublicPages.class, SitePages.class, Career.class, PreparedPages.class, MessagePages.class, AssetLinks.class})
 class PublicSiteTests {
 
     @Autowired
@@ -83,6 +83,9 @@ class PublicSiteTests {
 
     @MockitoBean
     private ContactDesk desk;
+
+    @MockitoBean
+    private SiteMap map;
 
     @Autowired
     private PreparedPages prepared;

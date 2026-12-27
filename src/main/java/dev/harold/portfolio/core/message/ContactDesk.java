@@ -28,7 +28,10 @@ public class ContactDesk {
     static final Duration FASTEST = Duration.ofSeconds(3);
     /** Toutes les marques ont cette longueur. */
     public static final int MARK_LENGTH = OpeningMarks.LENGTH;
-    private static final Period KEPT = Period.ofMonths(12);
+    public static final Period KEPT = Period.ofMonths(12);
+    /** Les deux empreintes qui limitent les robots (SEC-11). La politique de confidentialité donne ces durées. */
+    public static final Duration CONNECTION_KEPT = ContactLimits.CONNECTION_KEPT;
+    public static final Duration ADDRESS_KEPT = ContactLimits.ADDRESS_KEPT;
 
     public enum Outcome {
         SENT,

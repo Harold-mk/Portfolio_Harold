@@ -1,0 +1,52 @@
+#!/bin/sh
+# Fait une copie chiffrée du site, la garde ici et l'envoie dehors.
+#   docker compose exec backup make-copy
+set -euo pipefail
+umask 077
+KEPT_HERE=7
+
+fail() { echo "Copie manquée : $1" >&2; exit 1; }
+
+# Une seule copie à la fois : celle de la nuit, ou celle demandée à la main.
+exec 9> /tmp/copy.lock
+flock -n 9 || fail "une autre est en cours."
+[ -s /backups/recipient ] || fail "aucune clé. Lancez : docker compose exec backup create-key"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work" /backups/*.part' EXIT
+ln -s /files "$work/files"
+name="site-$(date +%Y-%m-%d-%H%M%S).age"
+# Une copie qui n'est pas sortie est remplacée par la suivante : elle ne prend pas la place d'une bonne copie.
+rm -f /backups/*.unsent /backups/*.part
+
+list_files() { (cd "$work" && find files/ -type f ! -name '*.tmp' | sort); }
+
+# Pendant ce temps, le site travaille. Chaque base est lue telle qu'elle est à un instant précis, puis les fichiers.
+# Un fichier supprimé entre les deux manquerait à la copie : elle recommence alors.
+close_copy() {
+    list_files > "$work/before"
+    pg_dump -d "$SITE_DATABASE" -Fc -f "$work/site.dump" || fail "la base du site n'a pas répondu."
+    pg_dump -d "$VISITS_DATABASE" -Fc -f "$work/visits.dump" || fail "la base des visites n'a pas répondu."
+    count-rows "$work/site.dump" > "$work/site.rows" || fail "la base du site n'a pas pu être comptée."
+    count-rows "$work/visits.dump" > "$work/visits.rows" || fail "la base des visites n'a pas pu être comptée."
+    list_files > "$work/list"
+    [ -z "$(comm -23 "$work/before" "$work/list")" ] || return 1
+    (cd "$work" && tr '\n' '\0' < list | xargs -0 -r sha256sum) > "$work/files.sha256" 2> /dev/null || return 1
+    printf '%s\n' site.dump site.rows visits.dump visits.rows files.sha256 >> "$work/list"
+    # Rien n'est écrit en clair sur le disque : ce qui est lu est aussitôt chiffré.
+    (cd "$work" && tar -c -h -T list 2> "$work/reason") | age -R /backups/recipient -o "/backups/$name.part"
+}
+try=1
+until close_copy; do
+    [ "$try" -lt 3 ] || fail "le fichier chiffré n'a pas pu être écrit. $(cat "$work/reason" 2> /dev/null)"
+    try=$((try + 1))
+done
+mv "/backups/$name.part" "/backups/$name.unsent"
+rclone copyto "/backups/$name.unsent" "$OUTSIDE/$name" || fail "l'envoi à l'extérieur a échoué. La copie est gardée ici."
+mv "/backups/$name.unsent" "/backups/$name"
+
+size="$(stat -c %s "/backups/$name")"
+psql -q -d "$SITE_DATABASE" -v ON_ERROR_STOP=1 -c "insert into backup_copy (finished_at, weight) values (now(), $size)" \
+    || fail "la base du site n'a pas noté la copie."
+ls /backups/site-*.age | sort | head -n "-$KEPT_HERE" | xargs -r rm
+echo "Copie réussie : $name, $((size / 1000)) ko."

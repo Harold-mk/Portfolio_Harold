@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.harold.portfolio.admin.Browser.Answer;
 import dev.harold.portfolio.core.journal.Journal;
+import dev.harold.portfolio.core.access.AccessClosure;
 import dev.harold.portfolio.core.journal.JournalAction;
 import dev.harold.portfolio.core.media.TestFiles;
 import java.time.Duration;
@@ -22,7 +23,7 @@ class JournalTests extends AdminTest {
 
     @Test
     @DisplayName("SEC-29, R-23 : chaque action laisse sa ligne")
-    void everyActionLeavesALine() {
+    void everyActionLeavesALine(@Autowired AccessClosure closure) {
         createAccount(firefox(), EMAIL, PASSWORD);
         assertThat(journal()).containsExactly("ACCESS_LINK_CREATED", "ACCESS_RESTORED");
         firefox().post("/api/access-link", "token", "sans jeton de session");
@@ -73,6 +74,8 @@ class JournalTests extends AdminTest {
         Browser forgotten = signIn(firefox());
         clock.advance(Duration.ofMinutes(31));
         forgotten.get("/api/security");
+        closure.close();
+        tryPassword(firefox(), PASSWORD);
 
         // Aucune action de la liste n'a été oubliée par ce test.
         assertThat(new HashSet<>(journal())).containsExactlyInAnyOrderElementsOf(Arrays.stream(JournalAction.values()).map(Enum::name).toList());

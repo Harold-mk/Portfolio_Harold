@@ -13,8 +13,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
@@ -53,6 +55,27 @@ class AdminSecurity {
         return context -> context.getSessionCookieConfig().setSecure(properties.secureCookies());
     }
 
+    /** SEC-19 : à l'adresse d'Umami, le site ne répond qu'à Caddy. Ni session, ni cookie de l'administration. */
+    @Bean
+    @ConditionalOnWebApplication
+    @Order(0)
+    SecurityFilterChain visitsFilters(HttpSecurity http, AdminProperties properties) throws Exception {
+        return http
+                .securityMatcher(properties::isVisitsHost)
+                .authorizeHttpRequests(requests -> requests
+                        .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, VisitsDoorController.PATH).permitAll()
+                        .anyRequest().denyAll())
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint((request, response, exception) -> response.sendError(HttpStatus.NOT_FOUND.value())))
+                .headers(SecurityHeaders::apply)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .build();
+    }
+
     @Bean
     @ConditionalOnWebApplication
     @Order(1)
@@ -62,7 +85,7 @@ class AdminSecurity {
                 .securityMatcher(properties::isAdminHost)
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/assets/**", AdminPageController.SIGN_IN, AdminPageController.ACCESS_LINK, "/api/session")
+                        .requestMatchers(HttpMethod.GET, "/assets/**", "/unavailable/**", AdminPageController.SIGN_IN, AdminPageController.ACCESS_LINK, "/api/session")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/sign-in/password", "/api/access-link").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/sign-in/code").hasAuthority(Factors.PASSWORD)
@@ -79,6 +102,7 @@ class AdminSecurity {
                                 PreviewController.FRENCH + PreviewController.PROJECTS + "*", PreviewController.ENGLISH + PreviewController.PROJECTS + "*",
                                 PreviewController.FRENCH + PreviewController.PAGES + "*", PreviewController.ENGLISH + PreviewController.PAGES + "*")
                         .access(Factors.signedIn())
+                        .requestMatchers(HttpMethod.GET, VisitsController.PATH).access(Factors.signedIn())
                         .anyRequest().denyAll())
                 .securityContext(context -> context.securityContextRepository(contexts))
                 .csrf(csrf -> csrf.csrfTokenRepository(tokens).csrfTokenRequestHandler(tokenHandler))

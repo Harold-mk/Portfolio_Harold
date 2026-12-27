@@ -959,3 +959,23 @@ main {
     stroke-width: 3px;
   }
 }
+
+/* Sans invitation à écrire : une page légale, puis une page de message, qui touche le bas de page. */
+.pied--court {
+  margin-top: calc(110px * var(--s));
+  padding-top: calc(30px * var(--s));
+}
+.pied--message {
+  margin-top: 0;
+  padding-top: calc(30px * var(--s));
+}
+
+@media (max-width: 1159.98px) {
+  .pied--court {
+    margin-top: 84px;
+    padding-top: 24px;
+  }
+  .pied--message {
+    padding-top: 24px;
+  }
+}

@@ -11,6 +11,15 @@ export function Title({ name, children }: { name: string; children?: ReactNode }
   );
 }
 
+/** R-10 : ce lien dit au site que ce navigateur est celui de Harold. Ses visites n'y sont plus comptées. */
+export function SiteLink({ className }: { className?: string }) {
+  return (
+    <a href={`${document.documentElement.dataset.site}/#sans-compter`} className={className} target="_blank" rel="noopener">
+      Voir le site
+    </a>
+  );
+}
+
 interface PageLinkProps {
   to: string;
   className?: string | undefined;

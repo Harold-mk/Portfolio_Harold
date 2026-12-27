@@ -1,0 +1,39 @@
+<!doctype html>
+<!--/* Les mentions légales (L-01). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{:: .content}, ~{:: .head})}">
+<head>
+    <th:block class="head">
+        <link rel="stylesheet" th:href="@{/assets/css/article.css}">
+        <link rel="stylesheet" th:href="@{/assets/css/legal.css}">
+        <script type="module" fetchpriority="low" th:src="@{/assets/js/summary.js}"></script>
+    </th:block>
+</head>
+<body>
+<article class="content" th:with="contact=${T(dev.harold.portfolio.publicsite.SitePage).CONTACT.path(language)}">
+    <div th:replace="~{fragments/legal :: head(${heading}, #{legal-notice.lead})}"></div>
+    <div class="lecture" data-reading>
+        <details th:replace="~{fragments/legal :: summary(${legal.parts()})}"></details>
+        <div class="lecture-texte">
+            <div class="texte-article texte-legal" data-text data-loaded>
+                <h2 th:replace="~{fragments/legal :: part('legal-notice.publisher')}"></h2>
+                <p th:text="#{legal-notice.publisher.who(${legal.owner()})}">Une phrase.</p>
+                <p th:text="#{legal-notice.publisher.director(${legal.owner()})}">Une phrase.</p>
+                <p><th:block th:text="#{legal-notice.publisher.reach}">Pour me joindre :</th:block> <th:block th:replace="~{fragments/legal :: reach(${contact})}"/>.</p>
+                <p th:text="#{legal-notice.publisher.address}">Une phrase.</p>
+                <h2 th:replace="~{fragments/legal :: part('legal-notice.host')}"></h2>
+                <p th:text="#{legal-notice.host.name}">Une phrase.</p>
+                <p th:text="#{legal-notice.host.register}">Une phrase.</p>
+                <h2 th:replace="~{fragments/legal :: part('legal-notice.contents')}"></h2>
+                <p th:text="#{legal-notice.contents.quote}">Une phrase.</p>
+                <p th:text="#{legal-notice.contents.other}">Une phrase.</p>
+                <p th:text="#{legal-notice.contents.code}">Une phrase.</p>
+                <h2 th:replace="~{fragments/legal :: part('legal-notice.finance')}"></h2>
+                <p th:text="#{legal-notice.finance.advice}">Une phrase.</p>
+                <h2 th:replace="~{fragments/legal :: part('legal-notice.fonts')}"></h2>
+                <p th:text="#{legal-notice.fonts.license}">Une phrase.</p>
+            </div>
+        </div>
+    </div>
+</article>
+</body>
+</html>

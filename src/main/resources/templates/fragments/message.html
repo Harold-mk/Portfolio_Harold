@@ -1,0 +1,16 @@
+<!doctype html>
+<!--/* Une page qui dit une seule chose (composant PageMessage). Sans adresse pour les réalisations, il ne reste que le bouton. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section class="page-message" th:fragment="not-found(home, work)">
+    <svg class="fil" preserveAspectRatio="none" aria-hidden="true" data-message-line="cut"><defs><linearGradient id="message-line-color" gradientUnits="userSpaceOnUse" y1="0" y2="0"><stop class="fil-debut" offset="0"/><stop class="fil-suite" offset="1"/></linearGradient></defs><path pathLength="1"/><path pathLength="1"/></svg>
+    <h1 class="titre-page" th:text="#{not-found.title}">Cette page n’existe pas.</h1>
+    <p class="introduction" th:text="#{not-found.reason}">Le lien est peut-être ancien, ou l’adresse contient une erreur.</p>
+    <div class="boutons">
+        <a class="bouton bouton--plein" th:href="${home}"><span th:text="#{not-found.home}">Retour à l’accueil</span></a>
+        <a class="lien" th:if="${work}" th:href="${work}" th:text="#{not-found.work}">Voir mes réalisations</a>
+    </div>
+    <em class="note page-message-note" aria-hidden="true"><i>P(page) = 0</i></em>
+</section>
+</body>
+</html>

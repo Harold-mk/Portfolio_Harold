@@ -9,7 +9,7 @@ import { emptySite, fillSite } from "./portfolio.ts";
 // docker compose run --rm browser-tests --update-snapshots=changed captures
 const widths = [360, 768, 1440];
 
-for (const { name, ...paths } of pages.filter((page) => page.name === "composants")) {
+for (const { name, ...paths } of pages.filter((page) => ["composants", "mentions-legales", "confidentialite"].includes(page.name))) {
   for (const language of languages) {
     for (const colorScheme of modes) {
       for (const width of widths) {
@@ -23,6 +23,28 @@ for (const { name, ...paths } of pages.filter((page) => page.name === "composant
         });
       }
     }
+  }
+}
+
+// Les pages d'un seul message. La seconde vient de Caddy, devant un site arrêté.
+const alone = "http://localhost:8091";
+const messagePages = { introuvable: ["/fr/nulle-part", "/en/nowhere"], "je-reviens-vite": [`${alone}/fr`, `${alone}/en`] };
+for (const [name, addresses] of Object.entries(messagePages)) {
+  for (const colorScheme of modes) {
+    test(`Q-03, Q-06, SEC-13 : ${name}, dans les deux langues, ${colorScheme}`, async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      for (const [i, address] of addresses.entries()) {
+        for (const width of widths) {
+          await page.setViewportSize({ width, height: 830 });
+          await page.goto(address);
+          await expect(page.locator(".page-message .fil path").first()).toHaveAttribute("d", /^M/);
+          await settle(page);
+          await expect.soft(page).toHaveScreenshot(`${name}-${languages[i]}-${colorScheme}-${width}.png`, { fullPage: true });
+        }
+      }
+      await context.close();
+    });
   }
 }
 
@@ -196,7 +218,7 @@ test("Q-03, Q-06, U-07 : Contact, avec ses erreurs, un refus, puis la confirmati
 
 // L'administration : les écrans qui réunissent tous ses composants.
 const adminScreens = [
-  ...["connexion-fausse", "code", "lien-telephone", "lien-codes", "reglages", "confirmer", "toujours-la"],
+  ...["connexion-fausse", "code", "lien-telephone", "lien-codes", "reglages", "sauvegarde-manquee", "confirmer", "toujours-la"],
   ...["medias", "medias-envoi", "medias-refus", "image", "cv-refus"],
   ...["projets", "projet", "projet-a-traduire", "projet-manques", "projet-hors-ligne", "categories"],
   ...["profil", "competence", "experiences", "experience-a-traduire", "pages", "page-a-traduire"],
@@ -210,6 +232,8 @@ for (const name of adminScreens) {
       test(`Q-03, Q-06 : administration, ${name}, ${colorScheme}, ${width} pixels`, async ({ browser }) => {
         const context = await browser.newContext({ colorScheme, reducedMotion: "reduce", viewport: { width, height: 830 } });
         const page = await context.newPage();
+        // « 21 décembre » deviendrait « 21 décembre 2026 » l'année suivante.
+        await page.clock.setFixedTime(new Date(2026, 11, 25, 14, 30));
         await screens[name]!(page);
         // Un bouton survolé change de couleur : la souris attend dans un coin.
         await page.mouse.move(0, 0);

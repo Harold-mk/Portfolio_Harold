@@ -1,0 +1,7 @@
+#!/bin/sh
+# Compte les lignes de chaque table d'une copie de base. Dans ce format, une ligne de la base tient sur une ligne.
+set -euo pipefail
+pg_restore --data-only -f - "$1" | awk '
+    !inside && /^COPY / { table = $2; count = 0; inside = 1; next }
+    inside && /^\\\.$/ { print table, count; inside = 0; next }
+    inside { count++ }'

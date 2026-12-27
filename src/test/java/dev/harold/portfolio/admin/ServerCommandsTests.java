@@ -19,9 +19,10 @@ class ServerCommandsTests {
     private ApplicationContext application;
 
     @Test
-    @DisplayName("SEC-06 : les deux commandes démarrent sans le site web")
+    @DisplayName("SEC-06 : les commandes démarrent sans le site web")
     void commandsStartWithoutTheWebsite() {
         assertThat(application.getBean(AccessLinkCommand.class)).isNotNull();
+        assertThat(application.getBean(CloseAdministrationCommand.class)).isNotNull();
         assertThat(application.getBean(LoadTextsCommand.class)).isNotNull();
     }
 }

@@ -17,6 +17,9 @@ COMMENCER-ICI.md
 # Images et CV d'un site lancé sans Docker
 /files/
 
+# Copies chiffrées du site : ce dossier joue le rôle de Cloudflare
+/copies/
+
 # Fichiers produits
 target/
 node_modules/

@@ -45,10 +45,17 @@ final class Browser {
     String userAgent;
 
     private final String address;
+    private String visitor;
 
     Browser(String address, String userAgent) {
         this.address = address;
         this.userAgent = userAgent;
+    }
+
+    /** Comme Caddy, qui donne au site l'adresse du visiteur. */
+    Browser from(String visitor) {
+        this.visitor = visitor;
+        return this;
     }
 
     Answer get(String path) {
@@ -107,6 +114,9 @@ final class Browser {
 
     private HttpRequest.Builder request(String path) {
         var request = HttpRequest.newBuilder(URI.create(address + path)).header("User-Agent", userAgent);
+        if (visitor != null) {
+            request.header("X-Forwarded-For", visitor);
+        }
         if (!cookies.isEmpty()) {
             request.header("Cookie", cookies.entrySet().stream().map(cookie -> cookie.getKey() + "=" + cookie.getValue()).collect(Collectors.joining("; ")));
         }

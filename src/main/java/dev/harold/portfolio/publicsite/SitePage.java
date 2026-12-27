@@ -43,9 +43,18 @@ public enum SitePage {
         return slug.isEmpty() ? "/" + language.code() : "/" + language.code() + "/" + slug;
     }
 
-    /** La page de l'administration où Harold écrit ses textes. Les pages légales l'auront à l'étape 8. */
+    /** La page de l'administration où Harold écrit ses textes. Les pages légales n'en ont pas : leurs textes suivent le code. */
     Optional<EditablePage> written() {
         return Arrays.stream(EditablePage.values()).filter(page -> page.name().equals(name())).findFirst();
+    }
+
+    /** Le bas de page invite à écrire. Contact est déjà l'invitation, et une page légale n'en a pas. */
+    public boolean invites() {
+        return this != CONTACT && !isLegal();
+    }
+
+    public boolean isLegal() {
+        return this == LEGAL_NOTICE || this == PRIVACY_POLICY;
     }
 
     /** Son adresse dans chaque langue. */

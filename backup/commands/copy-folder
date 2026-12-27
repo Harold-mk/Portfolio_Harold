@@ -1,0 +1,37 @@
+#!/bin/sh
+# Fait du dossier privé un seul fichier chiffré, à poser sur une clé USB. Il s'ouvre avec la clé des sauvegardes.
+#   docker compose run --rm private-copy                 le chiffre
+#   docker compose run --rm private-copy open <fichier>   le rouvre
+set -euo pipefail
+umask 077
+shelf=/outside/prive
+
+fail() { echo "Rien n'a changé : $1" >&2; exit 1; }
+mkdir -p "$shelf"
+
+case "${1:-}" in
+    "")
+        [ -s /backups/recipient ] || fail "aucune clé. Lancez : docker compose exec backup create-key"
+        [ -n "$(ls -A /folder)" ] || fail "le dossier est vide."
+        name="prive-$(date +%Y-%m-%d-%H%M%S).age"
+        trap 'rm -f "$shelf/$name.part"' EXIT
+        tar -c -C /folder . | age -R /backups/recipient -o "$shelf/$name.part" || fail "le fichier n'a pas pu être chiffré."
+        mv "$shelf/$name.part" "$shelf/$name"
+        echo "$(find /folder -type f | wc -l) fichiers dans copies/prive/$name. Copiez-le sur votre clé USB."
+        ;;
+    open)
+        name="$(basename "${2:-}")"
+        [ -n "$name" ] && [ -f "$shelf/$name" ] || fail "posez le fichier dans copies/prive, puis donnez son nom."
+        opened="$shelf/${name%.age}"
+        [ ! -e "$opened" ] || fail "copies/prive/${name%.age} existe déjà."
+        . read-key
+        read_key "Votre clé des sauvegardes (rien ne s'affiche) : "
+        mkdir "$opened"
+        if ! printf '%s\n' "$typed" | age -d -i - "$shelf/$name" 2> /dev/null | tar -x -C "$opened"; then
+            rm -rf "$opened"
+            fail "cette clé n'ouvre pas ce fichier, ou il est abîmé."
+        fi
+        echo "Le dossier est dans copies/prive/${name%.age}"
+        ;;
+    *) fail "private-copy, ou private-copy open <fichier>" ;;
+esac

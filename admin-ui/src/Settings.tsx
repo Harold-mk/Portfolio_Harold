@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Problem, get, post } from "./api";
+import { type Backup, BackupBox, backupState } from "./BackupBox";
 import { CategoriesBox } from "./CategoriesBox";
 import { CONTACTS, type Contact, ContactBox } from "./ContactBox";
 import { type Cv, CvBox } from "./CvBox";
@@ -9,7 +10,7 @@ import { BackupCodeField, CodeField, CopyButton, PasswordField, codeProblem, val
 import { type Subject, SubjectsBox } from "./SubjectsBox";
 import { TagsBox } from "./TagsBox";
 import { BackupCodeList, type Phone, PhoneKey } from "./phone";
-import { Buttons, CancelButton, Line, Title } from "./parts";
+import { Buttons, CancelButton, Line, SiteLink, Title } from "./parts";
 import type { Tag } from "./articles";
 import type { Domain } from "./career";
 import type { Category } from "./projects";
@@ -32,6 +33,8 @@ type Box =
   | { kind: "tags" }
   | { kind: "domains" }
   | { kind: "subjects" }
+  | { kind: "visits" }
+  | { kind: "backup" }
   | { kind: "confirm"; action: Action }
   | { kind: "password" }
   | { kind: "phone"; phone: Phone }
@@ -62,12 +65,13 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
   const [tags, setTags] = useState<Tag[]>([]);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [backup, setBackup] = useState<Backup | null>(null);
   const [error, setError] = useState("");
   const [openBox, setBox] = useState<Box | null>(null);
   const box = paused ? null : openBox;
   const refresh = useCallback(async () => {
     try {
-      const [security, document, allCategories, allTags, allDomains, allSubjects, links] = await Promise.all([
+      const [security, document, allCategories, allTags, allDomains, allSubjects, links, lastBackup] = await Promise.all([
         get<Status>("/api/security"),
         get<Cv | undefined>("/api/cv"),
         get<Category[]>("/api/categories"),
@@ -75,7 +79,9 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
         get<Domain[]>("/api/domains"),
         get<Subject[]>("/api/message-subjects"),
         get<Contact>("/api/contact"),
+        get<Backup>("/api/backup"),
       ]);
+      setBackup(lastBackup);
       setCategories(allCategories);
       setTags(allTags);
       setDomains(allDomains);
@@ -168,6 +174,29 @@ export function Settings({ paused, onToast, onPasswordChanged, onBlocked }: Sett
           </ul>
         )}
       </section>
+      <section className="ad-groupe">
+        <h2>Suivi</h2>
+        {status && (
+          <ul className="ad-liste">
+            <Line name="Visites" value="Ouvrir Umami" onOpen={() => setBox({ kind: "visits" })} />
+            {backup && <Line name="Sauvegarde" value={backupState(backup)} onOpen={() => setBox({ kind: "backup" })} />}
+          </ul>
+        )}
+      </section>
+      {box?.kind === "visits" && (
+        <Dialog title="Visites" onClose={close}>
+          <p>Umami s’ouvre dans un nouvel onglet, en lecture seule. Il se ferme avec votre session.</p>
+          <p>Sur chaque appareil, ouvrez le site une fois avec « Voir le site ». Vos visites n’y seront plus comptées.</p>
+          <div className="ad-actions">
+            <a className="ad-bouton" href="/visites" target="_blank" rel="noopener">
+              Ouvrir Umami
+            </a>
+            <SiteLink className="ad-action" />
+            <CancelButton onClose={close} />
+          </div>
+        </Dialog>
+      )}
+      {box?.kind === "backup" && backup && <BackupBox backup={backup} onClose={close} />}
       {box?.kind === "cv" && (
         <CvBox
           cv={cv}

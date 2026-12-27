@@ -1,0 +1,37 @@
+#!/bin/sh
+# Crée la clé de Harold (SEC-23). Le site ne garde que celle qui ferme les copies.
+#   docker compose exec backup create-key
+set -eu
+umask 077
+lock=/backups/recipient
+
+if [ -e "$lock" ] && [ "${1:-}" != --replace ]; then
+    echo "Une clé existe déjà. Pour la remplacer : create-key --replace" >&2
+    echo "Gardez alors l'ancienne : elle seule ouvre les copies déjà faites." >&2
+    exit 1
+fi
+
+key="$(age-keygen 2>/dev/null | grep '^AGE-SECRET-KEY-')"
+cat <<TEXT
+
+Votre clé, affichée une seule fois :
+
+$key
+
+Rangez-la dans votre gestionnaire de mots de passe, et imprimez-la.
+Sans elle, aucune copie ne s'ouvre, et personne ne peut la refaire.
+
+TEXT
+
+# La clé rangée est relue : une copie mal faite se découvre maintenant, et non le jour d'une panne.
+. read-key
+read_key "Collez ici la clé que vous venez de ranger (rien ne s'affiche) : "
+if [ "$typed" != "$key" ]; then
+    echo "Ce n'est pas la même clé. Rien n'a changé : relancez la commande." >&2
+    exit 1
+fi
+printf '%s\n' "$key" | age-keygen -y > "$lock.part"
+mv "$lock.part" "$lock"
+# Elle disparaît de l'écran et de ce qu'on peut remonter.
+if [ -t 1 ]; then printf '\033[2J\033[3J\033[H'; fi
+echo "Votre clé est prête. La première copie part dans une minute."

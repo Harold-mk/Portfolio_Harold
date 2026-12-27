@@ -395,7 +395,8 @@ button.ad-ligne:hover::before {
   letter-spacing: -0.04em;
   font-weight: 600;
 }
-.ad-boite h2 + p {
+.ad-boite h2 + p,
+.ad-boite h2 + p + p:not(.ad-erreur) {
   margin-top: 8px;
   color: var(--gris-doux);
 }

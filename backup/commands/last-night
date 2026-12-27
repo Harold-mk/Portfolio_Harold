@@ -1,0 +1,12 @@
+#!/bin/sh
+# Le moment où la dernière copie aurait dû partir : 3 h 30 aujourd'hui, ou hier s'il est plus tôt. En secondes.
+#   last-night [moment, en secondes]
+set -eu
+now="${1:-$(date +%s)}"
+tonight="$(date -d "$(date -d "@$now" +%Y-%m-%d) 03:30" +%s)"
+if [ "$now" -lt "$tonight" ]; then
+    # Depuis midi : le jour d'avant reste le bon, même quand l'heure change.
+    noon="$(date -d "$(date -d "@$now" +%Y-%m-%d) 12:00" +%s)"
+    tonight="$(date -d "$(date -d "@$((noon - 86400))" +%Y-%m-%d) 03:30" +%s)"
+fi
+echo "$tonight"

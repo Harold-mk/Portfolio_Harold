@@ -35,6 +35,12 @@ public enum Language {
         return Arrays.stream(values()).filter(language -> language.code.equals(code)).findFirst();
     }
 
+    /** V-01 : le début de l'adresse décide. Ailleurs, c'est le navigateur (R-01). */
+    public static Language of(String path, String acceptLanguage) {
+        String[] segments = path == null ? new String[0] : path.split("/");
+        return fromCode(segments.length > 1 ? segments[1] : "").orElseGet(() -> preferredBy(acceptLanguage));
+    }
+
     /**
      * R-01 : choisit la langue d'après celles du navigateur, dans leur ordre de préférence.
      * Sans français ni anglais dans la liste, le visiteur reçoit la version anglaise.

@@ -50,6 +50,11 @@ public class SignIn {
     public Attempt checkPassword(String email, String password, Visitor visitor) {
         return attempt(visitor, device -> {
             Optional<Administrator> account = administrators.find();
+            if (closedAt().isPresent()) {
+                counter.giveBack(device);
+                journal.recordAgain(JournalAction.REFUSED_WHILE_CLOSED, visitor.deviceName(), closedAt().get());
+                return new Attempt.Closed();
+            }
             boolean rightPassword = encoder.matches(PasswordRules.normalize(password), account.map(Administrator::passwordHash).orElse(decoyHash));
             boolean rightEmail = account.map(Administrator::email).filter(email.strip()::equalsIgnoreCase).isPresent();
             if (!rightPassword || !rightEmail) {
@@ -91,6 +96,15 @@ public class SignIn {
     /** SEC-04 : faux dès que le mot de passe a changé ou que l'accès a été rétabli. */
     public boolean isCurrent(UUID sessionStamp) {
         return administrators.find().map(Administrator::sessionStamp).filter(sessionStamp::equals).isPresent();
+    }
+
+    /** Un lien d'accès ouvert avant la fermeture ne sert plus : ses trois écrans la rouvriraient. */
+    public boolean hasClosedSince(Instant moment) {
+        return closedAt().filter(closed -> !closed.isBefore(moment)).isPresent();
+    }
+
+    private Optional<Instant> closedAt() {
+        return administrators.find().map(Administrator::closedAt);
     }
 
     private interface Check {

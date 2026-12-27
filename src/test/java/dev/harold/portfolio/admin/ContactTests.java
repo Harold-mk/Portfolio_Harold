@@ -248,6 +248,18 @@ class ContactTests extends AdminTest {
     }
 
     @Test
+    @DisplayName("SEC-11 : derrière Caddy, la limite suit l'adresse du visiteur, et non celle de Caddy")
+    void behindTheProxy() {
+        for (String visitor : List.of("192.0.2.7", "192.0.2.8")) {
+            for (int i = 0; i < 6; i++) {
+                Map<String, String> fields = filled(open("/fr/contact"), "message", "Message " + i, "email", "a" + i + "@example.com");
+                clock.advance(LONG_ENOUGH);
+                assertThat(visitor().from(visitor).submit("/fr/contact", JSON, fields).status()).as(visitor + ", " + i).isEqualTo(i < 5 ? 200 : 429);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("SEC-11 : vingt envois lancés au même instant ne passent pas mieux que cinq l'un après l'autre")
     void twentyAtOnce() throws Exception {
         List<Map<String, String>> forms = IntStream.range(0, 20).mapToObj(i -> filled(open("/fr/contact"), "message", "Message " + i)).toList();

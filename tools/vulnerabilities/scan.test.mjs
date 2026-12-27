@@ -59,11 +59,23 @@ test("SEC-25 : un libvips ancien est refusé, et celui du site est bien reconnu"
   assert.throws(() => readLibvips("ARG LIBVIPS_VERSION=8.19.0"), /illisible/);
 });
 
+test("SEC-25 : chaque image fabriquée ici est contrôlée, à chaque envoi et chaque nuit", () => {
+  const built = [...readFileSync(join(root, "compose.yaml"), "utf8").matchAll(/^  ([\w-]+):\n(?:    .*\n)*?    build:/gm)].map((match) => `portfolio-${match[1]}:latest`);
+  assert.ok(built.length >= 6, built.join(", "));
+  for (const workflow of ["checks", "nightly"]) {
+    const text = readFileSync(join(root, `.github/workflows/${workflow}.yml`), "utf8");
+    for (const image of built) assert.ok(text.includes(image), `${workflow} : ${image}`);
+  }
+});
+
 test("SEC-26 : chaque famille d'outils est suivie chaque mois, avec 7 jours d'attente", () => {
   const settings = readFileSync(join(root, ".github/dependabot.yml"), "utf8");
   const updates = settings.slice(settings.indexOf("\nupdates:")).split(/\n  - package-ecosystem: /).slice(1);
-  assert.deepEqual(updates.map((update) => update.split("\n")[0]).sort(), ["docker", "docker-compose", "github-actions", "maven", "npm", "npm"]);
+  assert.deepEqual(updates.map((update) => update.split("\n")[0]).sort(), ["docker", "docker-compose", "github-actions", "gomod", "maven", "npm", "npm"]);
   for (const folder of ["/browser-tests", "/admin-ui"]) assert.ok(updates.some((update) => update.includes(`directory: ${folder}\n`)), folder);
+  // Chaque dossier qui fabrique une image ou qui a ses bibliothèques est suivi.
+  for (const folder of ["/database", "/mail", "/proxy", "/umami", "/backup"]) assert.ok(updates.some((update) => update.startsWith("docker\n") && update.includes(`"${folder}"`)), folder);
+  for (const folder of ["/proxy", "/backup"]) assert.ok(updates.some((update) => update.startsWith("gomod\n") && update.includes(`"${folder}"`)), folder);
   for (const update of updates) assert.match(update, /cooldown:\n      default-days: 7(\n|$)/);
   const intervals = [...settings.matchAll(/interval: (\w+)/g)].map((match) => match[1]);
   assert.ok(intervals.length > 0 && intervals.every((interval) => interval === "monthly"), intervals.join(", "));

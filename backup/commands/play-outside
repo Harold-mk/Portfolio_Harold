@@ -1,0 +1,15 @@
+#!/bin/sh
+# Joue le rôle de Cloudflare sur un ordinateur : reçoit les copies dans un dossier, et efface les plus anciennes.
+# Il ne sait pas verrouiller une copie. Le vrai verrou se règle chez Cloudflare (SEC-23).
+set -eu
+# Sous Linux, Docker crée ce dossier au nom de l'administrateur. Il est donné au compte « site », qui fait tout le reste.
+if [ "$(id -u)" = 0 ]; then
+    chown site /outside
+    exec su site -s /bin/sh -c 'exec play-outside'
+fi
+mkdir -p /outside/site
+while true; do
+    find /outside/site -name 'site-*.age' -mtime +30 -delete
+    sleep 3600
+done &
+exec rclone serve s3 --addr :9000 --auth-key "$OUTSIDE_ACCESS" /outside
