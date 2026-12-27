@@ -20,6 +20,13 @@ test("L-01, L-02 : le sommaire d'une page légale suit la lecture et mène à ch
   }
 });
 
+test("L-01 : les mentions légales disent que le code se lit, et ne se réutilise pas sans accord", async ({ page }) => {
+  await page.goto("/fr/mentions-legales");
+  await expect(page.getByText("Vous pouvez le lire, mais toute réutilisation demande mon accord.")).toBeVisible();
+  await page.goto("/en/legal-notice");
+  await expect(page.getByText("You may read it, but any reuse requires my permission.")).toBeVisible();
+});
+
 test("Q-03 : sur un téléphone, le sommaire est replié, puis s'ouvre et se referme", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
