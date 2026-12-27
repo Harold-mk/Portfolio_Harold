@@ -155,7 +155,10 @@ services:
       OUTSIDE_ACCESS: essai,essai
     volumes:
       - ./copies:/outside
+    # Le temps de donner ce dossier au compte « site », puis de le devenir.
+    user: root
     cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
     init: true
     healthcheck:
@@ -201,6 +204,10 @@ services:
     tmpfs: ["/tmp:mode=1777"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    depends_on:
+      # Il prépare le dossier « copies ».
+      storage:
+        condition: service_healthy
 
   # Messagerie d'essai : elle garde les e-mails du site sur cet ordinateur, et n'en envoie aucun. http://localhost:8025
   mail:

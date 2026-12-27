@@ -139,6 +139,8 @@ test("V-05 : une copie faite pendant que des messages arrivent est entière, et 
 
   assert.equal(former.sql("select count(*) from backup_copy"), "2");
   const outside = former.compose(["exec", "-T", "storage", "sh", "-c", `sha256sum < /outside/site/${copy}`]);
+  // Le stockage ne travaille pas au nom de l'administrateur : ses fichiers sont au compte « site ».
+  assert.equal(former.compose(["exec", "-T", "storage", "stat", "-c", "%U", `/outside/site/${copy}`]).trim(), "site");
   assert.equal(former.compose(["exec", "-T", "backup", "sh", "-c", `sha256sum < /backups/${copy}`]), outside);
   assert.equal(former.compose(["exec", "-T", "storage", "head", "-c", "21", `/outside/site/${copy}`]), "age-encryption.org/v1");
 });

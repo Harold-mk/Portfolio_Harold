@@ -24,12 +24,13 @@ services:
     image: portfolio-backup
   storage:
     volumes: !override
-      - outside:/outside
+      # « nocopy » : ce dossier appartient à l'administrateur, comme « copies » que Docker crée sous Linux.
+      - &outside { type: volume, source: outside, target: /outside, volume: { nocopy: true } }
   # Un dossier inventé, et non le vrai.
   private-copy:
     volumes: !override
       - ./browser-tests/tests/captures:/folder:ro
-      - outside:/outside
+      - *outside
       - backups:/backups:ro
 
 volumes:
