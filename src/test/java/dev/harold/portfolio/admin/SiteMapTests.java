@@ -2,7 +2,6 @@ package dev.harold.portfolio.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.harold.portfolio.core.SiteChanges.SiteChanged;
 import dev.harold.portfolio.core.media.TestFiles;
 import java.time.Duration;
 import java.time.Instant;
@@ -83,7 +82,7 @@ class SiteMapTests extends AdminTest {
         assertThat(map().values()).allSatisfy(date -> assertThat(date).isBetween(first.minus(Duration.ofMinutes(5)), first));
 
         clock.advance(Duration.ofMinutes(20));
-        events.publishEvent(new SiteChanged());
+        changes.record();
         assertThat(map().values()).as("préparer les pages ne change pas leurs dates").allSatisfy(date -> assertThat(date).isBeforeOrEqualTo(first));
 
         String id = project("Essai", "Trial");

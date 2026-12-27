@@ -124,10 +124,10 @@ class PreparedPages {
         prepare();
     }
 
-    /** Harold voit « Le site est à jour » quand ses pages le sont vraiment. */
+    /** Harold voit « Le site est à jour » quand ses pages le sont vraiment. Plusieurs changements arrivés ensemble se préparent en une fois. */
     @TransactionalEventListener(classes = SiteChanged.class, fallbackExecution = true)
     void follow() {
-        prepare();
+        prepareIfChanged();
     }
 
     /**

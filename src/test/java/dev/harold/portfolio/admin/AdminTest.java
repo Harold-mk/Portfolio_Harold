@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -70,7 +69,7 @@ abstract class AdminTest {
     TestMessageTasks.Minute minute;
 
     @Autowired
-    ApplicationEventPublisher events;
+    SiteChanges changes;
 
     /** La clé reliée au téléphone de Harold, et ses dix codes de secours. */
     byte[] phone;
@@ -93,7 +92,7 @@ abstract class AdminTest {
         database.sql("insert into attempt_counter (device_id) values (null)").update();
         inbox.empty();
         // La base vient d'être vidée sans passer par le site : ses pages le suivent.
-        events.publishEvent(new SiteChanges.SiteChanged());
+        changes.record();
     }
 
     Browser firefox() {

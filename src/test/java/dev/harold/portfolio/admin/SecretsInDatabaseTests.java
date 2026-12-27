@@ -35,7 +35,7 @@ class SecretsInDatabaseTests extends AdminTest {
         tryPassword(chrome(), WRONG_PASSWORD);
         String linkToken = links.create();
 
-        var secrets = new ArrayList<String>(List.of(PASSWORD, WRONG_PASSWORD, linkToken, harold.cookies.get("device"), harold.cookies.get("JSESSIONID"), usedCode));
+        var secrets = new ArrayList<String>(List.of(PASSWORD, WRONG_PASSWORD, linkToken, harold.cookies.get("device"), harold.cookies.get("session"), usedCode));
         secrets.add(Base32.toBase32String(phone));
         backupCodes.forEach(code -> secrets.addAll(List.of(code, code.replace("-", ""))));
         List<byte[]> raw = new ArrayList<>(secrets.stream().map(secret -> secret.getBytes(StandardCharsets.UTF_8)).toList());

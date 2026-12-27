@@ -9,9 +9,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -57,6 +61,19 @@ class PreparedSiteTests extends AdminTest {
         } finally {
             postgres.getDockerClient().unpauseContainerCmd(container).exec();
         }
+    }
+
+    @Test
+    @DisplayName("R-08 : trente changements au même moment réussissent tous, et le site montre le dernier")
+    void manyChangesAtOnceDoNotBlockTheSite() throws Exception {
+        List<Integer> answers;
+        try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Callable<Integer>> changes = IntStream.range(0, 30)
+                    .<Callable<Integer>>mapToObj(i -> () -> harold.post("/api/contact", "github", "https://github.com/exemple-" + i).status()).toList();
+            answers = threads.invokeAll(changes).stream().map(Future::resultNow).toList();
+        }
+        assertThat(answers).hasSize(30).allMatch(status -> status < 300);
+        assertThat(visit("/fr").body()).contains(harold.get("/api/contact").json().path("github").asString());
     }
 
     @Test

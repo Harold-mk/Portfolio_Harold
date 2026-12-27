@@ -2,7 +2,6 @@ package dev.harold.portfolio.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.harold.portfolio.core.SiteChanges.SiteChanged;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +17,7 @@ class LegalPagesTests extends AdminTest {
 
     private void fill() {
         database.sql("insert into site_setting (name, value) values ('EMAIL', 'bonjour@example.com'), ('FULL_NAME', :name)").param("name", NAME).update();
-        events.publishEvent(new SiteChanged());
+        changes.record();
     }
 
     private String read(String path) {
@@ -63,7 +62,7 @@ class LegalPagesTests extends AdminTest {
     @Test
     @DisplayName("Fiche 8 : sans e-mail affiché, la page Contact le remplace, et la phrase reste juste")
     void withoutAnAddress() {
-        events.publishEvent(new SiteChanged());
+        changes.record();
         assertThat(words("/fr/mentions-legales")).contains("Pour me joindre : la page Contact.");
         assertThat(words("/fr/politique-de-confidentialite")).contains("Écrivez-moi depuis la page Contact et je vous réponds en un mois au plus.");
         assertThat(words("/en/privacy-policy")).contains("Write to me from the Contact page and I’ll reply within one month at most.");
