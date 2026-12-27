@@ -78,7 +78,7 @@ jobs:
   browser:
     name: Lancement et navigateurs
     runs-on: ubuntu-latest
-    # Ces machines sont lentes : fabriquer les images, puis passer 1 490 essais.
+    # Ces machines sont lentes : fabriquer les images, puis passer 1 709 essais.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
