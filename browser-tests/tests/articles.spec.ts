@@ -9,6 +9,7 @@ import {
   block,
   call,
   draw,
+  leaveOffline,
   noNetwork,
   openArticle,
   openBox,
@@ -492,7 +493,7 @@ test("A-06 : sans réseau, puis avec deux appareils, rien n'est perdu", async ({
   await page.keyboard.type(" encore");
   await expect(page.locator(".ad-heure")).toHaveText("Non enregistré");
   await expect(page.getByRole("alert")).toContainText("Gardez l’onglet ouvert.");
-  await button(page, "Articles").click();
+  await leaveOffline(page, "Articles");
   await expect(block(page, 1)).toHaveText("Mesurer l’erreur encore");
   answer = "elsewhere";
   await page.evaluate(() => dispatchEvent(new Event("online")));
