@@ -76,6 +76,9 @@ function createKey() {
   });
 }
 
+/** Une demande que la base ou le conteneur doit refuser. @returns la raison donnée */
+const refusal = (compose, service, command) => compose(["exec", "-T", service, "sh", "-c", command], { refused: true });
+
 before(async () => {
   clean();
   docker(["volume", "create", OUTSIDE]);
@@ -110,8 +113,7 @@ test("U-15 : une copie part d'elle-même au démarrage, puis à 3 h 30 de Paris"
 });
 
 test("V-05 : une copie faite pendant que des messages arrivent est entière, et part à l'extérieur", async () => {
-  former.compose(["cp", "browser-tests/texts.json", "site:/tmp/texts.json"]);
-  former.compose(["exec", "-T", "site", "load-texts", "/tmp/texts.json"]);
+  former.compose(["run", "--rm", "-T", "load-texts"]);
   const picture = readFileSync(join(root, "admin-ui/src/portrait.webp"));
   // Un WebP donne sa largeur et sa hauteur, moins un, à cet endroit.
   const [width, height] = [picture.readUIntLE(24, 3) + 1, picture.readUIntLE(27, 3) + 1];
@@ -143,6 +145,38 @@ test("V-05 : une copie faite pendant que des messages arrivent est entière, et 
   assert.equal(former.compose(["exec", "-T", "storage", "stat", "-c", "%U", `/outside/site/${copy}`]).trim(), "site");
   assert.equal(former.compose(["exec", "-T", "backup", "sh", "-c", `sha256sum < /backups/${copy}`]), outside);
   assert.equal(former.compose(["exec", "-T", "storage", "head", "-c", "21", `/outside/site/${copy}`]), "age-encryption.org/v1");
+});
+
+test("SEC-22 : le site, Umami et les sauvegardes n'ont dans les bases que les droits utiles", () => {
+  const bases = { site: "database:5432/portfolio", visits: "visits-database:5432/umami" };
+  const as = (account, base, query) => refusal(former.compose, "backup", `psql -v ON_ERROR_STOP=1 -d postgresql://${account}@${base} -c "${query}"`);
+  // Le compte qui a tous les droits n'entre pas par le réseau.
+  assert.match(as("portfolio", bases.site, "select 1"), /pg_hba.conf rejects connection/);
+  assert.match(as("umami", bases.visits, "select 1"), /pg_hba.conf rejects connection/);
+  for (const [account, base] of Object.entries(bases)) {
+    assert.match(as(account, base, "create role intrus"), /permission denied to create role/);
+    assert.match(as(account, base, "create database intrus"), /permission denied to create database/);
+    assert.match(as(account, base, "copy (select 1) to program 'id'"), /permission denied to COPY to or from an external program/);
+    assert.match(as(account, base, "select pg_read_file('/etc/passwd')"), /permission denied for function pg_read_file/);
+    assert.match(as("backup", base, "create table intrus ()"), /permission denied for schema public/);
+  }
+  for (const query of ["delete from message", "update administrator set closed_at = null", "insert into access_link default values", "delete from backup_copy"]) {
+    assert.match(as("backup", bases.site, query), /permission denied for table/, query);
+  }
+  assert.match(as("backup", bases.visits, "delete from website_event"), /permission denied for table/);
+  assert.match(as("site", bases.visits, "insert into website_event default values"), /permission denied for table/);
+  assert.match(as("site", bases.visits, "select * from website"), /permission denied for table/);
+});
+
+test("SEC-22 : les conteneurs n'écrivent que dans leurs dossiers, et ne peuvent gagner aucun droit", async () => {
+  for (const path of ["/app/intrus", "/etc/intrus", "/usr/local/bin/intrus", "/home/intrus", "/var/intrus"]) {
+    assert.match(refusal(former.compose, "site", `echo x > ${path}`), /Read-only file system/, path);
+  }
+  former.compose(["exec", "-T", "site", "sh", "-c", "for folder in /files /keys /tmp; do touch $folder/essai.tmp && rm $folder/essai.tmp; done"]);
+  await Promise.all(["site", "database", "visits-database", "umami", "proxy", "backup", "mail"].map(async (service) => {
+    const { stdout } = await together("docker", [...former.project, "exec", "-T", service, "sh", "-c", "grep -E '^(CapBnd|NoNewPrivs)' /proc/1/status"], { cwd: root });
+    assert.match(stdout, /CapBnd:\s+0{16}\s+NoNewPrivs:\s+1/, service);
+  }));
 });
 
 test("La même clé ferme un dossier privé, et le rouvre à l'identique", () => {
@@ -227,6 +261,8 @@ test("Restauration : chaque table, chaque fichier et chaque page reviennent, san
     assert.equal(fresh.page(path), former.page(path), path);
   }
   assert.ok(fresh.page("/fr/realisations/projet-invente").includes(IMAGE));
+  // La restauration ne remet aucun droit : le site rend le sien au compte des sauvegardes en démarrant.
+  assert.match(fresh.compose(["exec", "-T", "backup", "make-copy"]), /Copie réussie/);
   assert.match(fresh.compose(["exec", "-T", "mail", "wget", "-q", "-O", "-", "http://localhost:8025/api/v1/messages"]), /"total":\s*0/);
 });
 
@@ -244,4 +280,21 @@ test("Erreur de manipulation : une restauration n'écrase jamais un site qui a u
   const whole = fresh.contents("database", "portfolio");
   assert.match(fresh.restore(copy, key, { refused: true }), /ce site a déjà un contenu/);
   assert.deepEqual(fresh.contents("database", "portfolio"), whole);
+});
+
+test("SEC-22 : une base créée avant ces comptes passe entière à son propriétaire, même après un arrêt brutal", () => {
+  const others = "select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v', 'm', 'S') and relowner = 10";
+  former.compose(["stop", "site", "backup", "umami"]);
+  for (const [service, base, ask] of [["database", "portfolio", former.sql], ["visits-database", "umami", former.visits]]) {
+    // Comme avant la version du 27/12/2026 : tout est au compte qui a tous les droits.
+    ask(`do $$ declare t text; begin for t in select oid::regclass from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' loop execute format('alter table %s owner to ${base}', t); end loop; end $$`);
+    assert.ok(Number(ask(others)) > 10);
+    former.compose(["kill", "--signal", "KILL", service]);
+  }
+  former.compose(["up", "--detach", "--wait"]);
+  assert.equal(former.sql(others), "0");
+  assert.equal(former.visits(others), "0");
+  assert.ok(former.page("/fr").includes("Projet inventé"));
+  // Cette version-ci sait encore noter une copie.
+  former.compose(["exec", "-T", "backup", "make-copy"]);
 });

@@ -18,11 +18,10 @@ L'administration est sur <http://admin.localhost:8080>. Elle s'ouvre avec un mot
 docker compose exec site access-link
 ```
 
-Les textes des pages s'écrivent dans l'administration, rubrique Pages. Un fichier préparé peut les remplir une première fois, sans jamais remplacer un texte déjà écrit. Le site d'essai s'en sert : `browser-tests/texts.json` montre sa forme.
+Les textes des pages s'écrivent dans l'administration, rubrique Pages. Un fichier préparé peut les remplir une première fois, sans jamais remplacer un texte déjà écrit. La variable `TEXTS` donne son adresse. Le site d'essai s'en sert : `browser-tests/texts.json` montre sa forme.
 
 ```
-docker compose cp textes.json site:/tmp/textes.json
-docker compose exec site load-texts /tmp/textes.json
+docker compose run --rm load-texts
 ```
 
 Les e-mails du site ne partent pas : une messagerie d'essai les garde sur l'ordinateur, sur <http://localhost:8025>.
@@ -93,6 +92,8 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 Construit avec Spring Boot, Spring Security, Thymeleaf, React, Tiptap, KaTeX, OWASP Java HTML Sanitizer, PostgreSQL, Caddy, Umami, age, rclone, libvips, PDFBox, Playwright et Lighthouse.
 
 ## Licences
+
+Tous droits réservés. Le code est public pour être lu. Toute réutilisation, même partielle, demande mon accord écrit : voir [LICENSE](LICENSE). Ce qui suit n'est pas à moi et garde sa propre licence.
 
 Les polices Schibsted Grotesk, Mynerve, Handlee et Noto Sans Math sont sous [SIL Open Font License](https://openfontlicense.org). Leur licence est à côté de chaque fichier, dans `src/main/resources/static/assets/fonts`. Les versions qui dessinent l'image des liens partagés, dans `src/main/resources/share`, suivent les mêmes licences.
 

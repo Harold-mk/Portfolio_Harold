@@ -1,0 +1,10 @@
+#!/bin/sh
+# Prépare les comptes d'une base déjà créée, sans l'ouvrir au réseau, puis la lance. Une base neuve les reçoit à sa création.
+set -eu
+if [ -s "$PGDATA/PG_VERSION" ]; then
+    # Après une coupure de courant, la base relit d'abord son journal : cela peut durer.
+    pg_ctl start -s -w -t 600 -o "-c listen_addresses='' -c hba_file=/etc/portfolio/pg_hba.conf"
+    prepare-accounts
+    pg_ctl stop -s -w -m fast
+fi
+exec docker-entrypoint.sh "$@"

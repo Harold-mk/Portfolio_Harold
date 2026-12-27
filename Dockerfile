@@ -55,7 +55,7 @@ ENV VIPS_CONCURRENCY=2
 COPY --chmod=755 tools/access-link /usr/local/bin/access-link
 # SEC-32 : docker compose exec site close-administration
 COPY --chmod=755 tools/close-administration /usr/local/bin/close-administration
-# docker compose exec site load-texts /tmp/textes.json
+# docker compose run --rm load-texts
 COPY --chmod=755 tools/load-texts /usr/local/bin/load-texts
 USER site
 COPY --from=build /build/target/portfolio.jar portfolio.jar

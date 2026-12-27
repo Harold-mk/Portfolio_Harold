@@ -1,0 +1,4 @@
+#!/bin/sh
+# Crée les comptes de cette base, nommés dans ACCOUNTS. Le premier possède les tables.
+set -eu
+exec psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v owner="${ACCOUNTS%% *}" -v accounts="$ACCOUNTS" -f /etc/portfolio/accounts.sql
