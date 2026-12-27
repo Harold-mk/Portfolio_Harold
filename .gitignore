@@ -29,3 +29,6 @@ dist/
 # Modules des tests, rangés dans un volume de Docker
 browser-tests/playwright-report/
 browser-tests/test-results/
+
+# Rapport de l'examen de sécurité
+browser-tests/attack-report/

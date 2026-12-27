@@ -374,6 +374,8 @@ services:
       <<: *umami
       DATABASE_URL: postgresql://visits@visits-database-tests:5432/umami
     networks: [visits-tests]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       visits-database-tests:
         condition: service_healthy

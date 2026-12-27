@@ -102,7 +102,7 @@ async function ask<T>(page: Page, path: string, body?: { type: string; content: 
 }
 
 /** Crée le compte puis s'y connecte, sans passer par les écrans : le parcours complet a son propre test. */
-export async function signInForReal(page: Page): Promise<void> {
+export async function signInForReal(page: Page): Promise<{ email: string; password: string }> {
   const link = new URL(await askForLink());
   await page.goto(`${admin}/connexion`);
   // L'écran demande lui-même une session. Deux premières demandes au même instant en ouvriraient deux.
@@ -120,6 +120,7 @@ export async function signInForReal(page: Page): Promise<void> {
   await step("/api/setup/finish", {});
   await step("/api/sign-in/password", { email, password });
   await step("/api/sign-in/code", { code: appCode(key, 1) });
+  return { email, password };
 }
 
 type Drawing = { width: number; height: number; type: string; colorSpace?: "srgb" | "display-p3"; corner: string; rest: string };

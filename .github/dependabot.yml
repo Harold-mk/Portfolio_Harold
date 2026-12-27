@@ -23,6 +23,14 @@ updates:
     cooldown:
       default-days: 7
 
+  # L'outil de l'examen de sécurité.
+  - package-ecosystem: docker-compose
+    directory: /tools/attack
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: npm
     directory: /admin-ui
     schedule:
