@@ -83,4 +83,5 @@ cat <<TEXT
 Le site est restauré : $(wc -l < "$work/site.rows") tables et $(wc -l < "$work/files.sha256") fichiers, comptés et comparés.
 Lancez-le : docker compose up --wait
 Puis refaites votre accès : docker compose exec site access-link
+Si vous avez restauré avec « -p <nom> », gardez-le dans ces deux commandes : sans lui, elles visent l'ancien site.
 TEXT

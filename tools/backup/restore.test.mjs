@@ -198,7 +198,7 @@ test("Restauration : une autre clé, une copie abîmée ou une copie inconnue so
 });
 
 test("Restauration : chaque table, chaque fichier et chaque page reviennent, sans aucun ancien e-mail", () => {
-  assert.match(fresh.restore(copy, key), /Le site est restauré : \d+ tables et [1-9]\d* fichiers/);
+  assert.match(fresh.restore(copy, key), /Le site est restauré : \d+ tables et [1-9]\d* fichiers[^]+gardez-le dans ces deux commandes/);
 
   const expected = former.contents("database", "portfolio");
   const restored = fresh.contents("database", "portfolio");
