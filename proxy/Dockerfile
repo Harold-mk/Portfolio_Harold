@@ -7,7 +7,7 @@ RUN go mod download
 COPY proxy/main.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /caddy .
 
-FROM alpine:3.23
+FROM alpine:3.25
 # Corrections de sécurité parues depuis la sortie de cette image (SEC-26).
 RUN apk upgrade --no-cache
 RUN adduser -D -H caddy
