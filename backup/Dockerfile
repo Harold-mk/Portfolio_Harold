@@ -10,7 +10,7 @@ RUN export CGO_ENABLED=0 && mkdir /programs \
     && go build -trimpath -ldflags "-s -w" -o /programs/ filippo.io/age/cmd/age filippo.io/age/cmd/age-keygen
 
 # La même version que la base : pg_dump refuse une base plus récente que lui.
-FROM postgres:18.7-alpine
+FROM postgres:19.0-alpine
 # Corrections de sécurité parues depuis la sortie de cette image (SEC-26). gosu ne sert pas ici.
 RUN apk upgrade --no-cache && rm /usr/local/bin/gosu
 # Le même numéro que dans l'image du site : il lit ses fichiers, et lui rend des fichiers qu'il peut lire.
