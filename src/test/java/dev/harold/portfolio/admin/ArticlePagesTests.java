@@ -97,7 +97,7 @@ class ArticlePagesTests extends AdminTest {
     }
 
     @Test
-    @DisplayName("B-01, U-08 : chaque élément de l'article est écrit dans l'ordre, avec ses balises")
+    @DisplayName("B-01, B-04, U-08 : chaque élément de l'article est écrit dans l'ordre, avec ses balises")
     void everyElementIsWritten() {
         String article = contentOf(page("/fr" + publish(draft(ArticleForms.complete(cover, image(), learning, finance)))));
         assertThat(article).containsSubsequence("Tous les articles", "<h1", "Comment un modèle apprend</h1>", "class=\"chapeau\"", "Machine Learning</a>", "Finance</a>", "<time",

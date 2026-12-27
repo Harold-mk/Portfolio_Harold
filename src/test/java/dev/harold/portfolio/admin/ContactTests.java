@@ -172,10 +172,11 @@ class ContactTests extends AdminTest {
     // ---------- les robots ----------
 
     @Test
-    @DisplayName("SEC-11 : un champ piège rempli est refusé, et le refus se voit")
+    @DisplayName("R-03, SEC-11 : un champ piège rempli est refusé, et le refus se voit. Aucune case à cocher ne demande une preuve")
     void trap() {
         database.sql("insert into site_setting (name, value) values ('EMAIL', 'bonjour@example.com')").update();
         events.publishEvent(new dev.harold.portfolio.core.SiteChanges.SiteChanged());
+        assertThat(visitor().get("/fr/contact").body()).contains("name=\"site\"").doesNotContain("type=\"checkbox\"");
         Answer answer = send("site", "https://spam.example");
         assertThat(answer.status()).isEqualTo(422);
         assertThat(answer.json().path("sent").asBoolean()).isFalse();

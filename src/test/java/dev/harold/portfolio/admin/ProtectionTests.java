@@ -139,7 +139,7 @@ class ProtectionTests extends AdminTest {
     }
 
     @Test
-    @DisplayName("SEC-10 : le site public n'écrit aucun cookie")
+    @DisplayName("S-02, SEC-10 : le site public n'écrit aucun cookie")
     void publicSiteHasNoCookie() {
         for (String path : new String[] {"/", "/fr", "/en/contact", "/inconnue"}) {
             assertThat(visitor().get(path).header("Set-Cookie")).isEmpty();

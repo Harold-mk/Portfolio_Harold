@@ -92,7 +92,7 @@ class RichTextTests {
     }
 
     @ParameterizedTest
-    @DisplayName("R-07 : 200 mots par minute, arrondi au-dessus, une minute au moins")
+    @DisplayName("B-04, R-07 : 200 mots par minute, arrondi au-dessus, une minute au moins")
     @org.junit.jupiter.params.provider.CsvSource({"0, 1", "1, 1", "200, 1", "201, 2", "1000, 5"})
     void readingTime(int count, int minutes) {
         assertThat(article(new Block.Paragraph(words(count))).minutes()).isEqualTo(minutes);
