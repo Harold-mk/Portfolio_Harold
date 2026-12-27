@@ -78,7 +78,8 @@ jobs:
   browser:
     name: Lancement et navigateurs
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Ces machines sont lentes : fabriquer les images, puis passer 1 490 essais.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
