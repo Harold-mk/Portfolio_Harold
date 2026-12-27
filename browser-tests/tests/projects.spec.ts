@@ -1,6 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
-import { Refused, admin, call, categories, draw, openProject, project, screens, send, signInForReal, signedIn, withAccount } from "./admin.ts";
+import { Refused, admin, call, categories, draw, leaveOffline, openProject, project, screens, send, signInForReal, signedIn, withAccount } from "./admin.ts";
 import { modes } from "./pages.ts";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
@@ -166,7 +166,7 @@ test("A-06 : sans réseau, le texte reste dans la page et part quand la connexio
   await expect(page.locator(".ad-heure")).toHaveText("Non enregistré");
   await expect(page.getByRole("alert")).toContainText("Gardez l’onglet ouvert.");
   // Ni le lien ni le bouton « Précédent » ne perdent le texte.
-  await button(page, "Projets").click();
+  await leaveOffline(page, "Projets");
   await expect(field(page, "Titre")).toHaveValue("Écrit dans le train");
   await page.unroute(`${admin}/api/projects/**`);
   await page.evaluate(() => dispatchEvent(new Event("online")));

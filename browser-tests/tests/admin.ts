@@ -545,6 +545,17 @@ export async function pretend(page: Page, session: Session, answers: Answers = {
   return state;
 }
 
+/**
+ * Essaie de quitter un éditeur sans réseau. Ce clic lance un envoi de plus, et il faut attendre son échec :
+ * si le réseau revient avant, l'éditeur ne recommence que cinq secondes plus tard.
+ */
+export async function leaveOffline(page: Page, section: string): Promise<void> {
+  const failure = page.waitForEvent("requestfailed");
+  await button(page, section).click();
+  await failure;
+  await expect(page.locator(".ad-heure")).toHaveText("Non enregistré");
+}
+
 /** Ouvre une rubrique par le menu, comme Harold. */
 export async function openSection(page: Page, name: string): Promise<void> {
   await page.goto(`${admin}/connexion`);
