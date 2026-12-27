@@ -71,8 +71,8 @@ test("SEC-25 : chaque image fabriquée ici est contrôlée, à chaque envoi et c
 test("SEC-26 : chaque famille d'outils est suivie chaque mois, avec 7 jours d'attente", () => {
   const settings = readFileSync(join(root, ".github/dependabot.yml"), "utf8");
   const updates = settings.slice(settings.indexOf("\nupdates:")).split(/\n  - package-ecosystem: /).slice(1);
-  assert.deepEqual(updates.map((update) => update.split("\n")[0]).sort(), ["docker", "docker-compose", "github-actions", "gomod", "maven", "npm", "npm"]);
-  for (const folder of ["/browser-tests", "/admin-ui"]) assert.ok(updates.some((update) => update.includes(`directory: ${folder}\n`)), folder);
+  assert.deepEqual(updates.map((update) => update.split("\n")[0]).sort(), ["docker", "docker-compose", "docker-compose", "github-actions", "gomod", "maven", "npm", "npm"]);
+  for (const folder of ["/browser-tests", "/admin-ui", "/tools/attack"]) assert.ok(updates.some((update) => update.includes(`directory: ${folder}\n`)), folder);
   // Chaque dossier qui fabrique une image ou qui a ses bibliothèques est suivi.
   for (const folder of ["/database", "/mail", "/proxy", "/umami", "/backup"]) assert.ok(updates.some((update) => update.startsWith("docker\n") && update.includes(`"${folder}"`)), folder);
   for (const folder of ["/proxy", "/backup"]) assert.ok(updates.some((update) => update.startsWith("gomod\n") && update.includes(`"${folder}"`)), folder);
