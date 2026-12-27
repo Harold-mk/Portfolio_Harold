@@ -1,5 +1,7 @@
 package dev.harold.portfolio.admin;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.http.CacheControl;
@@ -8,10 +10,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.WebUtils;
 
 /**
  * Répond à Caddy, qui demande avant chaque page d'Umami si elle peut s'ouvrir (SEC-19). Une bonne réponse laisse passer.
@@ -38,19 +40,20 @@ class VisitsDoorController {
 
     /** @param asked l'adresse demandée à Umami, avec ses paramètres */
     @GetMapping(PATH)
-    ResponseEntity<Void> check(@RequestHeader("X-Forwarded-Uri") String asked, @CookieValue(name = COOKIE, required = false) String key) {
+    ResponseEntity<Void> check(@RequestHeader("X-Forwarded-Uri") String asked, HttpServletRequest request) {
         Matcher entrance = WITH_PASS.matcher(asked);
         if (entrance.matches()) {
             return door.enter(entrance.group(1)).map(this::welcome).orElseThrow(VisitsDoorController::refusal);
         }
-        if (key == null || !door.isOpen(key)) {
+        Cookie key = WebUtils.getCookie(request, AdminProperties.cookieName(COOKIE, request.isSecure()));
+        if (key == null || !door.isOpen(key.getValue())) {
             throw refusal();
         }
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     private ResponseEntity<Void> welcome(String key) {
-        var cookie = ResponseCookie.from(COOKIE, key)
+        var cookie = ResponseCookie.from(AdminProperties.cookieName(COOKIE, properties.secureCookies()), key)
                 .httpOnly(true)
                 .secure(properties.secureCookies())
                 // « Lax » : ce cookie doit suivre la redirection qui vient de l'administration. Il ne permet que de lire.

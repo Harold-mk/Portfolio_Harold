@@ -52,7 +52,11 @@ class AdminSecurity {
     @Bean
     @ConditionalOnWebApplication
     ServletContextInitializer secureSessionCookie(AdminProperties properties) {
-        return context -> context.getSessionCookieConfig().setSecure(properties.secureCookies());
+        return context -> {
+            var cookie = context.getSessionCookieConfig();
+            cookie.setName(AdminProperties.cookieName("session", properties.secureCookies()));
+            cookie.setSecure(properties.secureCookies());
+        };
     }
 
     /** SEC-19 : à l'adresse d'Umami, le site ne répond qu'à Caddy. Ni session, ni cookie de l'administration. */

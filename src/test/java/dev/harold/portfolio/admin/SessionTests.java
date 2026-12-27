@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class SessionTests extends AdminTest {
 
-    private static final String SESSION = "JSESSIONID";
+    private static final String SESSION = "session";
 
     @BeforeEach
     void account() {

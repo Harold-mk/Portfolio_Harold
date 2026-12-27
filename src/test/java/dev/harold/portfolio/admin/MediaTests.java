@@ -74,7 +74,8 @@ class MediaTests extends AdminTest {
         Answer file = harold.get(image.path("picture").path("small").asString());
         assertThat(file.status()).isEqualTo(200);
         assertThat(file.header("Content-Type")).isEqualTo("image/webp");
-        assertThat(file.header("Cache-Control")).contains("private");
+        // SEC-33 : rien ne reste dans le navigateur après la déconnexion, même une image qui n'est pas en ligne.
+        assertThat(file.header("Cache-Control")).isEqualTo("no-store");
     }
 
     @Test

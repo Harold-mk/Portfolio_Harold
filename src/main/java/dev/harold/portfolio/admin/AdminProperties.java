@@ -36,6 +36,14 @@ record AdminProperties(URI address, URI siteAddress, URI visitsAddress) {
         return "https".equals(address.getScheme());
     }
 
+    /**
+     * Le préfixe « __Host- » est une demande au navigateur : il refuse ce cookie s'il vient d'une autre adresse du domaine ou d'une
+     * connexion en clair. Sur l'ordinateur, sans HTTPS, Safari refuserait tout cookie ainsi nommé.
+     */
+    static String cookieName(String name, boolean secure) {
+        return secure ? "__Host-" + name : name;
+    }
+
     /** Le jeton est placé après le #. Un navigateur n'envoie pas cette partie au serveur : aucun journal ne la garde. */
     String accessLink(String token) {
         return address + "/acces#" + token;
