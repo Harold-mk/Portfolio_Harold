@@ -30,7 +30,7 @@
   margin: calc(24px * var(--s)) var(--bord) 0;
 }
 .fiche-categories {
-  font-size: max(19px, calc(25px * var(--s)));
+  font-size: 25px;
   letter-spacing: -0.01em;
 }
 .fiche-ligne .boutons {
@@ -51,7 +51,7 @@
 }
 .faits dt {
   padding-top: calc(18px * var(--s));
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   color: var(--gris-doux);
 }
 .faits dd {
@@ -66,7 +66,7 @@
 .faits small {
   display: block;
   margin-top: 4px;
-  font-size: max(16px, calc(17px * var(--s)));
+  font-size: 17px;
   letter-spacing: 0;
   font-weight: 400;
   color: var(--gris-doux);
@@ -205,7 +205,7 @@
 }
 .etapes p {
   margin-top: calc(10px * var(--s));
-  font-size: max(17px, calc(22px * var(--s)));
+  font-size: 22px;
   line-height: 1.5;
   color: var(--gris-doux);
   text-wrap: pretty;
@@ -238,7 +238,7 @@
   white-space: nowrap;
 }
 .chiffres dt {
-  font-size: max(17px, calc(21px * var(--s)));
+  font-size: 21px;
   line-height: 1.45;
   color: var(--gris-doux);
   text-wrap: pretty;
@@ -260,7 +260,7 @@
 }
 .vues figcaption {
   margin-top: calc(14px * var(--s));
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   color: var(--gris-doux);
 }
 
@@ -280,7 +280,7 @@
 }
 .suivant small {
   display: block;
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   color: var(--gris-doux);
 }
 .suivant b {
@@ -309,7 +309,7 @@
 @media (max-width: 1159.98px) {
   .titre-projet {
     margin: 4px var(--marge-tel) 0 calc(var(--marge-tel) - 0.025em);
-    font-size: min(calc(var(--taille) * 0.72px), calc(var(--taille) * 0.108vw));
+    font-size: clamp(var(--taille) * 0.375px, var(--taille) * 0.108vw, var(--taille) * 0.72px);
     hyphens: auto;
   }
   .fiche-ligne {
@@ -317,7 +317,7 @@
     margin: 14px var(--marge-tel) 0;
   }
   .fiche-categories {
-    font-size: 19px;
+    font-size: clamp(19px, 3.67vw, 25px);
   }
   .fiche-ligne .boutons {
     margin-top: 22px;
@@ -331,15 +331,15 @@
   }
   .faits dt {
     padding-top: 16px;
-    font-size: 16px;
+    font-size: clamp(16px, 2.64vw, 18px);
   }
   .faits dd {
     margin-top: 2px;
-    font-size: 21px;
+    font-size: clamp(21px, 3.5vw, 27px);
   }
   .faits small {
     margin-top: 2px;
-    font-size: 16px;
+    font-size: clamp(16px, 2.49vw, 17px);
   }
   .faits div:nth-child(n + 3) {
     margin-top: 16px;
@@ -370,10 +370,11 @@
   .temps > h2 {
     position: static;
   }
+  /* À la suite du titre, et à la ligne si la place manque. */
   .temps-note {
-    position: absolute;
     display: inline-block;
     margin: -0.1em 0 0 0.7em;
+    vertical-align: top;
     font-size: min(26px, 7vw);
   }
   .recit-projet,
@@ -385,7 +386,7 @@
     margin-top: 24px;
   }
   .recit-projet > p {
-    font-size: clamp(20px, 3.2vw, 26px);
+    font-size: clamp(20px, 3.5vw, 29px);
     line-height: 1.5;
     letter-spacing: -0.01em;
   }
@@ -398,7 +399,7 @@
   }
   .etapes p {
     margin-top: 6px;
-    font-size: clamp(17px, 2.6vw, 21px);
+    font-size: clamp(17px, 3.23vw, 22px);
   }
   .etapes li + li {
     margin-top: 44px;
@@ -418,7 +419,7 @@
     font-size: clamp(66px, 11vw, 92px);
   }
   .chiffres dt {
-    font-size: 17px;
+    font-size: clamp(17px, 3.08vw, 21px);
   }
   .chiffres div {
     gap: 6px;
@@ -430,7 +431,7 @@
   }
   .vues figcaption {
     margin-top: 10px;
-    font-size: 16px;
+    font-size: clamp(16px, 2.64vw, 18px);
   }
   .suivant {
     margin: 96px var(--marge-tel) 0;
@@ -447,7 +448,7 @@
     font-size: min(64px, 11.6vw);
   }
   .suivant small {
-    font-size: 17px;
+    font-size: clamp(17px, 2.64vw, 18px);
   }
 }
 

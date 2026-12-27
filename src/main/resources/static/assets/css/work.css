@@ -49,7 +49,7 @@
   display: -webkit-box;
   overflow: hidden;
   margin-top: calc(6px * var(--s));
-  font-size: max(16px, calc(17px * var(--s)));
+  font-size: 17px;
   line-height: 1.45;
   color: var(--gris-doux);
   text-wrap: pretty;
@@ -95,7 +95,7 @@
   }
   .projet h3 {
     margin-top: 4px;
-    font-size: 25px;
+    font-size: clamp(25px, 3.5vw, 27px);
   }
   .projet p {
     margin-top: 5px;

@@ -60,7 +60,7 @@ const draw = () => {
     const { center, size, before, after } = TANGLED[shape];
     const [x, y] = place(center);
     // Le nœud garde ses proportions : il suit l'échelle de l'écran, pas la forme de la fenêtre.
-    const unit = size * (small.matches ? Math.min(width / 390, 1.5) : Math.min(1.5, Math.max(0.79, Math.min(innerWidth / 1440, Math.max(innerHeight, 660) / 830))));
+    const unit = size * (small.matches ? Math.min(width / 390, 1.5) : Math.min(1, Math.max(0.79, Math.min(innerWidth / 1440, Math.max(innerHeight, 660) / 830))));
     paths = [smooth([...before.map(place), ...KNOT.map((point) => [x + point[0] * unit, y + point[1] * unit]), ...after.map(place)])];
   }
   line.setAttribute("viewBox", `0 0 ${width} ${height}`);

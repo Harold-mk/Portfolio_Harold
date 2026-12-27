@@ -26,7 +26,7 @@
             <button type="button" aria-pressed="false" th:each="filter : ${blog.filters()}" th:data-filter="${filter.id()}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:lang="${french}" th:text="${filter.name()}">Finance</span></button>
         </div>
         <a class="une" data-latest th:with="card=${blog.latest()}" th:href="${card.path()}">
-            <div class="photo" th:if="${card.cover()}"><img alt="" fetchpriority="high" decoding="async" sizes="(min-width: 1160px) 55vw, 92vw" th:src="${card.cover().source()}" th:srcset="${card.cover().sources()}" th:width="${card.cover().width()}" th:height="${card.cover().height()}"></div>
+            <div class="photo" th:if="${card.cover()}"><img alt="" fetchpriority="high" decoding="async" sizes="(min-width: 1440px) 792px, (min-width: 1160px) 55vw, 92vw" th:src="${card.cover().source()}" th:srcset="${card.cover().sources()}" th:width="${card.cover().width()}" th:height="${card.cover().height()}"></div>
             <div>
                 <em class="note note--nouveau" th:if="${card.recent()}"><i th:text="#{blog.new}">nouveau</i></em>
                 <h3 th:lang="${french}"><span th:text="${card.title()}">Un article</span></h3>

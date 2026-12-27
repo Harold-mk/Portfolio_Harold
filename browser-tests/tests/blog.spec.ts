@@ -3,7 +3,7 @@ import { type Browser, type BrowserContextOptions, type Page, expect, test } fro
 import { type Block, blocks } from "./article.ts";
 import { type article, admin, call, signInForReal, tags as usualTags, withAccount } from "./admin.ts";
 import { addPictures, fillBlog, publishArticle, read, titles, written } from "./blog.ts";
-import { modes } from "./pages.ts";
+import { modes, tooSmallWhenZoomed, tooWideWhenSpaced } from "./pages.ts";
 import { emptySite } from "./portfolio.ts";
 
 const wide = { width: 1440, height: 830 };
@@ -105,6 +105,22 @@ test("Blog et article : axe, tailles, étiquettes, lecture, clavier, et sans Jav
         }
       }));
 
+    await test.step("Q-04 : un texte à lire double à 200 %, et rien ne dépasse avec des lettres espacées", () =>
+      visit(browser, {}, async (visitor) => {
+        // Les tailles ne dépendent pas du navigateur : un seul suffit, comme dans zoom.spec.ts.
+        for (const path of browserName === "chromium" ? ["/fr/blog", "/en/blog", full.french, full.english, edge.french] : []) {
+          await (path.split("/").length > 3 ? read(visitor, path) : visitor.goto(path));
+          await visitor.evaluate(() => document.fonts.ready);
+          for (const width of [320, 390, 768, 1160, 1440]) {
+            await visitor.setViewportSize({ width, height: 830 });
+            expect.soft(await tooWideWhenSpaced(visitor), `${path}, ${width} pixels`).toEqual([]);
+          }
+          if (path === "/fr/blog" || path === full.french) {
+            expect(await tooSmallWhenZoomed(visitor), path).toEqual([]);
+          }
+        }
+      }));
+
     await test.step("U-08, B-03 : les articles se trient par étiquette et s'affichent huit par huit", () =>
       visit(browser, {}, async (visitor) => {
         await visitor.goto("/fr/blog");
@@ -157,11 +173,14 @@ test("Blog et article : axe, tailles, étiquettes, lecture, clavier, et sans Jav
         await expect(summary.locator("[aria-current]")).toHaveText("Écrire le calcul");
         await visitor.evaluate(() => scrollTo(0, 0));
         await expect(summary.locator("[aria-current]")).toHaveText("Mesurer l’erreur");
-        const touching = await visitor.evaluate(() => {
-          const boxes = [...document.querySelectorAll(".glose, .large")].map((element) => element.getBoundingClientRect());
-          return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length;
-        });
-        expect(touching).toBe(0);
+        // Sur un petit portable, la marge est plus étroite : une définition y prend plus de lignes.
+        for (const viewport of [{ width: 1160, height: 640 }, { width: 1366, height: 643 }, wide]) {
+          await visitor.setViewportSize(viewport);
+          await expect.poll(() => visitor.evaluate(() => {
+            const boxes = [...document.querySelectorAll(".glose, .large")].map((element) => element.getBoundingClientRect());
+            return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length;
+          }), `${viewport.width} pixels`).toBe(0);
+        }
         // Deux titres ne font pas un sommaire.
         await read(visitor, short.french);
         await expect(visitor.locator("[data-text] h2")).toHaveCount(2);

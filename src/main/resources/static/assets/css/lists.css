@@ -23,7 +23,7 @@
   flex-wrap: wrap;
   gap: 4px calc(14px * var(--s));
   margin: 0 0 0 -0.5em;
-  font-size: max(17px, calc(20px * var(--s)));
+  font-size: 20px;
 }
 .etiquettes button {
   position: relative;
@@ -98,7 +98,7 @@
   .etiquettes {
     gap: 2px 4px;
     margin: 0 -8px;
-    font-size: 18px;
+    font-size: clamp(18px, 2.93vw, 20px);
   }
   .encore {
     padding-top: 52px;

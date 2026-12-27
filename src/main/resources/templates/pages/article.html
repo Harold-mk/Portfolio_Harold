@@ -25,7 +25,7 @@
             <mark class="marqueur" th:if="${french}"><svg th:replace="~{fragments/drawings :: marker}"></svg><span th:text="#{article.in-french}">In French</span></mark>
         </div>
         <!--/* 99vw et non 100 : pour un seul pixel, un téléphone de 412 points de large prendrait l'image du dessus, deux fois plus lourde. */-->
-        <div class="photo" th:if="${article.cover()}"><img fetchpriority="high" decoding="async" sizes="(min-width: 1160px) 87vw, 99vw" th:src="${article.cover().source()}" th:srcset="${article.cover().sources()}" th:width="${article.cover().width()}" th:height="${article.cover().height()}" th:alt="${article.cover().description().text()}" th:lang="${french}"></div>
+        <div class="photo" th:if="${article.cover()}"><img fetchpriority="high" decoding="async" sizes="(min-width: 1440px) 1253px, (min-width: 1160px) 87vw, 99vw" th:src="${article.cover().source()}" th:srcset="${article.cover().sources()}" th:width="${article.cover().width()}" th:height="${article.cover().height()}" th:alt="${article.cover().description().text()}" th:lang="${french}"></div>
     </div>
 
     <div class="lecture" data-reading>
@@ -54,12 +54,12 @@
                 <p class="auteur" th:unless="${block.author().isEmpty()}" th:text="${block.author()}">Son auteur</p>
             </blockquote>
             <figure th:case="'picture'" th:classappend="${block.isWide()} ? 'large'">
-                <button th:replace="~{fragments/lens :: enlarge(${block.shot()}, ${block.isWide() ? '(min-width: 1160px) 67vw, 92vw' : '(min-width: 1160px) 46vw, 92vw'}, 'image', true)}"></button>
+                <button th:replace="~{fragments/lens :: enlarge(${block.shot()}, ${block.isWide() ? '(min-width: 1440px) 965px, (min-width: 1160px) 67vw, 92vw' : '(min-width: 1440px) 662px, (min-width: 1160px) 46vw, 92vw'}, 'image', true)}"></button>
                 <figcaption class="legende" th:unless="${block.caption().isEmpty()}" th:text="${block.caption()}">Ce qu’il faut voir.</figcaption>
             </figure>
             <figure class="large" th:case="'comparison'">
                 <div class="trois"><th:block th:each="picture : ${block.pictures()}">
-                    <button th:replace="~{fragments/lens :: enlarge(${picture.shot()}, '(min-width: 1160px) 22vw, 31vw', 'image', true)}"></button>
+                    <button th:replace="~{fragments/lens :: enlarge(${picture.shot()}, '(min-width: 1440px) 317px, (min-width: 1160px) 22vw, 31vw', 'image', true)}"></button>
                     <p><b th:text="${picture.name()}">Bien choisi</b><span th:text="${picture.value()}">η = 0,75</span></p>
                 </th:block></div>
                 <figcaption class="legende" th:unless="${block.caption().isEmpty()}" th:text="${block.caption()}">Ce qu’il faut voir.</figcaption>

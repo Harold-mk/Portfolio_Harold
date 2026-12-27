@@ -5,7 +5,7 @@
 }
 .mise-a-jour {
   margin: calc(18px * var(--s)) var(--bord) 0;
-  font-size: max(16px, calc(17px * var(--s)));
+  font-size: 17px;
   color: var(--gris-doux);
 }
 .texte-legal > p + p,
@@ -48,7 +48,7 @@
 }
 .registre dd {
   margin-top: 2px;
-  font-size: max(17px, calc(18px * var(--s)));
+  font-size: 18px;
   line-height: 1.42;
   text-wrap: pretty;
 }
@@ -84,7 +84,7 @@
   }
   .mise-a-jour {
     margin: 12px var(--marge-tel) 0;
-    font-size: 16px;
+    font-size: clamp(16px, 2.49vw, 17px);
   }
   .texte-legal h2:first-child {
     margin-top: 0;
@@ -93,7 +93,7 @@
     padding: 16px 0 22px;
   }
   .registre .registre-ligne h3 {
-    font-size: 24px;
+    font-size: clamp(24px, 3.5vw, 27px);
   }
   .registre dl {
     display: block;

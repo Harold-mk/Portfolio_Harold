@@ -2,11 +2,12 @@
    Les couleurs, les tailles et les durées viennent de tokens.css, chargé avant ce fichier. */
 
 .admin {
-  /* Échelle de l'écran : 1 à 1440 px de large, de 0,94 à 1,12. --u vaut alors un pixel de la maquette. */
-  --s: clamp(0.94, min(tan(var(--angle-largeur)), tan(var(--angle-hauteur))), 1.12);
+  /* Échelle de l'écran : 1 à 1440 px de large, de 0,94 à 1. --u vaut alors un pixel de la maquette. Un texte à lire a une taille
+     fixe, sans cette échelle : elle annulerait le zoom (Q-04). */
+  --s: clamp(0.94, min(tan(var(--angle-largeur)), tan(var(--angle-hauteur))), 1);
   --u: calc(1px * var(--s));
-  --t: max(17px, calc(18 * var(--u)));
-  --d: max(16px, calc(16 * var(--u)));
+  --t: 18px;
+  --d: 16px;
   --col: calc(900 * var(--u));
   isolation: isolate;
   background: var(--fond);
@@ -68,7 +69,7 @@
   border-radius: var(--angle);
   background: var(--bouton);
   color: var(--sur-bouton);
-  font-size: max(16px, calc(17 * var(--u)));
+  font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
   transition: transform var(--rapide);
@@ -130,7 +131,7 @@
   min-height: max(36px, calc(41 * var(--u)));
   margin-left: -11px;
   padding: 0 11px;
-  font-size: max(17px, calc(19 * var(--u)));
+  font-size: 19px;
   letter-spacing: -0.012em;
   color: var(--gris-doux);
 }
@@ -217,7 +218,7 @@ button.ad-ligne:hover::before {
   opacity: 1;
 }
 .ad-ligne b {
-  font-size: calc(20 * var(--u));
+  font-size: 20px;
   line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.022em;
@@ -317,7 +318,7 @@ button.ad-ligne:hover::before {
 }
 .ad-connexion .ad-saisie {
   min-height: 48px;
-  font-size: calc(20 * var(--u));
+  font-size: 20px;
 }
 .ad-saisie--code {
   font-size: calc(34 * var(--u)) !important;
@@ -466,7 +467,7 @@ button.ad-ligne:hover::before {
 }
 .ad-connexion .ad-codes {
   margin: 0;
-  font-size: calc(20 * var(--u));
+  font-size: 20px;
 }
 .ad-avis {
   position: fixed;
@@ -538,9 +539,14 @@ button.ad-ligne:hover::before {
   .ad-qr {
     gap: 0 16px;
   }
+  /* À côté du QR code, le bouton passe à la ligne si le visiteur espace lui-même les lettres. */
+  .ad-connexion .ad-qr .ad-action {
+    white-space: normal;
+    text-align: left;
+  }
   .admin {
     --s: 1;
-    --t: 17px;
+    --t: clamp(17px, 2.64vw, 18px);
     --d: 16px;
     --col: 680px;
   }
@@ -636,14 +642,14 @@ button.ad-ligne:hover::before {
     padding: 14px 0;
   }
   .ad-ligne b {
-    font-size: 19px;
+    font-size: clamp(19px, 2.93vw, 20px);
     line-height: 1.28;
   }
   .ad-ligne::before {
     inset: 0 -10px;
   }
   .ad-groupe > h2 {
-    font-size: 25px;
+    font-size: clamp(25px, 3.96vw, 27px);
   }
   .ad-connexion {
     grid-template: min(36dvh, 310px) 1fr / minmax(0, 1fr);
@@ -693,7 +699,10 @@ button.ad-ligne:hover::before {
   .ad-saisie,
   .ad-connexion .ad-saisie:not(.ad-saisie--code) {
     min-height: 44px;
-    font-size: 17px;
+    font-size: var(--t);
+  }
+  .ad-connexion .ad-saisie:not(.ad-saisie--code) {
+    font-size: clamp(17px, 2.93vw, 20px);
   }
   .ad-signature::after {
     content: "";

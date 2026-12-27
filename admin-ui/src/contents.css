@@ -216,7 +216,7 @@ a.ad-ligne:hover::before {
   border-radius: var(--angle);
   background: var(--carte);
   color: var(--encre);
-  font-size: max(16px, calc(17 * var(--u)));
+  font-size: 17px;
   transition: background var(--rapide), color var(--rapide);
 }
 .ad-mots button.ad-mot--relie {
@@ -575,7 +575,7 @@ input.ad-nue.ad-discret {
 }
 .ad-document-phrase {
   margin-top: calc(18 * var(--u));
-  font-size: calc(23 * var(--u));
+  font-size: 23px;
   line-height: 1.42;
   letter-spacing: -0.012em;
   color: var(--gris-doux);
@@ -676,7 +676,7 @@ input.ad-nue.ad-discret {
   color: var(--bleu);
 }
 .ad-etapes .ad-nue.ad-fort {
-  font-size: calc(21 * var(--u));
+  font-size: 21px;
   letter-spacing: -0.025em;
   font-weight: 600;
 }
@@ -900,7 +900,7 @@ li.ad-actif > .ad-gestes {
   gap: 16px;
 }
 .ad-refus h2 {
-  font-size: calc(20 * var(--u));
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.022em;
 }
@@ -1124,7 +1124,7 @@ li.ad-actif > .ad-gestes {
   }
   .ad-place {
     margin-left: 0;
-    font-size: 14px;
+    font-size: clamp(14px, 2.2vw, 15px);
   }
   .ad-ligne--date {
     display: grid;
@@ -1224,7 +1224,7 @@ li.ad-actif > .ad-gestes {
     font-size: 42px;
   }
   .ad-document-phrase {
-    font-size: 20px;
+    font-size: clamp(20px, 3.37vw, 23px);
     margin-top: 14px;
   }
   .ad-document h2 {
@@ -1275,7 +1275,7 @@ li.ad-actif > .ad-gestes {
     grid-template-columns: 40px minmax(0, 1fr);
   }
   .ad-etapes .ad-nue.ad-fort {
-    font-size: 20px;
+    font-size: clamp(20px, 3.08vw, 21px);
   }
   .ad-etapes .ad-gestes {
     grid-column: 2;

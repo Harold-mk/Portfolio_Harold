@@ -27,7 +27,7 @@
             <div th:unless="${project.role().isEmpty() && project.part().isEmpty()}"><dt th:text="#{project.role}">Rôle</dt><dd><th:block th:replace="~{fragments/texts :: words(${project.role()})}"/><small th:unless="${project.part().isEmpty()}"><th:block th:replace="~{fragments/texts :: words(${project.part()})}"/></small></dd></div>
             <div th:unless="${project.technologies().isEmpty()}"><dt th:text="#{project.technologies}">Technologies</dt><dd th:text="${project.technologies()}">Python</dd></div>
         </dl>
-        <figure class="fiche-image" th:if="${project.image()}"><button th:replace="~{fragments/lens :: enlarge(${project.image()}, '(min-width: 1160px) 75vw, 92vw', 'cadre cadre--large', false)}"></button></figure>
+        <figure class="fiche-image" th:if="${project.image()}"><button th:replace="~{fragments/lens :: enlarge(${project.image()}, '(min-width: 1440px) 1080px, (min-width: 1160px) 75vw, 92vw', 'cadre cadre--large', false)}"></button></figure>
     </div>
 
     <div class="recit" data-story th:if="${project.hasStory()}">
@@ -64,14 +64,14 @@
     <section class="section" aria-labelledby="images" th:unless="${project.views().isEmpty()}">
         <h2 class="titre-section" id="images" th:text="#{project.images}">En images</h2>
         <ul class="vues">
-            <li th:each="view : ${project.views()}"><figure><button th:replace="~{fragments/lens :: enlarge(${view}, '(min-width: 1160px) 60vw, 92vw', 'cadre', true)}"></button><figcaption><th:block th:replace="~{fragments/texts :: words(${view.caption()})}"/></figcaption></figure></li>
+            <li th:each="view : ${project.views()}"><figure><button th:replace="~{fragments/lens :: enlarge(${view}, '(min-width: 1440px) 864px, (min-width: 1160px) 60vw, 92vw', 'cadre', true)}"></button><figcaption><th:block th:replace="~{fragments/texts :: words(${view.caption()})}"/></figcaption></figure></li>
         </ul>
     </section>
 
     <nav class="suivant" th:if="${project.next()}" th:with="next=${project.next()}" th:attr="aria-label=#{project.next}">
         <a th:href="${next.path()}">
             <span><small th:text="#{project.next}">Projet suivant</small><b><th:block th:text="${next.beginning()}">Carnet </th:block><span class="nb"><th:block th:text="${next.lastWord()}">d’ordres</th:block><svg th:replace="~{fragments/drawings :: arrow('fleche--droite')}"></svg></span></b></span>
-            <span class="cadre cadre--gris" th:if="${next.image()}"><img alt="" loading="lazy" decoding="async" sizes="(min-width: 1160px) 28vw, 92vw" th:src="${next.image().source()}" th:srcset="${next.image().sources()}" th:width="${next.image().width()}" th:height="${next.image().height()}" th:classappend="${next.image().isTall()} ? 'haute'"></span>
+            <span class="cadre cadre--gris" th:if="${next.image()}"><img alt="" loading="lazy" decoding="async" sizes="(min-width: 1440px) 403px, (min-width: 1160px) 28vw, 92vw" th:src="${next.image().source()}" th:srcset="${next.image().sources()}" th:width="${next.image().width()}" th:height="${next.image().height()}" th:classappend="${next.image().isTall()} ? 'haute'"></span>
             <span class="couverture" th:unless="${next.image()}" th:classappend="${next.drawing().isLight()} ? 'couverture--claire'"><svg th:replace="~{fragments/drawings :: cover(${next.drawing()})}"></svg></span>
         </a>
     </nav>

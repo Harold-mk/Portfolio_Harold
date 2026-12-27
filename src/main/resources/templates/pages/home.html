@@ -13,7 +13,7 @@
         <div class="toile" data-avatar th:data-map="@{/assets/avatar/gestures.bin}" th:data-motion="@{/assets/js/avatar-motion.js}" th:data-drawing="@{/assets/js/avatar-drawing.js}" th:data-face="@{/assets/js/avatar-face.js}">
             <svg th:replace="~{fragments/avatar :: thread-wide}"></svg>
             <svg th:replace="~{fragments/avatar :: thread-narrow}"></svg>
-            <img class="avatar" width="1674" height="878" fetchpriority="high" sizes="(min-width: 1160px) 58vw, 93vw" th:src="@{/assets/avatar/lying-1674.webp}" th:srcset="|@{/assets/avatar/lying-840.webp} 840w, @{/assets/avatar/lying-1116.webp} 1116w, @{/assets/avatar/lying-1674.webp} 1674w|" th:alt="#{home.avatar}">
+            <img class="avatar" width="1674" height="878" fetchpriority="high" sizes="(min-width: 1440px) 835px, (min-width: 1160px) 58vw, 93vw" th:src="@{/assets/avatar/lying-1674.webp}" th:srcset="|@{/assets/avatar/lying-840.webp} 840w, @{/assets/avatar/lying-1116.webp} 1116w, @{/assets/avatar/lying-1674.webp} 1674w|" th:alt="#{home.avatar}">
             <svg th:replace="~{fragments/avatar :: steam}"></svg>
             <span class="symboles symboles--immobiles" aria-hidden="true"><i>Σ</i><i>ŷ</i><i>π</i><i>σ²</i><i>f(x)</i><i>Δ</i></span>
             <!--/* V-02 : les adresses des images des gestes. Le script choisit une taille, après la page. Pas de balise d'image ici : Firefox les téléchargerait aussitôt, même dans « template ». */-->
@@ -57,7 +57,7 @@
         </div>
         <div class="phares">
             <a class="phare" th:each="card, place : ${home.featured()}" th:href="${card.path()}">
-                <th:block th:replace="~{fragments/texts :: cover(${card}, ${place.first ? '(min-width: 1160px) 55vw, 92vw' : '(min-width: 1160px) 29vw, 92vw'}, '', false)}"/>
+                <th:block th:replace="~{fragments/texts :: cover(${card}, ${place.first ? '(min-width: 1440px) 792px, (min-width: 1160px) 55vw, 92vw' : '(min-width: 1440px) 418px, (min-width: 1160px) 29vw, 92vw'}, '', false)}"/>
                 <span class="details"><span th:text="${card.categories()}">Intelligence artificielle</span><span class="nb" th:text="${card.date()}">octobre 2026</span></span>
                 <h3><th:block th:replace="~{fragments/texts :: words(${card.title()})}"/></h3>
                 <p><th:block th:replace="~{fragments/texts :: words(${card.phrase()})}"/></p>
