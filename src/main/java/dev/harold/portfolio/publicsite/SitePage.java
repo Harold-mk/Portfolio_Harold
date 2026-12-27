@@ -50,11 +50,7 @@ public enum SitePage {
 
     /** Le bas de page invite à écrire. Contact est déjà l'invitation, et une page légale n'en a pas. */
     public boolean invites() {
-        return this != CONTACT && !isLegal();
-    }
-
-    public boolean isLegal() {
-        return this == LEGAL_NOTICE || this == PRIVACY_POLICY;
+        return this != CONTACT && this != LEGAL_NOTICE && this != PRIVACY_POLICY;
     }
 
     /** Son adresse dans chaque langue. */

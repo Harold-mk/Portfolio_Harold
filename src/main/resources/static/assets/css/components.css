@@ -433,6 +433,12 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 6px;
 }
+.pied-liens a[aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--sur-bande-bleu);
+  text-decoration-thickness: var(--trait-champ);
+  text-underline-offset: 6px;
+}
 .champ label,
 .champ legend {
   display: block;
@@ -964,7 +970,7 @@ main {
   }
 }
 
-/* Sans invitation à écrire : une page légale, puis une page de message, qui touche le bas de page. */
+/* Sans invitation à écrire : Contact et les pages légales, puis une page de message, qui touche le bas de page. */
 .pied--court {
   margin-top: calc(110px * var(--s));
   padding-top: calc(30px * var(--s));

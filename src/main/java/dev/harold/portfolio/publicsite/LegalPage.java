@@ -14,7 +14,7 @@ import java.util.List;
 public record LegalPage(String owner, String updated, List<String> parts) {
 
     /** Change avec les textes : un test compare leur empreinte à celle de ce jour. */
-    static final LocalDate UPDATED = LocalDate.of(2026, 12, 26);
+    static final LocalDate UPDATED = LocalDate.of(2026, 12, 27);
 
     static LegalPage of(SitePage page, String owner, Language language) {
         return new LegalPage(owner, Days.withYear(UPDATED, language), page == SitePage.LEGAL_NOTICE

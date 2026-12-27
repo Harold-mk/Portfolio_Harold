@@ -996,8 +996,9 @@ li.ad-actif > .ad-gestes {
 .ad-dessins--larges button {
   overflow: hidden;
 }
-.ad-dessins--larges [aria-pressed=true] {
-  outline: 3px solid var(--bleu);
+/* Le cadre bleu ne montre que le curseur du clavier. */
+.ad-dessins--larges [aria-pressed=true]:not(:focus-visible) {
+  outline: 3px solid var(--encre);
   outline-offset: 3px;
 }
 .ad-boite .ad-suivi {
