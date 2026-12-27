@@ -22,7 +22,7 @@
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <java-otp.version>1.0.0</java-otp.version>
         <bouncycastle.version>1.87</bouncycastle.version>
-        <zxing.version>3.5.4</zxing.version>
+        <zxing.version>3.6.0</zxing.version>
         <vips-ffm.version>1.11.2</vips-ffm.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <html-sanitizer.version>20261226.1</html-sanitizer.version>
