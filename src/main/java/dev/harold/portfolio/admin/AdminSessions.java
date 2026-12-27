@@ -65,6 +65,8 @@ class AdminSessions {
     void confirm(Action action, HttpServletRequest request, HttpServletResponse response) {
         synchronized (WebUtils.getSessionMutex(request.getSession())) {
             request.getSession().removeAttribute(DRAFT);
+            // Le mot de passe vient d'être redemandé : comme après une connexion, l'ancien numéro de session ne vaut plus rien.
+            request.changeSessionId();
             save(join(withoutConfirmation(authorities(request)), issue(action.authority())), request, response);
         }
     }

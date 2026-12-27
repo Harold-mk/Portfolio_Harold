@@ -66,6 +66,8 @@ class PreparedSiteTests extends AdminTest {
         String mark = first.headers().firstValue("ETag").orElseThrow();
         assertThat(first.headers().firstValue("Cache-Control")).hasValue("no-cache");
         assertThat(first.headers().firstValue("Content-Type")).hasValue("text/html;charset=UTF-8");
+        assertThat(visit("/assets/js/site.js").headers().firstValue("Content-Type")).hasValue("text/javascript;charset=UTF-8");
+        assertThat(visit("/assets/css/components.css").headers().firstValue("Content-Type")).hasValue("text/css;charset=UTF-8");
 
         HttpResponse<String> second = visit("/fr", "If-None-Match", mark);
         assertThat(second.statusCode()).isEqualTo(304);

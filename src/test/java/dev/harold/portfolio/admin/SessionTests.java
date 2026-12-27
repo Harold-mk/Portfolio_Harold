@@ -77,7 +77,14 @@ class SessionTests extends AdminTest {
         assertThat(signedIn).isNotEqualTo(halfway).isNotEqualTo(visitor);
         assertThat(halfway).isNotEqualTo(visitor);
 
-        for (String old : new String[] {visitor, halfway}) {
+        // SEC-33 : confirmer son mot de passe est une nouvelle connexion. La session change donc encore.
+        clock.advance(Duration.ofSeconds(30));
+        browser.session();
+        confirm(browser, "PASSWORD");
+        assertThat(browser.cookies.get(SESSION)).isNotEqualTo(signedIn);
+        assertThat(browser.get("/api/security").status()).isEqualTo(200);
+
+        for (String old : new String[] {visitor, halfway, signedIn}) {
             Browser thief = firefox();
             thief.cookies.put(SESSION, old);
             assertThat(thief.get("/api/security").status()).isEqualTo(401);

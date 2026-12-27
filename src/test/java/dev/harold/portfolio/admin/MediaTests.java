@@ -92,6 +92,20 @@ class MediaTests extends AdminTest {
     }
 
     @Test
+    @DisplayName("SEC-14, SEC-33 : un bon contenu est refusé quand le nom annonce un autre format")
+    void wrongNamesAreRefused() throws IOException {
+        byte[] image = TestFiles.image("png", 50, 50);
+        for (String name : new String[] {"photo.exe", "photo.png.html", "photo", "png", "photo.pdf"}) {
+            refuses(harold.upload("/api/images", name, image), "NOT_AN_IMAGE");
+        }
+        refuses(harold.upload("/api/cv", "cv.html", TestFiles.plainPdf()), "NOT_A_PDF");
+        assertThat(files()).isEmpty();
+        // Une photo enregistrée sous une mauvaise terminaison d'image reste acceptée : le site la réécrit de toute façon.
+        add("photo.JPG", image);
+        assertThat(harold.upload("/api/cv", "Mon CV.PDF", TestFiles.plainPdf()).status()).isEqualTo(200);
+    }
+
+    @Test
     @DisplayName("SEC-14 : sans session, aucun fichier n'est reçu")
     void strangerSendsNothing() throws IOException {
         Browser stranger = chrome();
@@ -123,7 +137,7 @@ class MediaTests extends AdminTest {
 
     @ParameterizedTest
     @DisplayName("SEC-17, SEC-07 : le site choisit le nom du fichier, celui reçu n'est qu'un texte")
-    @ValueSource(strings = {"../../../etc/passwd", "C:\\Windows\\outil.exe", "<script>alert(1)</script>.png", "'; drop table image; --", "\u202egnp.exe"})
+    @ValueSource(strings = {"../../../etc/passwd.png", "C:\\Windows\\outil.exe.png", "<script>alert(1)</script>.png", "'; drop table image; --.png", "\u202eexe.png"})
     void siteChoosesTheName(String name) throws IOException {
         add(name, TestFiles.image("png", 600, 400));
         assertThat(files()).hasSize(2).allMatch(file -> file.getFileName().toString().matches("[0-9a-f]{32}-(480|600)\\.webp"));

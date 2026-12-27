@@ -72,7 +72,7 @@ public class Images {
 
     @Transactional
     public Image add(String name, InputStream content) throws IOException, RefusedFileException {
-        Stored stored = store(content);
+        Stored stored = store(content, FileNames.announces(name, FileNames.IMAGES));
         UUID id = UUID.randomUUID();
         database.sql("""
                         insert into image (id, name, file, width, height, weight, created_at, changed_at)
@@ -93,7 +93,7 @@ public class Images {
     @Transactional
     public Image replace(UUID id, String name, InputStream content, String device) throws IOException, RefusedFileException {
         Image old = find(id).orElseThrow();
-        Stored stored = store(content);
+        Stored stored = store(content, FileNames.announces(name, FileNames.IMAGES));
         database.sql("""
                         update image set name = :name, file = :file, width = :width, height = :height, weight = :weight, changed_at = :now
                          where id = :id
@@ -116,7 +116,8 @@ public class Images {
     @Transactional
     public Image setEnglish(UUID id, InputStream content, String device) throws IOException, RefusedFileException {
         Image image = find(id).orElseThrow();
-        Picture picture = store(content).picture();
+        // La version anglaise est reçue sans nom : seul son contenu compte.
+        Picture picture = store(content, true).picture();
         changeEnglish(image, picture, device);
         return find(id).orElseThrow();
     }
@@ -208,10 +209,13 @@ public class Images {
     }
 
     /** Contrôle l'envoi, puis range ses nouvelles versions. Si une étape échoue, il ne reste aucun fichier. */
-    private Stored store(InputStream content) throws IOException, RefusedFileException {
+    private Stored store(InputStream content, boolean rightName) throws IOException, RefusedFileException {
         Path source = files.receive(content);
         var written = new ArrayList<Path>();
         try {
+            if (!rightName) {
+                throw new RefusedFileException(Reason.NOT_AN_IMAGE);
+            }
             check(source);
             String file = files.newName();
             Path largest = Files.createTempFile(source.getParent(), "image-", ".tmp");

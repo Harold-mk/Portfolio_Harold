@@ -51,6 +51,9 @@ public class CurriculumVitae {
         Path received = files.receive(content);
         String file = files.newName() + ".pdf";
         try {
+            if (!FileNames.announces(name, FileNames.PDF)) {
+                throw new RefusedFileException(RefusedFileException.Reason.NOT_A_PDF);
+            }
             inspector.inspect(received);
             long weight = Files.size(received);
             Optional<Document> old = current();
