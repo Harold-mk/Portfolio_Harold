@@ -19,6 +19,6 @@ COPY --from=build /programs/ /usr/local/bin/
 COPY --chmod=755 commands/ /usr/local/bin/
 USER site
 # Un envoi qui échoue est abandonné vite : la copie entière est refaite 15 minutes plus tard.
-ENV TZ=Europe/Paris RCLONE_CONFIG=/dev/null RCLONE_RETRIES=2 RCLONE_LOW_LEVEL_RETRIES=2
+ENV TZ=Europe/Paris RCLONE_CONFIG=/dev/null RCLONE_RETRIES=2 RCLONE_LOW_LEVEL_RETRIES=2 PGPASSFILE=/tmp/pgpass
 ENTRYPOINT []
 CMD ["watch-nights"]

@@ -7,6 +7,12 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 APP_SECRET="$(head -c 32 /dev/urandom | base64)"
 export APP_SECRET
 
+# Sur le serveur, son compte a un mot de passe (SEC-22).
+if [ -s /run/secrets/visits ]; then
+    DATABASE_URL="postgresql://visits:$(cat /run/secrets/visits)@visits-database:5432/umami"
+    export DATABASE_URL
+fi
+
 # Umami met sa base à jour, le projet la prépare, puis seulement Umami répond : aucune visite n'arrive avant.
 node scripts/check-db.js
 node scripts/setup.mjs

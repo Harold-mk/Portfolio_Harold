@@ -1,0 +1,8 @@
+# Range les mots de passe des bases où psql et pg_dump les cherchent. À appeler avec « . open-databases ».
+# Un fichier « base.compte » par mot de passe. Aucun sur un ordinateur : les bases n'en demandent pas.
+for secret in /run/secrets/*.*; do
+    [ -s "$secret" ] || continue
+    name="${secret##*/}"
+    (umask 077; printf '%s:5432:*:%s:%s\n' "${name%.*}" "${name##*.}" "$(cat "$secret")" >> "$PGPASSFILE.part")
+done
+[ ! -e "$PGPASSFILE.part" ] || mv "$PGPASSFILE.part" "$PGPASSFILE"

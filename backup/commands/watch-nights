@@ -3,6 +3,8 @@
 set -u
 trap 'exit 0' TERM INT
 
+. open-databases
+
 pause() { sleep "$1" & wait $!; }
 
 if [ ! -s /backups/recipient ]; then

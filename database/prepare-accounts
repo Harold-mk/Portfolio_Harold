@@ -1,4 +1,13 @@
 #!/bin/sh
 # Crée les comptes de cette base, nommés dans ACCOUNTS. Le premier possède les tables.
 set -eu
-exec psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v owner="${ACCOUNTS%% *}" -v accounts="$ACCOUNTS" -f /etc/portfolio/accounts.sql
+as_owner() { psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"; }
+
+as_owner -v owner="${ACCOUNTS%% *}" -v accounts="$ACCOUNTS" -f /etc/portfolio/accounts.sql
+# Sur le serveur, chaque compte a un mot de passe, dans un fichier à son nom. Il passe par l'entrée de la commande : il ne se voit
+# pas dans la liste des programmes. Il est relu à chaque démarrage, donc il se change en changeant le fichier.
+for account in $ACCOUNTS; do
+    if [ -s "/run/secrets/$account" ]; then
+        printf "alter role \"%s\" password '%s';\n" "$account" "$(cat "/run/secrets/$account")" | as_owner -f -
+    fi
+done

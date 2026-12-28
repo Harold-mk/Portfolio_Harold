@@ -49,4 +49,8 @@ size="$(stat -c %s "/backups/$name")"
 psql -q -d "$SITE_DATABASE" -v ON_ERROR_STOP=1 -c "insert into backup_copy (finished_at, weight) values (now(), $size)" \
     || fail "la base du site n'a pas noté la copie."
 ls /backups/site-*.age | sort | head -n "-$KEPT_HERE" | xargs -r rm
+# SEC-31 : un service extérieur attend ce signal chaque jour, et prévient Harold s'il manque. Son absence n'annule pas la copie.
+if [ -s /run/secrets/heartbeat ]; then
+    wget -q -T 10 -O /dev/null "$(cat /run/secrets/heartbeat)" || echo "La copie est faite, mais le signal n'est pas parti." >&2
+fi
 echo "Copie réussie : $name, $((size / 1000)) ko."

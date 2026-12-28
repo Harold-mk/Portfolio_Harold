@@ -1,0 +1,13 @@
+# Réglages communs à un ordinateur, aux essais et au serveur.
+# Aucun réglage à distance, et rien à garder d'un lancement à l'autre.
+admin off
+persist_config off
+log default {
+	format filter {
+		wrap console
+		fields {
+			# L'adresse d'un visiteur n'est écrite nulle part, même quand le site est en panne (R-24).
+			request delete
+		}
+	}
+}

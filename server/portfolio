@@ -1,0 +1,394 @@
+#!/bin/bash
+# La commande du serveur : elle installe une version, garde les réglages et les clés, et lance les autres commandes du site.
+#   portfolio            montre ce qu'elle sait faire
+# Elle arrive avec chaque version, et « prepare » la met à disposition la première fois.
+set -euo pipefail
+umask 077
+[ "$(id -u)" = 0 ] || exec sudo -- "$0" "$@"
+
+ROOT=/srv/portfolio
+SETTINGS="$ROOT/settings"
+SECRETS="$ROOT/secrets"
+RELEASES="$ROOT/releases"
+CURRENT="$ROOT/current"
+PREVIOUS="$ROOT/previous"
+EVERYONE="0.0.0.0/0 ::/0"
+# Le registre de GitHub, où arrivent les versions de la branche principale.
+IMAGES=ghcr.io/harold-mk/portfolio
+[ ! -e "$SETTINGS" ] || . "$SETTINGS"
+
+fail() { echo "Rien n'a changé : $1" >&2; exit 1; }
+interactive() { [ -t 0 ] && [ -t 1 ]; }
+
+# --- Réglages et clés ---
+
+keep_setting() {
+    # Ces valeurs sont relues par ce programme et par Docker : aucun signe ne doit y avoir un autre sens.
+    case "$2" in *[\"\\\$\`]*) fail "ce réglage contient un signe interdit." ;; esac
+    touch "$SETTINGS"
+    { grep -v "^$1=" "$SETTINGS" || true; printf '%s="%s"\n' "$1" "$2"; } > "$SETTINGS.part"
+    mv "$SETTINGS.part" "$SETTINGS"
+    declare -g "$1=$2"
+}
+
+# Le dossier n'est ouvert qu'à l'administrateur. Dans un conteneur, un service ne voit que ses propres clés, donc il peut les lire.
+keep_secret() {
+    printf '%s' "$2" > "$SECRETS/$1.part"
+    chmod 444 "$SECRETS/$1.part"
+    mv "$SECRETS/$1.part" "$SECRETS/$1"
+}
+
+ask() {
+    local answer
+    read -r -p "$1 " answer || true
+    printf '%s' "$answer" | tr -d ' \r'
+}
+
+ask_secret() {
+    local answer
+    read -r -s -p "$1 (rien ne s'affiche) : " answer || true
+    echo >&2
+    printf '%s' "$answer" | tr -d ' \r'
+}
+
+new_database_passwords() {
+    local name
+    for name in database.site database.backup visits-database.site visits-database.visits visits-database.backup; do
+        keep_secret "$name" "$(openssl rand -hex 32)"
+    done
+}
+
+settings() {
+    local domain bucket
+    domain="$(ask "Le nom de domaine, sans www :")"
+    [[ "$domain" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || fail "ce nom de domaine n'est pas valable."
+    bucket="$(ask "Le nom du dossier des copies chez Cloudflare :")"
+    [[ "$bucket" =~ ^[a-z0-9-]+$ ]] || fail "ce nom de dossier n'est pas valable."
+    keep_setting DOMAIN "$domain"
+    keep_setting OUTSIDE_BUCKET "$bucket"
+    keep_setting MAIL_FROM "Harold <contact@$domain>"
+    keep_setting MAIL_HOST "${MAIL_HOST:-smtp.resend.com}"
+    keep_setting MAIL_PORT "${MAIL_PORT:-465}"
+    keep_setting MAIL_USER "${MAIL_USER:-resend}"
+    # Personne ne voit le site avant qu'une connexion soit choisie, puis avant l'ouverture.
+    keep_setting VISITORS "${VISITORS:-127.0.0.1/32}"
+    [ -s "$SECRETS/database.site" ] || new_database_passwords
+    # Docker a besoin que ces fichiers existent, même vides.
+    for name in mail outside heartbeat; do [ -e "$SECRETS/$name" ] || keep_secret "$name" ""; done
+    echo "Les réglages sont gardés. La suite : portfolio key mail, puis portfolio key outside."
+}
+
+key() {
+    local first second account
+    case "${1:-}" in
+        mail)
+            first="$(ask_secret "La clé de Resend")"
+            [[ "$first" =~ ^re_[A-Za-z0-9_]+$ ]] || fail "une clé de Resend commence par re_."
+            keep_secret mail "$first"
+            apply site
+            ;;
+        outside)
+            account="$(ask "Le numéro de compte Cloudflare :")"
+            [[ "$account" =~ ^[0-9a-f]{32}$ ]] || fail "ce numéro a 32 signes, de 0 à 9 et de a à f."
+            first="$(ask_secret "L'identifiant de la clé (Access Key ID)")"
+            second="$(ask_secret "La clé secrète (Secret Access Key)")"
+            [[ "$first" =~ ^[0-9a-f]{32}$ && "$second" =~ ^[0-9a-f]{64}$ ]] || fail "l'identifiant a 32 signes, et la clé 64."
+            # « eu » : le dossier des copies est gardé dans l'Union européenne.
+            keep_secret outside "[outside]
+type = s3
+provider = Cloudflare
+region = auto
+no_check_bucket = true
+endpoint = https://$account.eu.r2.cloudflarestorage.com
+access_key_id = $first
+secret_access_key = $second
+"
+            apply backup
+            ;;
+        heartbeat)
+            first="$(ask_secret "L'adresse du signal, donnée par Better Stack")"
+            [[ "$first" =~ ^https://[A-Za-z0-9./_-]+$ ]] || fail "cette adresse commence par https://."
+            keep_secret heartbeat "$first"
+            apply backup
+            ;;
+        site)
+            # Elle ferme les liens d'accès et les codes du téléphone : l'accès se refait ensuite.
+            compose exec -T site rm -f /keys/access.key
+            apply site
+            echo "Le site a une nouvelle clé secrète. Refaites votre accès : portfolio access-link"
+            return
+            ;;
+        databases)
+            new_database_passwords
+            apply database visits-database umami site backup
+            ;;
+        *) fail "portfolio key mail, outside, heartbeat, site ou databases" ;;
+    esac
+    echo "La clé est gardée."
+}
+
+# --- Versions ---
+
+# compose_of <version> <projet> : Docker Compose, avec les fichiers de cette version.
+compose_of() {
+    local release="$1" project="$2" files
+    shift 2
+    [ -n "${DOMAIN:-}" ] || fail "il manque les réglages. Lancez : portfolio settings"
+    files=(-f "$release/compose.yaml" -f "$release/server/compose.yaml")
+    [ "$project" = portfolio ] || files+=(-f "$release/server/try.yaml")
+    docker compose -p "$project" --project-directory "$release" --env-file "$SETTINGS" --env-file "$release/images.env" "${files[@]}" "$@"
+}
+
+compose() {
+    [ -e "$CURRENT" ] || fail "aucune version n'est installée. Lancez : portfolio update"
+    compose_of "$(readlink -f "$CURRENT")" portfolio "$@"
+}
+
+# Relance les services qui lisent une clé ou un réglage changé.
+apply() {
+    [ -e "$CURRENT" ] || return 0
+    compose up -d --wait --wait-timeout 300 --no-deps --force-recreate "$@"
+}
+
+# Va chercher une version, sans rien changer au site. Le nom de son dossier est rangé dans FETCHED.
+fetch() {
+    local wanted="${1:-}" tag work container commit
+    if [ -z "$wanted" ]; then tag=main; else tag="release-$wanted"; fi
+    docker pull -q "$IMAGES:$tag" > /dev/null || fail "cette version n'est pas dans le registre."
+    work="$(mktemp -d "$RELEASES/.new-XXXXXX")"
+    container="$(docker create "$IMAGES:$tag" none)"
+    docker cp -q "$container:/release/." "$work"
+    docker rm "$container" > /dev/null
+    commit="$(cat "$work/commit")"
+    # Une version ne désigne que des images de ce registre, chacune par son empreinte.
+    if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]] || grep -qvE "^[A-Z]+_IMAGE=$IMAGES@sha256:[0-9a-f]{64}$" "$work/images.env"; then
+        rm -rf "$work"
+        fail "cette version n'est pas une version du site."
+    fi
+    # Les images d'une même version peuvent être refaites, pour prendre les corrections de leurs outils : ce n'est plus la même.
+    FETCHED="$RELEASES/$commit-$(sha256sum "$work/images.env" | cut -c1-8)"
+    if [ -e "$FETCHED" ]; then rm -rf "$work"; else mv "$work" "$FETCHED"; fi
+    touch "$FETCHED"
+    compose_of "$FETCHED" portfolio pull -q
+}
+
+start() { compose_of "$1" portfolio up -d --wait --wait-timeout 300 --remove-orphans; }
+
+# Les versions plus anciennes que la précédente partent, avec leurs images. GitHub les garde.
+forget_old_releases() {
+    local release image
+    for release in "$RELEASES"/*; do
+        case "$release" in "$(readlink -f "$CURRENT")" | "$(readlink -f "$PREVIOUS" || true)") continue ;; esac
+        while IFS='=' read -r _ image; do docker image rm "$image" > /dev/null 2>&1 || true; done < "$release/images.env"
+        rm -rf "$release"
+    done
+}
+
+install_release() {
+    local new="$1" old=""
+    [ ! -e "$CURRENT" ] || old="$(readlink -f "$CURRENT")"
+    if [ "$new" = "$old" ]; then
+        start "$new"
+        echo "Le site a déjà cette version : $(basename "$new" | cut -c1-7)."
+        return
+    fi
+    if ! start "$new"; then
+        [ -n "$old" ] || { echo "Le site n'a pas démarré. Pour savoir pourquoi : portfolio logs" >&2; ln -sfn "$new" "$CURRENT"; exit 1; }
+        compose_of "$new" portfolio logs --tail 40 site proxy >&2 || true
+        echo "La nouvelle version n'a pas démarré. L'ancienne revient." >&2
+        start "$old"
+        echo "Le site a gardé sa version : $(basename "$old" | cut -c1-7)." >&2
+        exit 1
+    fi
+    [ -z "$old" ] || ln -sfn "$old" "$PREVIOUS"
+    ln -sfn "$new" "$CURRENT"
+    forget_old_releases
+    echo "Le site a maintenant la version $(basename "$new" | cut -c1-7)."
+}
+
+# « /dev/null » : sans lui, cette question avalerait la réponse que Harold tape ensuite.
+has_key() { compose exec -T backup test -s /backups/recipient < /dev/null 2> /dev/null; }
+
+update() {
+    # Un essai en cours prendrait la mémoire de la mise à jour.
+    stop_try
+    fetch "${1:-}"
+    # Une copie d'abord : une mise à jour change parfois la base.
+    if [ -e "$CURRENT" ] && [ "$FETCHED" != "$(readlink -f "$CURRENT")" ] && has_key; then
+        compose exec -T backup make-copy || fail "la copie d'avant la mise à jour a échoué."
+    fi
+    install_release "$FETCHED"
+}
+
+back() {
+    [ -e "$PREVIOUS" ] || fail "il n'y a pas de version précédente."
+    local old
+    old="$(readlink -f "$PREVIOUS")"
+    compose_of "$old" portfolio pull -q
+    install_release "$old"
+}
+
+# --- Préproduction (SEC-19) ---
+
+stop_try() {
+    [ -e "$ROOT/try" ] || return 0
+    compose_of "$(readlink -f "$ROOT/try")" portfolio-try down --volumes --remove-orphans --timeout 5 2> /dev/null
+    rm -f "$ROOT/try"
+}
+
+try() {
+    if [ "${1:-}" = stop ]; then
+        stop_try
+        echo "L'essai est arrêté, et sa copie de vos contenus est effacée."
+        return
+    fi
+    [ -e "$CURRENT" ] || fail "le site n'est pas encore installé."
+    fetch "${1:-}"
+    stop_try
+    ln -sfn "$FETCHED" "$ROOT/try"
+    trial() { compose_of "$FETCHED" portfolio-try "$@"; }
+    trial up -d --wait --wait-timeout 300 database visits-database
+    # Les contenus du site, tels qu'ils sont maintenant. La nouvelle version met ensuite cette copie à jour, comme elle le fera pour la vraie.
+    compose exec -T database pg_dump -U portfolio -d portfolio -Fc | trial exec -T database pg_restore -U portfolio -d portfolio --no-owner --no-acl --role=site --exit-on-error
+    # Rien ne doit partir d'un essai.
+    trial exec -T database psql -q -U portfolio -d portfolio -c "delete from outgoing_email"
+    trial create site > /dev/null 2>&1
+    local image
+    image="$(sed -n 's/^SITE_IMAGE=//p' "$FETCHED/images.env")"
+    docker run --rm --network none --user root --entrypoint cp -v "$ROOT/files:/from:ro" -v portfolio-try_files:/to "$image" -a /from/. /to/
+    docker run --rm --network none --user root --entrypoint cp -v portfolio_keys:/from:ro -v portfolio-try_keys:/to "$image" -a /from/. /to/
+    if ! trial up -d --wait --wait-timeout 300; then
+        trial logs --tail 40 site >&2 || true
+        echo "Cette version ne démarre pas avec vos contenus. Le site n'a pas changé. Pour effacer l'essai : portfolio try stop" >&2
+        exit 1
+    fi
+    cat <<TEXT
+La version $(basename "$FETCHED" | cut -c1-7) tourne à côté du site, avec une copie de vos contenus. Personne d'autre ne la voit.
+Sur votre ordinateur, ouvrez une deuxième fenêtre :  ssh -N -L 8088:127.0.0.1:8088 portfolio
+Puis allez sur http://localhost:8088 et http://admin.localhost:8088
+Pour finir : portfolio try stop
+TEXT
+}
+
+# --- Le site ouvert, ou réservé à quelques connexions ---
+
+only() {
+    [ $# -gt 0 ] || fail "donnez une adresse, par exemple : portfolio only 203.0.113.7"
+    local address
+    for address in "$@"; do
+        [[ "$address" =~ ^([0-9]{1,3}(\.[0-9]{1,3}){3}|[0-9a-fA-F:]*:[0-9a-fA-F:]*)(/[0-9]{1,3})?$ ]] || fail "« $address » n'est pas une adresse."
+    done
+    keep_setting VISITORS "$*"
+    apply proxy
+    echo "Le site n'est visible que de : $*. Les autres lisent « Je reviens vite. »."
+}
+
+open() {
+    keep_setting VISITORS "$EVERYONE"
+    apply proxy
+    echo "Le site est ouvert à tous : https://$DOMAIN"
+}
+
+# --- Restaurer ---
+
+restore() {
+    local name="${1:-}" path=""
+    if [ -z "$name" ]; then compose run --rm -T --no-deps restore; return; fi
+    # Un fichier envoyé sur le serveur entre d'abord dans le dossier des copies.
+    if [ -f "$name" ]; then
+        path="$name"
+        name="$(basename "$name")"
+        [[ "$name" =~ ^site-[0-9-]+\.age$ ]] || fail "ce fichier n'est pas une copie du site."
+        compose run --rm -T --no-deps --entrypoint sh restore -c "cat > '/backups/$name'" < "$path"
+    fi
+    compose stop site umami backup
+    local answer=0
+    # Ctrl + C arrête la restauration, pas ce programme : le site repart dans tous les cas.
+    trap : INT
+    if interactive; then compose run --rm restore "$name" "${@:2}" || answer=$?; else compose run --rm -T restore "$name" "${@:2}" || answer=$?; fi
+    compose up -d --wait --wait-timeout 300
+    return "$answer"
+}
+
+# Vide le site, pour y remettre une copie d'avant un incident. Ses copies, ses clés et ses certificats restent.
+empty() {
+    has_key || fail "sans clé des copies, rien ne pourrait revenir."
+    [ "$(ask "Le site sera vidé, après une dernière copie. Pour continuer, écrivez vider :")" = vider ] || fail "vous n'avez pas confirmé."
+    compose exec -T backup make-copy || fail "la dernière copie a échoué."
+    compose down --timeout 20 2> /dev/null
+    docker volume rm portfolio_database portfolio_visits portfolio_keys > /dev/null
+    find "$ROOT/files" -mindepth 1 -delete
+    start "$(readlink -f "$CURRENT")"
+    echo "Le site est vide. Pour voir les copies : portfolio restore"
+}
+
+# Efface les messages et les visites des essais, juste avant l'ouverture. Ensuite, ils viennent de vrais visiteurs.
+forget_trials() {
+    [ "$VISITORS" != "$EVERYONE" ] || fail "le site est ouvert : ces messages et ces visites sont vrais."
+    [ "$(ask "Tous les messages et toutes les visites seront effacés. Pour continuer, écrivez effacer :")" = effacer ] || fail "vous n'avez pas confirmé."
+    if has_key; then compose exec -T backup make-copy; fi
+    compose exec -T database psql -q -1 -v ON_ERROR_STOP=1 -U portfolio -d portfolio \
+        -c "truncate message, outgoing_email, contact_sending, contact_acknowledgement, message_digest"
+    # Umami garde ses visites dans les tables qui désignent une visite ou un événement.
+    compose exec -T visits-database psql -q -1 -v ON_ERROR_STOP=1 -U umami -d umami -c "do \$\$ begin
+        execute (select 'truncate ' || string_agg(distinct quote_ident(table_name), ', ') from information_schema.columns
+                 where table_schema = 'public' and column_name in ('session_id', 'website_event_id')); end \$\$"
+    echo "Les messages et les visites des essais sont effacés."
+}
+
+# --- Surveiller ---
+
+status() {
+    local when
+    echo "Version    : $(basename "$(readlink -f "$CURRENT")" | cut -c1-7)$([ ! -e "$ROOT/try" ] || echo ", et un essai de $(basename "$(readlink -f "$ROOT/try")" | cut -c1-7)")"
+    if [ "$VISITORS" = "$EVERYONE" ]; then echo "Visible de : tous"; else echo "Visible de : $VISITORS"; fi
+    when="$(compose exec -T backup sh -c 'ls /backups' | grep '^site-.*age$' | sort | tail -1 || true)"
+    echo "Copie      : ${when:-aucune}"
+    echo "Disque     : $(df -h --output=pcent,avail / | tail -1 | awk '{print $1 " pris, " $2 " libres"}')"
+    echo "Mémoire    : $(free -m | awk '/^Mem/ {print $3 " Mo pris sur " $2}')"
+    echo "Système    : $([ -e /var/run/reboot-required ] && echo "redémarrage prévu à 4 h 30" || echo "à jour de ses redémarrages")"
+    echo
+    compose ps --format 'table {{.Service}}\t{{.Status}}'
+    echo
+    echo "Dernières corrections du système (SEC-21) :"
+    tail -n 5 /var/log/unattended-upgrades/unattended-upgrades.log 2> /dev/null || echo "aucune pour l'instant"
+}
+
+# Ce qui s'est passé dans l'administration, du plus récent au plus ancien.
+journal() {
+    compose exec -T database psql -U portfolio -d portfolio -P pager=off \
+        -c "select happened_at, action, device, times from journal order by id desc limit 100"
+}
+
+in_service() { if interactive; then compose exec "$@"; else compose exec -T "$@"; fi; }
+
+command="${1:-}"
+[ $# = 0 ] || shift
+case "$command" in
+    forget-trials) forget_trials ;;
+    settings | update | back | try | only | open | key | restore | empty | status | journal) "$command" "$@" ;;
+    logs) compose logs --tail 200 "$@" ;;
+    access-link | close-administration) in_service site "$command" ;;
+    create-key | make-copy) in_service backup "$command" "$@" ;;
+    *)
+        cat <<'TEXT'
+portfolio status                  la version, les copies, le disque et les dernières corrections
+portfolio try [version]           essaie la dernière version à côté du site ; portfolio try stop l'arrête
+portfolio update [version]        fait une copie, puis installe la dernière version de la branche principale
+portfolio back                    remet la version précédente
+portfolio only <adresse>...       réserve le site à ces connexions ; portfolio open l'ouvre à tous
+portfolio make-copy               fait une copie maintenant
+portfolio restore [copie]         montre les copies, ou en remet une dans un site vide
+portfolio empty                   vide le site, après une dernière copie
+portfolio forget-trials           efface les messages et les visites des essais, avant l'ouverture
+portfolio access-link             donne un nouveau lien d'accès à l'administration
+portfolio close-administration    ferme l'administration en cas d'incident
+portfolio journal                 ce qui s'est passé dans l'administration
+portfolio settings                l'adresse du site et le dossier des copies
+portfolio key <nom>             change une clé : mail, outside, heartbeat, site ou databases
+portfolio create-key              crée la clé des copies
+portfolio logs [service]          les derniers journaux
+TEXT
+        [ -z "$command" ] || exit 1
+        ;;
+esac

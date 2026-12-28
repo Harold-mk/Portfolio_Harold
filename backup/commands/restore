@@ -6,6 +6,7 @@ set -euo pipefail
 umask 077
 
 fail() { echo "Rien n'a changé : $1" >&2; exit 1; }
+. open-databases
 ask() { psql -At -v ON_ERROR_STOP=1 -d "$1" -c "$2"; }
 
 list_here() { (cd /backups && ls -1 | grep '\.age\(\.unsent\)\?$') || true; }
@@ -15,7 +16,7 @@ name="${1:-}"
 if [ -z "$name" ]; then
     echo "Les copies, de la plus ancienne à la plus récente :"
     { list_here; list_outside; } | sort -u | sed 's/^/  /'
-    echo "Pour en remettre une : docker compose run --rm restore <copie>"
+    echo "Pour en remettre une : ${COMMAND:-docker compose run --rm} restore <copie>"
     exit 0
 fi
 case "$name" in */* | -*) fail "ce nom de copie n'est pas valable." ;; esac
@@ -80,8 +81,13 @@ psql -q -1 -v ON_ERROR_STOP=1 -d "$SITE_DATABASE" -f "$work/site.sql" > /dev/nul
 
 # Les prochaines copies se ferment avec la même clé.
 [ -s /backups/recipient ] || printf '%s\n' "$typed" | age-keygen -y > /backups/recipient
+echo "Le site est restauré : $(wc -l < "$work/site.rows") tables et $(wc -l < "$work/files.sha256") fichiers, comptés et comparés."
+# Sur le serveur, « portfolio restore » relance lui-même le site.
+if [ -n "${COMMAND:-}" ]; then
+    echo "Il redémarre. Refaites ensuite votre accès : $COMMAND access-link"
+    exit 0
+fi
 cat <<TEXT
-Le site est restauré : $(wc -l < "$work/site.rows") tables et $(wc -l < "$work/files.sha256") fichiers, comptés et comparés.
 Lancez-le : docker compose up --wait
 Puis refaites votre accès : docker compose exec site access-link
 Si vous avez restauré avec « -p <nom> », gardez-le dans ces deux commandes : sans lui, elles visent l'ancien site.
