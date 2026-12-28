@@ -1,6 +1,9 @@
 spring:
   application:
     name: portfolio
+  config:
+    # SEC-22 : sur le serveur, chaque clé est un fichier que seul le site peut lire. Son nom est celui du réglage. Absent ailleurs.
+    import: optional:configtree:/run/secrets/
   autoconfigure:
     # Spring Security créerait un compte d'essai avec un mot de passe écrit dans le journal du site.
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
@@ -15,6 +18,10 @@ spring:
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    # La messagerie d'essai ne demande ni compte, ni connexion chiffrée. Celle du serveur demande les deux.
+    username: ${MAIL_USER:}
+    ssl:
+      enabled: ${MAIL_TLS:false}
     properties:
       # Une messagerie muette ne retient pas le site : l'envoi est abandonné, puis retenté.
       mail.smtp.connectiontimeout: 5000
@@ -90,5 +97,5 @@ files:
 regular-tasks: ${REGULAR_TASKS:true}
 
 mail:
-  # Adresse inventée. La vraie viendra avec le nom de domaine, en phase 5.
+  # Adresse inventée. La vraie est dans les réglages du serveur.
   from: ${MAIL_FROM:Harold <site@example.com>}
