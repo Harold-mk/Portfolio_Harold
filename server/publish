@@ -1,0 +1,28 @@
+#!/bin/bash
+# Envoie dans le registre les images déjà fabriquées par « docker compose build », puis la version qui les réunit.
+#   server/publish <registre> <commit> [début du nom des images]
+# GitHub le lance depuis la branche principale, quand tous les contrôles ont réussi (SEC-28).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+images="$1"
+commit="$2"
+built="${3:-portfolio}"
+# Un chemin relatif : Docker le comprend sous Linux comme sous Windows.
+work="$(mktemp -d ./.release-XXXXXX)"
+trap 'rm -rf "$work"' EXIT
+
+echo "$commit" > "$work/commit"
+for service in site database umami proxy backup; do
+    docker tag "$built-$service:latest" "$images:$service-$commit"
+    docker push -q "$images:$service-$commit" > /dev/null
+    digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$images:$service-$commit" | grep "^$images@" | head -1)"
+    echo "$(echo "$service" | tr '[:lower:]' '[:upper:]')_IMAGE=$digest" >> "$work/images.env"
+done
+grep -cE "@sha256:[0-9a-f]{64}$" "$work/images.env" | grep -qx 5
+
+docker build -q -f server/Dockerfile --build-context "release=$work" \
+    --label "org.opencontainers.image.revision=$commit" -t "$images:release-$commit" -t "$images:main" . > /dev/null
+docker push -q "$images:release-$commit" > /dev/null
+# En dernier : le serveur suit ce nom. Il ne désigne donc jamais une version à moitié envoyée.
+docker push -q "$images:main" > /dev/null
+echo "Version $commit envoyée."

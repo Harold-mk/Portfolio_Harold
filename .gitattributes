@@ -8,3 +8,6 @@
 tools/access-link text eol=lf
 tools/close-administration text eol=lf
 tools/load-texts text eol=lf
+server/portfolio text eol=lf
+server/prepare text eol=lf
+server/publish text eol=lf

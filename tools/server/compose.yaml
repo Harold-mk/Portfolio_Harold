@@ -1,0 +1,84 @@
+# L'essai du serveur : un faux serveur, deux visiteurs, et ce que le vrai trouvera sur Internet. Tout est jetable et inventé.
+name: portfolio-server
+
+services:
+  server:
+    build: .
+    # Il fait tourner son propre Docker et son propre pare-feu, comme une vraie machine.
+    privileged: true
+    cgroup: private
+    tmpfs: ["/run", "/run/lock"]
+    volumes:
+      - docker:/var/lib/docker
+      - containerd:/var/lib/containerd
+      - ../../server/prepare:/prepare:ro
+    networks:
+      default: &names
+        aliases: [portfolio.test, www.portfolio.test, admin.portfolio.test, mesures.portfolio.test]
+      elsewhere: *names
+
+  # Le registre a deux entrées sur le même rayon : l'ordinateur y range les versions, le serveur les prend.
+  # Docker accepte « localhost » sans HTTPS. Le pare-feu du serveur doit cacher cette porte aux visiteurs.
+  registry-in:
+    <<: &registry
+      image: registry:3.1.0
+      volumes: [registry:/var/lib/registry]
+      environment: { OTEL_TRACES_EXPORTER: none }
+    ports: ["127.0.0.1:5000:5000"]
+  registry-out:
+    <<: *registry
+    network_mode: service:server
+
+  visitor: &visitor
+    build: { dockerfile: visitor.Dockerfile }
+    init: true
+    volumes: [authority:/authority]
+  # Une autre connexion, sur un autre réseau.
+  other-visitor:
+    <<: *visitor
+    networks: [elsewhere]
+
+  # Joue Resend : il exige une connexion chiffrée, le bon compte et la bonne clé.
+  mail:
+    image: portfolio-mail
+    pull_policy: never
+    profiles: [internet]
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_SMTP_BIND_ADDR: 0.0.0.0:465
+      MP_SMTP_REQUIRE_TLS: "true"
+      MP_SMTP_TLS_CERT: /authority/cert.pem
+      MP_SMTP_TLS_KEY: /authority/key.pem
+      MP_SMTP_AUTH: resend:${MAIL_KEY:-}
+    volumes: [authority:/authority:ro]
+    networks:
+      default: { aliases: [smtp.resend.com] }
+  internet:
+    image: portfolio-proxy
+    pull_policy: never
+    profiles: [internet]
+    user: root
+    command: [caddy, run, --config, /internet.caddy, --adapter, caddyfile]
+    environment: { ACCOUNT: "${ACCOUNT:-}" }
+    volumes: [authority:/authority:ro, ./internet.caddy:/internet.caddy:ro]
+    networks:
+      default: { aliases: [incidents.betterstack.com, "${ACCOUNT:-compte}.eu.r2.cloudflarestorage.com"] }
+  storage:
+    image: portfolio-backup
+    pull_policy: never
+    profiles: [internet]
+    user: root
+    command: play-outside
+    environment: { OUTSIDE_ACCESS: "${OUTSIDE_ACCESS:-}" }
+    init: true
+
+volumes:
+  docker:
+  containerd:
+  registry:
+  authority:
+
+networks:
+  default: &network
+    enable_ipv6: true
+  elsewhere: *network

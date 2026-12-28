@@ -1,0 +1,168 @@
+# Ce qui change sur le serveur, par rapport à compose.yaml : le reste, droits limités compris, est le même que sur un ordinateur.
+# La commande « portfolio » le lance avec ses réglages et ses clés. Il ne se lance jamais à la main.
+
+x-server: &server
+  # Les images viennent du registre de GitHub. Le serveur ne fabrique rien.
+  build: !reset null
+  restart: unless-stopped
+
+# Contrôlé souvent pendant le démarrage, puis deux fois par minute : le serveur n'a que deux processeurs.
+x-health: &health
+  interval: 30s
+  start_period: 180s
+  start_interval: 2s
+
+services:
+  database:
+    <<: *server
+    image: ${DATABASE_IMAGE:?}
+    command: &with-passwords [postgres, -c, hba_file=/etc/portfolio/pg_hba_passwords.conf]
+    mem_limit: 512m
+    # SEC-19 : un réseau sans Internet.
+    networks: !override [data]
+    healthcheck: { <<: *health, retries: 3 }
+    secrets:
+      - { source: database.site, target: site }
+      - { source: database.backup, target: backup }
+
+  site:
+    <<: *server
+    image: ${SITE_IMAGE:?}
+    mem_limit: 1536m
+    environment:
+      SITE_ADDRESS: https://${DOMAIN:?}
+      ADMIN_ADDRESS: https://admin.${DOMAIN}
+      VISITS_ADDRESS: https://mesures.${DOMAIN}
+      SITE_SHOW_COMPONENTS: "false"
+      MAIL_HOST: ${MAIL_HOST:?}
+      MAIL_PORT: ${MAIL_PORT:?}
+      MAIL_USER: ${MAIL_USER:?}
+      MAIL_TLS: "true"
+      MAIL_FROM: ${MAIL_FROM:?}
+    # Chaque clé porte le nom du réglage qu'elle remplit (application.yaml).
+    secrets:
+      - { source: database.site, target: spring.datasource.password }
+      - { source: visits-database.site, target: visits.database-password }
+      - { source: mail, target: spring.mail.password }
+    volumes: !override
+      - keys:/keys
+      # SEC-17 : le serveur interdit de lancer un programme depuis ce dossier.
+      - { type: bind, source: /srv/portfolio/files, target: /files, bind: { create_host_path: false } }
+    networks: !override [default, data, visits]
+    depends_on: !override
+      database:
+        condition: service_healthy
+    healthcheck: { <<: *health, retries: 3 }
+
+  umami:
+    <<: *server
+    image: ${UMAMI_IMAGE:?}
+    mem_limit: 640m
+    healthcheck: { <<: *health, retries: 3 }
+    secrets:
+      - { source: visits-database.visits, target: visits }
+
+  visits-database:
+    <<: *server
+    image: ${DATABASE_IMAGE}
+    command: *with-passwords
+    pull_policy: missing
+    mem_limit: 512m
+    healthcheck: { <<: *health, retries: 3 }
+    secrets:
+      - { source: visits-database.visits, target: visits }
+      - { source: visits-database.backup, target: backup }
+      - { source: visits-database.site, target: site }
+
+  # SEC-18, SEC-19 : la seule porte du site.
+  proxy:
+    <<: *server
+    image: ${PROXY_IMAGE:?}
+    command: [caddy, run, --config, /etc/caddy/Caddyfile.server]
+    mem_limit: 256m
+    environment:
+      DOMAIN: ${DOMAIN}
+      VISITS_HOST: mesures.${DOMAIN}
+      # Qui voit le site avant l'ouverture. Après, tout le monde.
+      VISITORS: ${VISITORS:?}
+      CERTIFICATES: ${CERTIFICATES:-}
+    ports: !override ["80:80", "443:443"]
+    tmpfs: !reset []
+    volumes:
+      - certificates:/data
+    healthcheck:
+      <<: *health
+      retries: 3
+      test: !override ["CMD", "nc", "-z", "127.0.0.1", "443"]
+
+  backup:
+    <<: *server
+    image: ${BACKUP_IMAGE:?}
+    mem_limit: 512m
+    environment: !override &backup-settings
+      SITE_DATABASE: postgresql://backup@database:5432/portfolio
+      VISITS_DATABASE: postgresql://backup@visits-database:5432/umami
+      OUTSIDE: outside:${OUTSIDE_BUCKET:?}
+      # L'adresse et la clé du stockage extérieur.
+      RCLONE_CONFIG: /run/secrets/outside
+    secrets:
+      - database.backup
+      - visits-database.backup
+      - outside
+      - heartbeat
+    volumes: !override
+      - { type: bind, source: /srv/portfolio/files, target: /files, read_only: true, bind: { create_host_path: false } }
+      - backups:/backups
+    networks: !override [default, data, visits]
+    depends_on: !override
+      site:
+        condition: service_healthy
+      visits-database:
+        condition: service_healthy
+
+  restore:
+    image: ${BACKUP_IMAGE}
+    pull_policy: missing
+    environment:
+      <<: *backup-settings
+      COMMAND: portfolio
+      SITE_DATABASE: postgresql://site@database:5432/portfolio
+      VISITS_DATABASE: postgresql://visits@visits-database:5432/umami
+    secrets:
+      - database.site
+      - visits-database.visits
+      - outside
+    volumes: !override
+      - { type: bind, source: /srv/portfolio/files, target: /files, bind: { create_host_path: false } }
+      - backups:/backups
+    networks: !override [default, data, visits]
+    depends_on: !override
+      database:
+        condition: service_healthy
+      visits-database:
+        condition: service_healthy
+
+  # Ils ne servent que sur un ordinateur.
+  mail: { profiles: [computer] }
+  storage: { profiles: [computer] }
+
+networks:
+  default:
+    # Sans IPv6 ici, tous les visiteurs en IPv6 auraient la même adresse, et partageraient la limite du formulaire (SEC-11).
+    enable_ipv6: true
+  data:
+    internal: true
+
+volumes:
+  certificates:
+
+# SEC-28 : une clé par usage. Chaque service ne reçoit que les siennes. Le dossier n'est ouvert qu'à l'administrateur du serveur.
+secrets:
+  database.site: { file: /srv/portfolio/secrets/database.site }
+  database.backup: { file: /srv/portfolio/secrets/database.backup }
+  visits-database.site: { file: /srv/portfolio/secrets/visits-database.site }
+  visits-database.visits: { file: /srv/portfolio/secrets/visits-database.visits }
+  visits-database.backup: { file: /srv/portfolio/secrets/visits-database.backup }
+  mail: { file: /srv/portfolio/secrets/mail }
+  outside: { file: /srv/portfolio/secrets/outside }
+  heartbeat: { file: /srv/portfolio/secrets/heartbeat }

@@ -1,0 +1,139 @@
+#!/bin/bash
+# Prépare un serveur Ubuntu neuf, une fois, avant la première version du site. Il peut être relancé sans danger.
+#   scp server/prepare <serveur>:      puis, sur le serveur : sudo bash prepare
+set -euo pipefail
+
+fail() { echo "La préparation s'arrête : $1" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || fail "lancez-la avec sudo."
+. /etc/os-release
+[ "$ID" = ubuntu ] || fail "ce système n'est pas Ubuntu."
+export DEBIAN_FRONTEND=noninteractive
+ROOT=/srv/portfolio
+
+echo "1. L'accès, avec une clé seulement (SEC-20)"
+user="${SUDO_USER:-}"
+{ [ -n "$user" ] && [ "$user" != root ]; } || fail "connectez-vous avec un autre compte que root."
+# Sans clé déjà en place, fermer le mot de passe enfermerait Harold dehors.
+keys="$(getent passwd "$user" | cut -d: -f6)/.ssh/authorized_keys"
+grep -qE '^(ssh-ed25519|sk-ssh-ed25519@openssh.com) ' "$keys" 2> /dev/null || fail "ajoutez d'abord votre clé au compte $user."
+# Le premier fichier l'emporte : « 00 » passe avant celui de l'hébergeur, qui accepte un mot de passe.
+cat > /etc/ssh/sshd_config.d/00-portfolio.conf <<CONFIG
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers $user
+MaxAuthTries 4
+X11Forwarding no
+AllowAgentForwarding no
+CONFIG
+mkdir -p /run/sshd
+sshd -t || fail "la configuration de l'accès n'est pas valable."
+systemctl try-reload-or-restart ssh
+
+echo "2. Les corrections, chaque nuit (SEC-21)"
+apt-get -qq update
+apt-get -qq -y -o Dpkg::Options::=--force-confold upgrade > /dev/null
+apt-get -qq -y install ca-certificates curl gpg openssl tzdata ufw unattended-upgrades > /dev/null
+timedatectl set-timezone Europe/Paris
+cat > /etc/apt/apt.conf.d/52portfolio <<'CONFIG'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+Unattended-Upgrade::Origins-Pattern { "origin=Docker,archive=${distro_codename}"; };
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+// La copie part à 3 h 30. Le serveur ne redémarre que si une correction l'exige.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+CONFIG
+
+echo "3. Docker, depuis son dépôt officiel"
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+# L'empreinte publiée par Docker : un autre dépôt est refusé.
+gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc 2> /dev/null | grep -q '^fpr:.*:9DC858229FC7DD38854AE2D88D81803C0EBFCD88:$' || fail "la clé de Docker n'est pas la bonne."
+chmod a+r /etc/apt/keyrings/docker.asc
+cat > /etc/apt/sources.list.d/docker.sources <<CONFIG
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $VERSION_CODENAME
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+CONFIG
+mkdir -p /etc/docker
+# Le site continue pendant une mise à jour de Docker. Sans « userland-proxy », il voit la vraie adresse de chaque visiteur (SEC-11).
+cat > /etc/docker/daemon.json <<'CONFIG'
+{
+  "live-restore": true,
+  "userland-proxy": false,
+  "log-driver": "local",
+  "log-opts": { "max-size": "10m", "max-file": "5" }
+}
+CONFIG
+apt-get -qq update
+apt-get -qq -y install docker-ce docker-ce-cli containerd.io docker-compose-plugin > /dev/null
+# Les corrections de cette version arrivent la nuit. La version majeure suivante attend que Harold la choisisse.
+major() { dpkg-query -W -f '${Version}' "$1" | grep -oE '^([0-9]+:)?[0-9]+'; }
+cat > /etc/apt/preferences.d/docker <<CONFIG
+Package: docker-ce docker-ce-cli
+Pin: version $(major docker-ce).*
+Pin-Priority: 1000
+
+Package: docker-compose-plugin
+Pin: version $(major docker-compose-plugin).*
+Pin-Priority: 1000
+CONFIG
+systemctl enable -q --now docker
+
+echo "4. Le pare-feu (SEC-19)"
+ufw default deny incoming > /dev/null
+ufw default allow outgoing > /dev/null
+ufw allow 80/tcp > /dev/null
+ufw allow 443/tcp > /dev/null
+# Au plus six essais en trente secondes depuis la même adresse.
+ufw limit 22/tcp > /dev/null
+ufw --force enable > /dev/null
+
+echo "5. Les dossiers du site (SEC-17, SEC-22)"
+mkdir -p "$ROOT/releases" "$ROOT/secrets" "$ROOT/files"
+chmod 700 "$ROOT/releases" "$ROOT/secrets"
+# Le compte « site » des conteneurs. Rien ne peut être lancé depuis ce dossier.
+chown 1000:1000 "$ROOT/files" && chmod 700 "$ROOT/files"
+grep -q " $ROOT/files " /etc/fstab || echo "$ROOT/files $ROOT/files none bind,noexec,nosuid,nodev 0 0" >> /etc/fstab
+systemctl daemon-reload
+mountpoint -q "$ROOT/files" || mount "$ROOT/files"
+
+# De la place de secours si la mémoire manque. Un serveur d'essai emprunte celle de l'ordinateur qui le porte.
+if ! systemd-detect-virt -q --container && [ -z "$(swapon --show)" ]; then
+    fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap -q /swapfile && swapon /swapfile
+    echo "/swapfile none swap sw 0 0" >> /etc/fstab
+fi
+
+echo "6. La commande « portfolio »"
+images="${IMAGES:-ghcr.io/harold-mk/portfolio}"
+[ -e "$ROOT/settings" ] || (umask 077; echo "IMAGES=\"$images\"" > "$ROOT/settings")
+docker pull -q "$images:main" > /dev/null || fail "aucune version du site n'est dans le registre."
+container="$(docker create "$images:main" none)"
+docker cp -q "$container:/release/server/portfolio" /usr/local/sbin/portfolio.first
+docker rm "$container" > /dev/null
+# Ensuite, chaque version apporte la sienne.
+cat > /usr/local/bin/portfolio <<'COMMAND'
+#!/bin/sh
+latest=/srv/portfolio/current/server/portfolio
+[ "$(id -u)" = 0 ] || exec sudo -- "$0" "$@"
+[ -x "$latest" ] || latest=/usr/local/sbin/portfolio.first
+exec "$latest" "$@"
+COMMAND
+chmod 755 /usr/local/bin/portfolio /usr/local/sbin/portfolio.first
+
+cat <<TEXT
+
+Le serveur est prêt. Gardez cette fenêtre ouverte, et vérifiez dans une autre que votre clé vous laisse entrer.
+La suite :
+  portfolio settings
+  portfolio key mail
+  portfolio key outside
+  portfolio only <l'adresse de votre connexion>
+  portfolio update
+TEXT
+[ ! -e /var/run/reboot-required ] || echo "Avant cela, une correction du système demande un redémarrage : sudo reboot"

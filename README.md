@@ -44,6 +44,31 @@ Une copie chiffrée part chaque nuit à 3 h 30 : les textes, les messages, les i
 
 Une restauration refuse un site qui a déjà un contenu. Les accès ne sont pas dans la copie : ils se refont ensuite avec `access-link`.
 
+## Mettre le site en ligne
+
+Quand tous les contrôles de la branche principale ont réussi, GitHub fabrique les images et les range dans son registre. Le serveur ne fabrique rien et ne reçoit pas le code. GitHub n'a aucune clé du serveur : une mise en ligne se lance à la main, depuis le serveur.
+
+Il faut un serveur Ubuntu 26.04 neuf, et un compte qui s'ouvre avec une clé. Un seul fichier s'y copie à la main. Il ferme les mots de passe, règle le pare-feu et les corrections de chaque nuit, puis installe Docker et la commande `portfolio` :
+
+```
+scp server/prepare <serveur>:
+ssh -t <serveur> sudo bash prepare
+```
+
+| Besoin | Commande, sur le serveur |
+| --- | --- |
+| Donner l'adresse du site et le dossier des copies | `portfolio settings` |
+| Donner ou changer une clé, sans l'afficher | `portfolio key mail`, `outside`, `heartbeat`, `site` ou `databases` |
+| Réserver le site à une connexion, puis l'ouvrir à tous | `portfolio only <adresse>`, puis `portfolio open` |
+| Essayer la dernière version à côté du site, avec une copie de ses contenus | `portfolio try`, puis `portfolio try stop` |
+| Installer la dernière version, après une copie | `portfolio update` |
+| Revenir à la version précédente | `portfolio back` |
+| Voir la version, la dernière copie, le disque et les corrections du système | `portfolio status` |
+
+Si une nouvelle version ne démarre pas, la précédente revient seule. `portfolio`, sans rien d'autre, montre toutes les commandes.
+
+L'adresse du site et les clés restent sur le serveur, dans `/srv/portfolio`. Aucune n'est dans ce dépôt.
+
 ## Lancer les tests
 
 | Contrôle | Commande |
@@ -55,6 +80,7 @@ Une restauration refuse un site qui a déjà un contenu. Les accès ne sont pas 
 | Failles connues des outils (Node 26, Java 25 et [OSV-Scanner](https://github.com/google/osv-scanner)) | `node tools/vulnerabilities/scan.mjs` |
 | Failles connues des images, une fois le site lancé | `node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-proxy:latest portfolio-umami:latest portfolio-backup:latest portfolio-mail:latest` |
 | Sauvegarde et restauration, sur deux sites jetables | `docker compose build` puis `node --test tools/backup/` |
+| Serveur, sur un faux serveur jetable : accès, portes, clés, HTTPS, mises à jour | `docker compose build` puis `node --test tools/server/` |
 
 Les tests du navigateur ont leur propre site et leur propre base : le compte créé sur l'ordinateur ne change pas. GitHub lance les mêmes contrôles à chaque envoi, et cherche les failles connues chaque nuit.
 
@@ -90,8 +116,9 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 - `static/assets/logos` : les logos de LinkedIn et de GitHub, dans leurs fichiers officiels. Ils mènent à un profil et ne se recolorent pas.
 - `admin-ui` : les écrans de l'administration. Docker les fabrique avec le site. L'éditeur d'un article ne se charge qu'à son ouverture.
 - `browser-tests` : les tests dans les navigateurs.
-- `tools` : le blocage des secrets, le contrôle des failles connues, l'examen de sécurité et l'essai de restauration.
+- `tools` : le blocage des secrets, le contrôle des failles connues, l'examen de sécurité, l'essai de restauration et celui du serveur.
 - `proxy` : Caddy, la seule porte du site. Il montre « Je reviens vite. » quand le site ne répond pas.
+- `server` : la préparation du serveur, sa commande `portfolio`, et ce qui change là-bas dans `compose.yaml`.
 - `umami` : la mesure des visites.
 - `backup` : les copies chiffrées et leur restauration.
 - `database` et `mail` : les images de PostgreSQL et de la messagerie d'essai, avec leurs corrections de sécurité.

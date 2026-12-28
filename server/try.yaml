@@ -1,0 +1,36 @@
+# La préproduction : une nouvelle version, essayée à côté du site avec une copie de ses contenus. Elle n'est joignable que depuis
+# le serveur, par la clé de maintenance (SEC-19), et n'envoie rien à personne.
+services:
+  site:
+    environment:
+      SITE_ADDRESS: http://localhost:8088
+      ADMIN_ADDRESS: http://admin.localhost:8088
+      VISITS_ADDRESS: http://mesures.localhost:8088
+      # Personne ne répond à cette adresse : aucun e-mail ne part.
+      MAIL_HOST: localhost
+      MAIL_PORT: "9"
+      MAIL_TLS: "false"
+      REGULAR_TASKS: "false"
+    secrets: !override
+      - { source: database.site, target: spring.datasource.password }
+      - { source: visits-database.site, target: visits.database-password }
+    volumes: !override
+      - keys:/keys
+      - files:/files
+    networks: !override [data, visits]
+    restart: "no"
+  database: { restart: "no" }
+  visits-database: { restart: "no" }
+  umami: { restart: "no" }
+  proxy:
+    command: !reset null
+    environment: !override
+      # Un autre port que celui du site sur l'ordinateur de Harold : les deux peuvent être ouverts en même temps.
+      PORT: "8088"
+      VISITS_HOST: mesures.localhost
+    ports: !override ["127.0.0.1:8088:8088"]
+    healthcheck:
+      test: !override ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8088/unavailable/icons/icon.svg"]
+    restart: "no"
+  # Elle ne fait aucune copie.
+  backup: { profiles: [computer] }

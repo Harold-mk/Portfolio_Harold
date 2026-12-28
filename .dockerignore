@@ -9,5 +9,9 @@
 !tools/access-link
 !tools/close-administration
 !tools/load-texts
+!compose.yaml
+!server/compose.yaml
+!server/try.yaml
+!server/portfolio
 admin-ui/node_modules
 admin-ui/dist
