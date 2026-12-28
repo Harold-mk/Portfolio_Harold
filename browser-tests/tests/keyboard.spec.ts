@@ -7,6 +7,8 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 // Les pages remplies de projets et d'articles se vérifient dans leurs propres parcours.
 for (const { name, ...paths } of pages) {
   test(`Q-04 : ${name}, la touche Tab atteint tout, et le curseur se voit toujours`, async ({ page }) => {
+    // Quatre parcours complets, touche après touche : Firefox y passe parfois plus de trente secondes.
+    test.slow();
     for (const viewport of keyboardSizes) {
       await page.setViewportSize(viewport);
       for (const language of languages) {
