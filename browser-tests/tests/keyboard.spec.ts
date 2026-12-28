@@ -48,6 +48,14 @@ test("A-04, Q-04 : les flèches passent par chaque bloc d'un article, et Tab att
       await page.evaluate(() => (window as unknown as { fields: Set<Element> }).fields.delete(document.activeElement!));
     }
     await text.focus();
+    // Firefox laisse le curseur près du champ quitté, et l'éditeur le remet sur son bloc 20 millièmes de seconde plus tard. Aucune main
+    // n'appuie avant, mais cet essai le pouvait.
+    const chosen = () =>
+      text.evaluate((editor) => {
+        const { anchorNode, anchorOffset } = getSelection()!;
+        return anchorNode === editor ? anchorOffset : [...editor.children].findIndex((other) => other.contains(anchorNode));
+      });
+    await expect.poll(chosen, "l'éditeur remet le curseur sur le bloc choisi").toBe(rank);
     return page.evaluate(() => [...(window as unknown as { fields: Set<Element> }).fields].map((field) => field.getAttribute("aria-label") ?? field.textContent));
   };
 
