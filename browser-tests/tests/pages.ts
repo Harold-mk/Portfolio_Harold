@@ -103,7 +103,8 @@ export const keyboardSizes = [{ width: 1440, height: 830 }, { width: 390, height
 
 /**
  * Ce qu'un visiteur sans souris n'atteint pas avec la touche Tab, ou ne voit pas quand il y est (Q-04).
- * Chaque élément doit changer d'aspect quand il prend le curseur, et ne jamais être caché sous l'en-tête.
+ * Chaque élément doit changer d'aspect quand il prend le curseur, et ne jamais être caché sous l'en-tête. La page se parcourt
+ * vers le bas, puis vers le haut avec Maj et Tab : c'est en remontant qu'un en-tête fixe peut cacher le curseur.
  */
 export async function lostByKeyboard(page: Page): Promise<string[]> {
   const count = await page.evaluate(() => {
@@ -131,11 +132,28 @@ export async function lostByKeyboard(page: Page): Promise<string[]> {
     place.prepend(start);
     start.focus();
     Object.assign(window, { walk: { all, before: all.map(aspect), reached: new Set<HTMLElement>(), aspect } });
-    return all.length;
+    // En remontant, le curseur passe aussi par les champs rangés dans le texte d'un article.
+    return all.length + place.querySelectorAll(".ProseMirror :is(button, input, select, textarea)").length;
   });
+  const problems = [...(await walkByKeyboard(page, "Tab", count)), ...(await walkByKeyboard(page, "Shift+Tab", count))];
+  await page.evaluate(() => document.querySelector("[data-start]")!.remove());
+  return [...new Set(problems)];
+}
+
+async function walkByKeyboard(page: Page, key: "Tab" | "Shift+Tab", count: number): Promise<string[]> {
+  if (key === "Shift+Tab") {
+    await page.evaluate(() => {
+      const { walk } = window as unknown as { walk: { reached: Set<HTMLElement>; last?: Element } };
+      walk.reached.clear();
+      delete walk.last;
+      const start = document.querySelector<HTMLElement>("[data-start]")!;
+      start.parentElement!.append(start);
+      start.focus();
+    });
+  }
   const problems: string[] = [];
   for (let i = 0; i < count + 10; i++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(key);
     const step = await page.evaluate(async () => {
       const { walk } = window as unknown as { walk: { all: HTMLElement[]; before: string[]; reached: Set<HTMLElement>; aspect: (element: Element) => string; last?: Element } };
       const { all, before, reached, aspect, last } = walk;
@@ -182,12 +200,12 @@ export async function lostByKeyboard(page: Page): Promise<string[]> {
       break;
     }
   }
-  const missed = await page.evaluate(() => {
+  const missed = await page.evaluate((isDown) => {
     const { all, reached } = (window as unknown as { walk: { all: HTMLElement[]; reached: Set<HTMLElement> } }).walk;
-    document.querySelector("[data-start]")!.remove();
-    return all.filter((element) => !reached.has(element)).map((element) => `${element.tagName}.${element.className} ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 30)} n'est jamais atteint`);
-  });
-  return [...new Set([...problems, ...missed])];
+    // Les boutons d'une ligne ne paraissent qu'une fois la ligne atteinte. En remontant, il suffit donc d'arriver en haut.
+    return (isDown ? all : all.slice(0, 1)).filter((element) => !reached.has(element)).map((element) => `${element.tagName}.${element.className} ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 30)} n'est jamais atteint`);
+  }, key === "Tab");
+  return [...problems, ...missed].map((problem) => (key === "Tab" ? problem : `en remontant : ${problem}`));
 }
 
 /** Les mots qui ne trompent pas. Ceux qui existent dans les deux langues, comme « page » ou « contact », n'y sont pas. */

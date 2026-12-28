@@ -1,6 +1,24 @@
 /* Styles de l'administration, repris du design system (classes « ad- »). Un composant se corrige d'abord là-bas, puis ici.
    Les couleurs, les tailles et les durées viennent de tokens.css, chargé avant ce fichier. */
 
+/* La page ne défile jamais jusque sous un en-tête fixe : le curseur du clavier y serait caché (Q-04). */
+html:has(.ad-barre) {
+  scroll-padding: 90px 0 24px;
+}
+/* Le bandeau « Pas de réseau. » reste sous la barre. */
+html:has(.ad-barre + .ad-hors) {
+  scroll-padding-top: 146px;
+}
+@media (max-width: 1159.98px) {
+  html:has(.ad-haut) {
+    scroll-padding: 84px 0 24px;
+  }
+  /* Sur le plus petit écran, la barre d'un texte tient sur trois lignes. */
+  html:has(.ad-barre) {
+    scroll-padding: 160px 0 24px;
+  }
+}
+
 .admin {
   /* Échelle de l'écran : 1 à 1440 px de large, de 0,94 à 1. --u vaut alors un pixel de la maquette. Un texte à lire a une taille
      fixe, sans cette échelle : elle annulerait le zoom (Q-04). */

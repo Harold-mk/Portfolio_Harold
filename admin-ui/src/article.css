@@ -55,10 +55,6 @@ img.ProseMirror-separator {
 .ad-bloc.ProseMirror-selectednode:has(.ad-panneau) {
   outline: none;
 }
-/* Sous la barre du haut, et avec un peu d'air. */
-.ad-bloc > * {
-  scroll-margin: calc(90 * var(--u)) 0 24px;
-}
 .ad-bloc.ad-bloc--heading,
 .ad-bloc--takeaways {
   padding-top: calc(35 * var(--u));
