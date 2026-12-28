@@ -24,6 +24,7 @@ export default defineConfig({
     toHaveScreenshot: { animations: "disabled", maxDiffPixelRatio: 0.001 },
   },
   snapshotPathTemplate: "{testDir}/captures/{arg}{ext}",
+  // GitHub les lance sur des machines séparées : un nom ajouté ici s'ajoute aussi dans .github/workflows/checks.yml.
   projects: [
     { name: "chrome", use: { ...devices["Desktop Chrome"] }, testIgnore: speed },
     // Les captures vérifient le dessin, les fichiers vérifient le serveur, la lecture compare des textes, et le zoom des tailles : un seul navigateur suffit.
