@@ -10,11 +10,11 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /caddy .
 FROM alpine:3.25
 # Corrections de sécurité parues depuis la sortie de cette image (SEC-26).
 RUN apk upgrade --no-cache
-RUN adduser -D -H caddy
-# Le dossier où Caddy rangera ses certificats en phase 5. Vide sur cet ordinateur.
+# /data : le dossier où Caddy range ses certificats, sur le serveur.
+RUN adduser -D -H caddy && mkdir /data && chown caddy /data && chmod 700 /data
 ENV XDG_DATA_HOME=/data
 COPY --from=build /caddy /usr/local/bin/caddy
-COPY proxy/Caddyfile /etc/caddy/Caddyfile
+COPY proxy/Caddyfile proxy/Caddyfile.server proxy/site.caddy proxy/settings.caddy /etc/caddy/
 # Les mêmes fichiers que le site, pour une page qui ne dépend pas de lui.
 COPY src/main/resources/unavailable /srv/pages
 COPY src/main/resources/static/assets/css/tokens.css src/main/resources/static/assets/css/components.css src/main/resources/static/assets/css/message.css /srv/unavailable/css/

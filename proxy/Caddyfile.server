@@ -1,0 +1,45 @@
+# La porte du site sur le serveur, en HTTPS (SEC-18). L'adresse vient des réglages du serveur : elle n'est pas dans le dépôt.
+{
+	import settings.caddy
+	servers {
+		# HTTP/3 passerait par une porte de plus. Le serveur n'ouvre que celles qui servent (SEC-19).
+		protocols h1 h2
+	}
+	# Vide : les vrais certificats, demandés et renouvelés par Caddy. Les essais y mettent leur propre autorité.
+	{$CERTIFICATES}
+}
+
+import site.caddy
+
+# Avant l'ouverture, seules les connexions choisies voient le site. Les autres lisent « Je reviens vite. ».
+(visitors) {
+	@others not remote_ip {$VISITORS}
+	handle @others {
+		error 503
+	}
+}
+
+{$DOMAIN}, admin.{$DOMAIN}, mesures.{$DOMAIN} {
+	import visitors
+	import site
+}
+
+www.{$DOMAIN} {
+	header -Server
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+http://{$DOMAIN}, http://www.{$DOMAIN} {
+	header -Server
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+http://admin.{$DOMAIN}, http://mesures.{$DOMAIN} {
+	header -Server
+	redir https://{host}{uri} permanent
+}
+
+# Un robot qui essaie l'adresse en chiffres du serveur n'a pas de réponse.
+:80 {
+	abort
+}
