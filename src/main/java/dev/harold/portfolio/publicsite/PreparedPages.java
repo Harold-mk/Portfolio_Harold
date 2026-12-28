@@ -102,9 +102,9 @@ class PreparedPages {
         return Optional.ofNullable(site.pages().get(path));
     }
 
-    /** SEC-13 : l'image fait partie d'un contenu en ligne. */
-    boolean shows(String image) {
-        return site.images().contains(image);
+    /** SEC-13, SEC-17 : le nom d'une image en ligne, tel que le site l'a gardé. Celui qui a été reçu ne sert qu'à le trouver. */
+    Optional<String> image(String asked) {
+        return site.images().stream().filter(asked::equals).findFirst();
     }
 
     Optional<Document> cv() {

@@ -2,7 +2,6 @@ package dev.harold.portfolio.publicsite;
 
 import dev.harold.portfolio.core.media.Images;
 import java.time.Duration;
-import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -31,10 +30,10 @@ class PublicImageController {
     }
 
     @GetMapping(FOLDER + "{name}")
-    ResponseEntity<Resource> image(@PathVariable String name) {
+    ResponseEntity<Resource> image(@PathVariable("name") String asked) {
         // Le nom change avec le contenu : une image déjà reçue ne se redemande pas.
-        return Optional.of(name).filter(pages::shows).flatMap(images::stored).map(file -> ResponseEntity.ok()
-                .contentType(name.endsWith(".jpg") ? MediaType.IMAGE_JPEG : MediaType.parseMediaType("image/webp"))
+        return pages.image(asked).flatMap(images::stored).map(file -> ResponseEntity.ok()
+                .contentType(asked.endsWith(".jpg") ? MediaType.IMAGE_JPEG : MediaType.parseMediaType("image/webp"))
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic())
                 .<Resource>body(new FileSystemResource(file))).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }

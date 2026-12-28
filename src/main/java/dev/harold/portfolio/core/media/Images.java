@@ -160,16 +160,14 @@ public class Images {
     }
 
     /** Le fichier d'une image connue de la base, dans une de ses tailles. */
-    public Optional<Path> file(String name) {
-        return imageOf(name).map(image -> files.resolve(name)).filter(Files::exists);
+    public Optional<Path> file(String asked) {
+        return nameOf(asked).flatMap(this::stored);
     }
 
     /** SEC-13 : les noms des images des contenus en ligne, dans toutes leurs tailles. Un visiteur n'en voit pas d'autre. */
     public Set<String> onlineNames() {
         Set<UUID> online = users.stream().flatMap(user -> user.onlineImages().stream()).collect(Collectors.toSet());
-        return all().stream().filter(image -> online.contains(image.id()))
-                .flatMap(image -> Stream.of(image.picture(), image.english()).filter(Objects::nonNull))
-                .flatMap(picture -> picture.names().stream()).collect(Collectors.toSet());
+        return all().stream().filter(image -> online.contains(image.id())).flatMap(Images::names).collect(Collectors.toSet());
     }
 
     /** Le fichier d'un nom choisi par le site, sans lire la base. Le nom doit venir d'ici, jamais d'une adresse reçue telle quelle. */
@@ -177,14 +175,19 @@ public class Images {
         return Optional.of(files.resolve(name)).filter(Files::exists);
     }
 
-    private Optional<Image> imageOf(String name) {
-        int dash = name.lastIndexOf('-');
+    /** SEC-17 : le nom gardé par la base. Celui qui a été reçu ne sert qu'à le trouver, et ne mène jamais à un fichier. */
+    private Optional<String> nameOf(String asked) {
+        int dash = asked.lastIndexOf('-');
         if (dash < 0) {
             return Optional.empty();
         }
-        return database.sql("select * from image where :file in (file, english_file)").param("file", name.substring(0, dash))
+        return database.sql("select * from image where :file in (file, english_file)").param("file", asked.substring(0, dash))
                 .query(Images::read).optional()
-                .filter(image -> image.picture().names().contains(name) || image.english() != null && image.english().names().contains(name));
+                .flatMap(image -> names(image).filter(asked::equals).findFirst());
+    }
+
+    private static Stream<String> names(Image image) {
+        return Stream.of(image.picture(), image.english()).filter(Objects::nonNull).flatMap(picture -> picture.names().stream());
     }
 
     private void changeEnglish(Image image, Picture picture, String device) {

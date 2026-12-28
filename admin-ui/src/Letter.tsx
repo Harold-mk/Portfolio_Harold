@@ -145,5 +145,5 @@ export function Letter({ id, paused, navigate, onToast }: LetterProps) {
 /** V-08 : la réponse part de la messagerie de Harold. Une adresse ne peut y ajouter ni destinataire, ni texte. */
 function replyTo({ email, subject, language }: Message): string {
   const prefix = language === "en" ? "Re: " : "Re\u00a0: ";
-  return `mailto:${encodeURIComponent(email).replace("%40", "@")}?subject=${encodeURIComponent(prefix + subject)}`;
+  return `mailto:${encodeURIComponent(email).replaceAll("%40", "@")}?subject=${encodeURIComponent(prefix + subject)}`;
 }

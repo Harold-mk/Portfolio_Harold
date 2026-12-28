@@ -153,6 +153,8 @@ class MediaTests extends AdminTest {
         for (String path : List.of(file.replace("-480", "-481"), file.replace("-480", ""), "/api/images/files/..%2Fsecret", "/api/images/files/a-480.webp",
                 "/api/images/files/%2e%2e%2faccess.key")) {
             assertThat(harold.get(path).status()).as(path).isIn(400, 404);
+            String seenByAll = path.replace("/api/images/files/", "/images/");
+            assertThat(visitor().get(seenByAll).status()).as(seenByAll).isIn(400, 404);
         }
         assertThat(firefox().get(file).status()).isEqualTo(401);
         assertThat(visitor().get(file).status()).isEqualTo(404);

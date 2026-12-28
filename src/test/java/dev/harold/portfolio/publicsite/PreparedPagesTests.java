@@ -79,7 +79,7 @@ class PreparedPagesTests {
         prepared.prepare();
 
         assertThat(read("/fr")).isEqualTo("Accueil");
-        assertThat(prepared.shows("abc-480.webp")).isTrue();
+        assertThat(prepared.image("abc-480.webp")).isPresent();
     }
 
     @Test
@@ -93,7 +93,21 @@ class PreparedPagesTests {
         prepared.prepare();
 
         assertThat(prepared.find("/fr/realisations/essai")).isEmpty();
-        assertThat(prepared.shows("abc-480.webp")).isFalse();
+        assertThat(prepared.image("abc-480.webp")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("SEC-13, SEC-17 : le nom qui mène au fichier est celui que le site a gardé, jamais celui qui a été reçu")
+    void theSiteUsesItsOwnNames() {
+        String kept = "abc-480.webp";
+        when(site.images()).thenReturn(Set.of(kept));
+        prepared.prepare();
+
+        String asked = new String(kept.toCharArray());
+        assertThat(prepared.image(asked)).containsSame(kept);
+        for (String other : List.of("abc-481.webp", "../abc-480.webp", "ABC-480.webp", "")) {
+            assertThat(prepared.image(other)).as(other).isEmpty();
+        }
     }
 
     @Test
