@@ -37,3 +37,18 @@ jobs:
         run: |
           docker compose build
           node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-proxy:latest portfolio-umami:latest portfolio-backup:latest portfolio-mail:latest
+      # Les images du dessus viennent d'être refaites, donc corrigées. Celles du serveur sont plus anciennes : elles se contrôlent à part.
+      # Un échec ici seulement : relancer « Contrôles » sur la branche principale, puis « portfolio update » sur le serveur.
+      - name: Images de la dernière version publiée, celles du serveur
+        if: success() || failure()
+        run: |
+          docker pull -q ghcr.io/harold-mk/portfolio:main
+          docker cp "$(docker create ghcr.io/harold-mk/portfolio:main none):/release/images.env" .
+          names=()
+          while IFS='=' read -r name image; do
+            docker pull -q "$image"
+            docker tag "$image" "online-${name,,}:latest"
+            names+=("online-${name,,}:latest")
+          done < images.env
+          test "${#names[@]}" = 5
+          node tools/vulnerabilities/scan.mjs "${names[@]}"

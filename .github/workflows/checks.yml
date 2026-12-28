@@ -1,7 +1,10 @@
 # Contrôles lancés à chaque envoi. Un seul échec bloque l'entrée dans la branche principale.
 name: Contrôles
 
-on: push
+on:
+  push:
+  # Refaire les images de la branche principale sans rien changer au code, quand une correction est parue dans un de leurs outils.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -148,3 +151,43 @@ jobs:
         run: docker compose build
       - name: Copier un site inventé, puis le remettre dans un site vide
         run: node --test tools/backup/
+
+  server:
+    name: Serveur
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Fabriquer les images
+        run: docker compose build
+      - name: Préparer un faux serveur, y installer le site, puis l'examiner de l'extérieur
+        run: node --test tools/server/
+
+  # SEC-28 : une version n'existe que depuis la branche principale, quand tous les contrôles ont réussi. GitHub n'a aucune clé
+  # du serveur : c'est Harold qui la met en ligne.
+  publish:
+    name: Fabriquer la version
+    if: github.ref == 'refs/heads/main'
+    needs: [secrets, vulnerabilities, application, browser, backup, server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fabriquer les images
+        run: docker compose build
+      - name: Les ranger dans le registre de GitHub
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          server/publish ghcr.io/harold-mk/portfolio "$GITHUB_SHA"

@@ -23,9 +23,9 @@ updates:
     cooldown:
       default-days: 7
 
-  # L'outil de l'examen de sécurité.
+  # L'outil de l'examen de sécurité, et le registre de l'essai du serveur.
   - package-ecosystem: docker-compose
-    directory: /tools/attack
+    directories: ["/tools/attack", "/tools/server"]
     schedule:
       interval: monthly
     cooldown:
@@ -46,12 +46,14 @@ updates:
       default-days: 7
 
   - package-ecosystem: docker
-    directories: ["/", "/database", "/mail", "/proxy", "/umami", "/backup"]
+    directories: ["/", "/database", "/mail", "/proxy", "/umami", "/backup", "/tools/server"]
     schedule:
       interval: monthly
     cooldown:
       default-days: 7
     ignore:
+      # Le faux serveur garde le système du vrai.
+      - dependency-name: ubuntu
       # Une nouvelle version majeure ne lit pas la base de la précédente : la passer demande une opération à part.
       # Les corrections de la version en place continuent d'arriver.
       - dependency-name: postgres
