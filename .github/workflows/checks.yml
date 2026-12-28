@@ -75,11 +75,17 @@ jobs:
           cache: maven
       - run: ./mvnw -B verify
 
-  browser:
-    name: Lancement et navigateurs
+  browsers:
+    name: Essais dans ${{ matrix.browser }}
     runs-on: ubuntu-latest
-    # Ces machines sont lentes : fabriquer les images, puis passer 1 873 essais.
-    timeout-minutes: 60
+    # Ces machines sont lentes : fabriquer les images, puis passer les essais d'un navigateur. Une seule machine mettait 56 minutes pour les trois.
+    timeout-minutes: 45
+    strategy:
+      # Un navigateur en échec n'arrête pas les autres : leur résultat sert aussi.
+      fail-fast: false
+      matrix:
+        # Les noms viennent de browser-tests/playwright.config.ts.
+        browser: [chrome, firefox, safari]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -87,25 +93,45 @@ jobs:
       - name: Lancer le site et sa base, depuis un dossier vide
         run: docker compose up --build --wait
       - uses: actions/setup-node@v7
+        if: matrix.browser == 'chrome'
         with:
           node-version: 26
       - uses: ./.github/actions/install-osv-scanner
+        if: matrix.browser == 'chrome'
+      # Les trois machines fabriquent les mêmes images : une seule les contrôle.
       - name: Failles connues dans les images du site, de sa base, de Caddy, d'Umami, de la sauvegarde et de la messagerie
+        if: matrix.browser == 'chrome'
         run: node tools/vulnerabilities/scan.mjs portfolio-site:latest portfolio-database:latest portfolio-proxy:latest portfolio-umami:latest portfolio-backup:latest portfolio-mail:latest
-      - name: Chrome, Firefox et Safari
+      - name: Essais du navigateur
         # Une faille dans une image ne doit pas cacher le résultat de ces tests.
         if: success() || failure()
-        run: docker compose run --rm browser-tests
+        run: docker compose run --rm browser-tests --project=${{ matrix.browser }}
+      # Q-02 : elle se mesure seule, quand les essais de cette machine sont finis. Safari est le plus rapide des trois.
+      - name: Vitesse sur un téléphone
+        if: matrix.browser == 'safari'
+        run: docker compose run --rm browser-tests --project=vitesse --no-deps
       - name: Garder le rapport
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: rapport-navigateurs
+          name: rapport-navigateurs-${{ matrix.browser }}
           path: browser-tests/playwright-report
           retention-days: 7
       - name: Garder les journaux du site
         if: failure()
         run: docker compose --profile tests logs site proxy umami backup storage site-tests umami-tests proxy-tests proxy-alone-tests access-links-tests
+
+  # La règle de « main » attend ce nom.
+  browser:
+    name: Lancement et navigateurs
+    needs: browsers
+    # Sans « always », un navigateur en échec ferait sauter ce contrôle, et GitHub compte un contrôle sauté comme réussi.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Les trois navigateurs ont réussi
+        run: test "${{ needs.browsers.result }}" = success
 
   backup:
     name: Sauvegarde et restauration
