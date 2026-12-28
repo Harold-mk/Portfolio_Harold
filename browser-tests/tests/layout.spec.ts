@@ -31,7 +31,8 @@ for (const { name, ...paths } of pages) {
 
 test("Q-03 : l'échelle suit la taille de l'écran", async ({ page }) => {
   await page.goto("/fr");
-  const wide = (width: number, height: number) => Math.min(1.5, Math.max(0.79, Math.min(width / 1440, Math.max(height, 660) / 830)));
+  // Au-delà de l'écran de référence, la page ne grandit plus : elle annulerait sinon le zoom du visiteur (Q-04).
+  const wide = (width: number, height: number) => Math.min(1, Math.max(0.79, Math.min(width / 1440, Math.max(height, 660) / 830)));
   const narrow = (width: number) => Math.min(width / 390, 1.75);
   const cases = [
     { width: 320, height: 568, scale: narrow(320) },
@@ -41,6 +42,7 @@ test("Q-03 : l'échelle suit la taille de l'écran", async ({ page }) => {
     { width: 1440, height: 600, scale: wide(1440, 600) },
     { width: 1440, height: 830, scale: wide(1440, 830) },
     { width: 1920, height: 1080, scale: wide(1920, 1080) },
+    { width: 2560, height: 1440, scale: wide(2560, 1440) },
   ];
   for (const { width, height, scale } of cases) {
     await page.setViewportSize({ width, height });

@@ -74,7 +74,8 @@ class MediaTests extends AdminTest {
         Answer file = harold.get(image.path("picture").path("small").asString());
         assertThat(file.status()).isEqualTo(200);
         assertThat(file.header("Content-Type")).isEqualTo("image/webp");
-        assertThat(file.header("Cache-Control")).contains("private");
+        // SEC-33 : rien ne reste dans le navigateur après la déconnexion, même une image qui n'est pas en ligne.
+        assertThat(file.header("Cache-Control")).isEqualTo("no-store");
     }
 
     @Test
@@ -88,6 +89,20 @@ class MediaTests extends AdminTest {
         // Le début est celui d'une image, pas la suite.
         refuses(harold.upload("/api/images", "vacances.jpg", new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 'M', 'Z'}), "BROKEN_IMAGE");
         assertThat(tool.rewritten).isEmpty();
+    }
+
+    @Test
+    @DisplayName("SEC-14, SEC-33 : un bon contenu est refusé quand le nom annonce un autre format")
+    void wrongNamesAreRefused() throws IOException {
+        byte[] image = TestFiles.image("png", 50, 50);
+        for (String name : new String[] {"photo.exe", "photo.png.html", "photo", "png", "photo.pdf"}) {
+            refuses(harold.upload("/api/images", name, image), "NOT_AN_IMAGE");
+        }
+        refuses(harold.upload("/api/cv", "cv.html", TestFiles.plainPdf()), "NOT_A_PDF");
+        assertThat(files()).isEmpty();
+        // Une photo enregistrée sous une mauvaise terminaison d'image reste acceptée : le site la réécrit de toute façon.
+        add("photo.JPG", image);
+        assertThat(harold.upload("/api/cv", "Mon CV.PDF", TestFiles.plainPdf()).status()).isEqualTo(200);
     }
 
     @Test
@@ -122,7 +137,7 @@ class MediaTests extends AdminTest {
 
     @ParameterizedTest
     @DisplayName("SEC-17, SEC-07 : le site choisit le nom du fichier, celui reçu n'est qu'un texte")
-    @ValueSource(strings = {"../../../etc/passwd", "C:\\Windows\\outil.exe", "<script>alert(1)</script>.png", "'; drop table image; --", "\u202egnp.exe"})
+    @ValueSource(strings = {"../../../etc/passwd.png", "C:\\Windows\\outil.exe.png", "<script>alert(1)</script>.png", "'; drop table image; --.png", "\u202eexe.png"})
     void siteChoosesTheName(String name) throws IOException {
         add(name, TestFiles.image("png", 600, 400));
         assertThat(files()).hasSize(2).allMatch(file -> file.getFileName().toString().matches("[0-9a-f]{32}-(480|600)\\.webp"));
@@ -138,6 +153,8 @@ class MediaTests extends AdminTest {
         for (String path : List.of(file.replace("-480", "-481"), file.replace("-480", ""), "/api/images/files/..%2Fsecret", "/api/images/files/a-480.webp",
                 "/api/images/files/%2e%2e%2faccess.key")) {
             assertThat(harold.get(path).status()).as(path).isIn(400, 404);
+            String seenByAll = path.replace("/api/images/files/", "/images/");
+            assertThat(visitor().get(seenByAll).status()).as(seenByAll).isIn(400, 404);
         }
         assertThat(firefox().get(file).status()).isEqualTo(401);
         assertThat(visitor().get(file).status()).isEqualTo(404);

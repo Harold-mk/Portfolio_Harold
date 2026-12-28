@@ -1,6 +1,12 @@
 # Lance le site et sa base sur un ordinateur de développement : docker compose up --build --wait
 name: portfolio
 
+# SEC-22 : un conteneur n'écrit que dans ses dossiers, et ne peut gagner aucun droit.
+x-limits: &limits
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   database:
     build: database
@@ -10,10 +16,15 @@ services:
       # Pas de mot de passe : cette base n'est joignable que par le site, dans le réseau de Docker.
       # Le serveur en ligne aura sa propre configuration, avec un mot de passe gardé hors du dépôt.
       POSTGRES_HOST_AUTH_METHOD: trust
+      # SEC-22 : « portfolio » a tous les droits et n'entre que depuis ce conteneur. Le site a son compte, les sauvegardes le leur.
+      ACCOUNTS: site backup
     volumes:
       - database:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "portfolio", "-d", "portfolio"]
+    <<: *limits
+    tmpfs: &database-tmpfs ["/tmp:mode=1777", "/var/run/postgresql:mode=1777"]
+    healthcheck: &database-health
+      # Par le réseau : la base ne l'ouvre qu'une fois ses comptes prêts.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "portfolio", "-d", "portfolio"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -22,7 +33,7 @@ services:
     build: .
     environment:
       DATABASE_URL: jdbc:postgresql://database:5432/portfolio
-      DATABASE_USER: portfolio
+      DATABASE_USER: site
       SITE_SHOW_COMPONENTS: "true"
       MAIL_HOST: mail
       # SEC-02 : créée au premier lancement, dans un volume de Docker. Elle n'entre ni dans l'image, ni dans le dépôt.
@@ -36,6 +47,8 @@ services:
     volumes:
       - keys:/keys
       - files:/files
+    <<: *limits
+    tmpfs: ["/tmp:mode=1777"]
     networks: [default, visits]
     depends_on:
       database:
@@ -52,7 +65,7 @@ services:
   umami:
     build: umami
     environment: &umami
-      DATABASE_URL: postgresql://umami@visits-database:5432/umami
+      DATABASE_URL: postgresql://visits@visits-database:5432/umami
       # R-24 : l'empreinte d'une visite change chaque jour, à minuit.
       SALT_ROTATION: day
       TZ: Europe/Paris
@@ -81,11 +94,15 @@ services:
       POSTGRES_DB: umami
       POSTGRES_USER: umami
       POSTGRES_HOST_AUTH_METHOD: trust
+      # Umami a le compte « visits ». Le site n'a que le droit d'effacer les anciennes visites (R-26).
+      ACCOUNTS: visits backup site
     volumes:
       - visits:/var/lib/postgresql
     networks: [visits]
+    <<: *limits
+    tmpfs: *database-tmpfs
     healthcheck: &visits-database-health
-      test: ["CMD", "pg_isready", "-U", "umami", "-d", "umami"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "umami", "-d", "umami"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -118,8 +135,9 @@ services:
     build: backup
     image: portfolio-backup
     environment: &backup-settings
-      SITE_DATABASE: postgresql://portfolio@database:5432/portfolio
-      VISITS_DATABASE: postgresql://umami@visits-database:5432/umami
+      # Ce compte lit les deux bases. Il n'écrit que la fin de chaque copie.
+      SITE_DATABASE: postgresql://backup@database:5432/portfolio
+      VISITS_DATABASE: postgresql://backup@visits-database:5432/umami
       OUTSIDE: outside:site
       # Sur le futur serveur : l'adresse et les vraies clés de Cloudflare, gardées hors du dépôt.
       RCLONE_CONFIG_OUTSIDE_TYPE: s3
@@ -173,7 +191,11 @@ services:
     pull_policy: never
     profiles: [tools]
     entrypoint: ["restore"]
-    environment: *backup-settings
+    environment:
+      <<: *backup-settings
+      # Une restauration refait les tables : elle prend le compte de leur propriétaire.
+      SITE_DATABASE: postgresql://site@database:5432/portfolio
+      VISITS_DATABASE: postgresql://visits@visits-database:5432/umami
     volumes:
       - files:/files
       - backups:/backups
@@ -187,6 +209,31 @@ services:
       visits-database:
         condition: service_healthy
       storage:
+        condition: service_healthy
+
+  # Charge les textes validés des pages, sans remplacer un texte déjà écrit : docker compose run --rm load-texts
+  load-texts:
+    image: portfolio-site
+    pull_policy: never
+    profiles: [tools]
+    entrypoint: ["load-texts", "/texts.json"]
+    environment:
+      DATABASE_URL: jdbc:postgresql://database:5432/portfolio
+      DATABASE_USER: site
+      ACCESS_KEY_FILE: /keys/access.key
+      FILES_FOLDER: /files
+    volumes:
+      - type: bind
+        source: ${TEXTS:-./prive/documents/textes-des-pages.json}
+        target: /texts.json
+        read_only: true
+        bind: { create_host_path: false }
+      - keys:/keys:ro
+      - files:/files
+    <<: *limits
+    tmpfs: ["/tmp:mode=1777"]
+    depends_on:
+      database:
         condition: service_healthy
 
   # Fait du dossier « prive », absent du dépôt, un fichier chiffré à poser sur une clé USB : docker compose run --rm private-copy
@@ -217,6 +264,7 @@ services:
       MP_DISABLE_VERSION_CHECK: "true"
     volumes:
       - mail:/data
+    <<: *limits
     ports:
       - "127.0.0.1:8025:8025"
 
@@ -260,7 +308,7 @@ services:
     profiles: [tests]
     environment:
       DATABASE_URL: jdbc:postgresql://database-tests:5432/portfolio
-      DATABASE_USER: portfolio
+      DATABASE_USER: site
       SITE_SHOW_COMPONENTS: "true"
       # Les alertes des tests n'arrivent pas dans la messagerie d'essai de Harold. Les tests Java les vérifient.
       REGULAR_TASKS: "false"
@@ -271,6 +319,8 @@ services:
       VISITS_ADDRESS: http://mesures.localhost:8090
     volumes:
       - files-tests:/files
+    <<: *limits
+    tmpfs: ["/tmp:mode=1777"]
     networks: [default, visits-tests]
     extra_hosts:
       - "admin.localhost:127.0.0.1"
@@ -292,13 +342,10 @@ services:
       POSTGRES_DB: portfolio
       POSTGRES_USER: portfolio
       POSTGRES_HOST_AUTH_METHOD: trust
-    tmpfs:
-      - /var/lib/postgresql:mode=1777
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "portfolio", "-d", "portfolio"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
+      ACCOUNTS: site backup
+    <<: *limits
+    tmpfs: &database-tests-tmpfs ["/tmp:mode=1777", "/var/run/postgresql:mode=1777", "/var/lib/postgresql:mode=1777"]
+    healthcheck: *database-health
 
   # Caddy devant le site d'essai, au port 8090.
   proxy-tests: &proxy-tests
@@ -325,8 +372,10 @@ services:
     profiles: [tests]
     environment:
       <<: *umami
-      DATABASE_URL: postgresql://umami@visits-database-tests:5432/umami
+      DATABASE_URL: postgresql://visits@visits-database-tests:5432/umami
     networks: [visits-tests]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       visits-database-tests:
         condition: service_healthy
@@ -337,8 +386,8 @@ services:
     pull_policy: never
     profiles: [tests]
     environment: *visits-database
-    tmpfs:
-      - /var/lib/postgresql:mode=1777
+    <<: *limits
+    tmpfs: *database-tests-tmpfs
     networks: [visits-tests]
     healthcheck: *visits-database-health
 
@@ -360,7 +409,7 @@ services:
           for ask in ask-*; do
             [ -e "$$ask" ] || continue
             rm "$$ask"
-            pg_dump -h visits-database-tests -U umami -d umami --data-only --column-inserts > "part-$$ask" && mv "part-$$ask" "answer-$${ask#ask-}"
+            pg_dump -h visits-database-tests -U backup -d umami --data-only --column-inserts > "part-$$ask" && mv "part-$$ask" "answer-$${ask#ask-}"
           done
         done
     depends_on:
@@ -381,7 +430,7 @@ services:
     profiles: [tests]
     environment:
       DATABASE_URL: jdbc:postgresql://database-tests:5432/portfolio
-      DATABASE_USER: portfolio
+      DATABASE_USER: site
       ACCESS_KEY_FILE: /tmp/access.key
       ACCESS_KEY_CREATE: "true"
       FILES_FOLDER: /tmp/files

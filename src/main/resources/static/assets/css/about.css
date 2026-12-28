@@ -117,7 +117,7 @@
 .valeurs dd:not(.note) {
   grid-area: 1/3;
   max-width: 25em;
-  font-size: max(18px, calc(24px * var(--s)));
+  font-size: 24px;
   line-height: 1.42;
   letter-spacing: -0.01em;
   text-wrap: pretty;
@@ -128,7 +128,7 @@
 
 .mode-emploi {
   margin-top: 14px;
-  font-size: max(17px, calc(20px * var(--s)));
+  font-size: 20px;
   color: var(--gris-doux);
 }
 .preuves {
@@ -252,7 +252,7 @@
   display: flex;
   align-items: center;
   min-height: max(32px, calc(36px * var(--s)));
-  font-size: max(17px, calc(20px * var(--s)));
+  font-size: 20px;
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
@@ -313,7 +313,7 @@
 }
 .preuve b {
   display: block;
-  font-size: calc(26px * var(--s));
+  font-size: 26px;
   line-height: 1.15;
   letter-spacing: -0.035em;
   font-weight: 600;
@@ -386,7 +386,7 @@
 }
 .recherche dt {
   padding-top: calc(20px * var(--s));
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   color: var(--gris-doux);
 }
 .recherche dd:not(.note) {
@@ -401,7 +401,7 @@
 .recherche small {
   display: block;
   margin-top: 8px;
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   line-height: 1.45;
   letter-spacing: 0;
   font-weight: 400;
@@ -433,6 +433,11 @@
 /* ---------- téléphone et tablette ---------- */
 
 @media (max-width: 1159.98px) {
+  /* À la suite du titre, et à la ligne si la place manque. */
+  .note--expo {
+    position: static;
+    vertical-align: top;
+  }
   .ouverture {
     display: flex;
     flex-direction: column;
@@ -441,7 +446,7 @@
   .ouverture .titre-page {
     max-width: none;
     margin: 26px var(--marge-tel) 0 calc(var(--marge-tel) - 0.05em);
-    font-size: min(78px, calc(14.2 * 1vw));
+    font-size: clamp(51px, 14.2vw, 78px);
     line-height: 0.98;
   }
   .ouverture .titre-page--long {
@@ -504,7 +509,7 @@
   }
   .valeurs dd:not(.note) {
     margin-top: 8px;
-    font-size: clamp(18px, calc(2.6 * 1vw), 21px);
+    font-size: clamp(18px, 3.52vw, 24px);
   }
   .valeurs .note {
     display: block;
@@ -513,7 +518,7 @@
     font-size: 25px;
   }
   .mode-emploi {
-    font-size: 17px;
+    font-size: clamp(17px, 2.93vw, 20px);
   }
   .preuves {
     margin-top: 24px;
@@ -578,7 +583,7 @@
   }
   .notions li {
     min-height: 40px;
-    font-size: 19px;
+    font-size: clamp(19px, 2.93vw, 20px);
   }
   /* La zone tactile dépasse un peu le mot, jusqu'à 44 pixels. */
   .notions a {
@@ -625,14 +630,14 @@
   }
   .recherche dt {
     padding-top: 16px;
-    font-size: 16px;
+    font-size: clamp(16px, 2.64vw, 18px);
   }
   .recherche dd:not(.note) {
     margin-top: 4px;
     font-size: clamp(25px, calc(4 * 1vw), 32px);
   }
   .recherche small {
-    font-size: 17px;
+    font-size: clamp(17px, 2.64vw, 18px);
   }
   .puis {
     right: 0;

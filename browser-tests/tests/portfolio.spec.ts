@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { type Browser, type BrowserContextOptions, type Page, expect, test } from "@playwright/test";
 import { admin, signInForReal, withAccount } from "./admin.ts";
-import { languages, modes, pages } from "./pages.ts";
+import { languages, modes, pages, tooSmallWhenZoomed, tooWideWhenSpaced } from "./pages.ts";
 import { addOlderProjects, emptySite, fillSite, works } from "./portfolio.ts";
 
 const portfolio = pages.filter(({ name }) => ["accueil", "a-propos", "realisations"].includes(name));
@@ -25,11 +25,11 @@ async function visit(browser: Browser, options: BrowserContextOptions, look: (pa
 const shown = (page: Page) => page.locator("[data-cards] h3:visible");
 const titles = (kind?: number) => works.filter(({ kinds }) => kind === undefined || (kinds as readonly number[]).includes(kind)).map(({ title }) => title);
 
-test("Pages du portfolio remplies : axe, tailles, filtres, compétences, clavier, et sans JavaScript", async ({ page, browser }) => {
+test("Pages du portfolio remplies : axe, tailles, filtres, compétences, clavier, et sans JavaScript", async ({ page, browser, browserName }) => {
   test.setTimeout(300_000);
   await withAccount(async () => {
     await signInForReal(page);
-    await fillSite(page);
+    const [project] = await fillSite(page);
 
     await test.step("Q-06 : axe ne signale rien", () =>
       Promise.all(
@@ -73,6 +73,22 @@ test("Pages du portfolio remplies : axe, tailles, filtres, compétences, clavier
               });
               expect(found, `${paths[language]}, ${width} pixels`).toEqual({ scroll: 0, tooWide: [], tooSmall: [] });
             }
+          }
+        }
+      }));
+
+    await test.step("Q-04 : un texte à lire double à 200 %, et rien ne dépasse avec des lettres espacées", () =>
+      visit(browser, {}, async (visitor) => {
+        // Les tailles ne dépendent pas du navigateur : un seul suffit, comme dans zoom.spec.ts.
+        for (const path of browserName === "chromium" ? [...portfolio.flatMap(({ fr, en }) => [fr, en]), project!.french, project!.english] : []) {
+          await visitor.goto(path);
+          await visitor.evaluate(() => document.fonts.ready);
+          for (const width of [320, 390, 768, 1160, 1440]) {
+            await visitor.setViewportSize({ width, height: 830 });
+            expect.soft(await tooWideWhenSpaced(visitor), `${path}, ${width} pixels`).toEqual([]);
+          }
+          if (path.startsWith("/fr")) {
+            expect(await tooSmallWhenZoomed(visitor), path).toEqual([]);
           }
         }
       }));

@@ -17,12 +17,12 @@ final class RequestVisitor {
     }
 
     static Visitor of(HttpServletRequest request) {
-        Cookie cookie = WebUtils.getCookie(request, COOKIE);
+        Cookie cookie = WebUtils.getCookie(request, AdminProperties.cookieName(COOKIE, request.isSecure()));
         return new Visitor(cookie == null ? null : cookie.getValue(), DeviceNames.of(request.getHeader(HttpHeaders.USER_AGENT)));
     }
 
     static ResponseCookie cookie(String deviceToken, boolean secure) {
-        return ResponseCookie.from(COOKIE, deviceToken)
+        return ResponseCookie.from(AdminProperties.cookieName(COOKIE, secure), deviceToken)
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite("Strict")

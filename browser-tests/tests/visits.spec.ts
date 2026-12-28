@@ -103,7 +103,7 @@ test("R-24 : la même personne, le lendemain, est une nouvelle visite", async ({
   expect(visitors[2]).not.toBe(visitors[0]);
 });
 
-test("L-04 : une page vue part une fois affichée, un retour en arrière et le CV aussi", async ({ page }) => {
+test("L-04, S-02 : une page vue part une fois affichée, un retour en arrière et le CV aussi", async ({ page }) => {
   const sent = follow(page);
   await page.goto("/fr", { referer: "https://www.linkedin.com/in/quelqu-un?nom=secret" });
   await expect.poll(() => sent).toEqual(["page=%2Ffr&from=www.linkedin.com"]);

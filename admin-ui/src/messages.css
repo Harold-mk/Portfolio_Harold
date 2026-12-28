@@ -9,7 +9,7 @@
   border-radius: 50%;
   background: var(--carte);
   color: var(--gris-doux);
-  font-size: calc(17 * var(--u));
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: 0;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--encre) 8%, transparent);
@@ -50,7 +50,7 @@
 .ad-expediteur .ad-rond {
   width: calc(64 * var(--u));
   height: calc(64 * var(--u));
-  font-size: calc(21 * var(--u));
+  font-size: 21px;
 }
 .ad-expediteur h1 {
   font-size: calc(36 * var(--u));
@@ -87,7 +87,7 @@
 .ad-lettre {
   margin-top: calc(28 * var(--u));
   white-space: pre-line;
-  font-size: calc(19 * var(--u));
+  font-size: 19px;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -161,6 +161,6 @@
     padding-right: 0;
   }
   .ad-lettre {
-    font-size: 18px;
+    font-size: clamp(18px, 2.79vw, 19px);
   }
 }

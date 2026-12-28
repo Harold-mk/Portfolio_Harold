@@ -26,7 +26,8 @@ for table in $(ask "$SITE_DATABASE" "select tablename from pg_tables where schem
     case " $NEW_SITE " in *" $table "*) continue ;; esac
     [ "$(ask "$SITE_DATABASE" "select exists (select 1 from \"$table\")")" = f ] || fail "ce site a déjà un contenu (table $table)."
 done
-others="select count(*) from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and pid <> pg_backend_pid()"
+# Un compte limité ne voit ni ce que font les autres, ni leur genre. Leur compte lui suffit : la base elle-même n'en a pas.
+others="select count(*) from pg_stat_activity where datname = current_database() and usesysid is not null and pid <> pg_backend_pid()"
 if [ "$(ask "$SITE_DATABASE" "$others")" != 0 ] || [ "$(ask "$VISITS_DATABASE" "$others")" != 0 ]; then
     fail "le site est en marche. Arrêtez-le d'abord : docker compose stop"
 fi

@@ -72,7 +72,7 @@ public class Images {
 
     @Transactional
     public Image add(String name, InputStream content) throws IOException, RefusedFileException {
-        Stored stored = store(content);
+        Stored stored = store(content, FileNames.announces(name, FileNames.IMAGES));
         UUID id = UUID.randomUUID();
         database.sql("""
                         insert into image (id, name, file, width, height, weight, created_at, changed_at)
@@ -93,7 +93,7 @@ public class Images {
     @Transactional
     public Image replace(UUID id, String name, InputStream content, String device) throws IOException, RefusedFileException {
         Image old = find(id).orElseThrow();
-        Stored stored = store(content);
+        Stored stored = store(content, FileNames.announces(name, FileNames.IMAGES));
         database.sql("""
                         update image set name = :name, file = :file, width = :width, height = :height, weight = :weight, changed_at = :now
                          where id = :id
@@ -116,7 +116,8 @@ public class Images {
     @Transactional
     public Image setEnglish(UUID id, InputStream content, String device) throws IOException, RefusedFileException {
         Image image = find(id).orElseThrow();
-        Picture picture = store(content).picture();
+        // La version anglaise est reçue sans nom : seul son contenu compte.
+        Picture picture = store(content, true).picture();
         changeEnglish(image, picture, device);
         return find(id).orElseThrow();
     }
@@ -159,16 +160,14 @@ public class Images {
     }
 
     /** Le fichier d'une image connue de la base, dans une de ses tailles. */
-    public Optional<Path> file(String name) {
-        return imageOf(name).map(image -> files.resolve(name)).filter(Files::exists);
+    public Optional<Path> file(String asked) {
+        return nameOf(asked).flatMap(this::stored);
     }
 
     /** SEC-13 : les noms des images des contenus en ligne, dans toutes leurs tailles. Un visiteur n'en voit pas d'autre. */
     public Set<String> onlineNames() {
         Set<UUID> online = users.stream().flatMap(user -> user.onlineImages().stream()).collect(Collectors.toSet());
-        return all().stream().filter(image -> online.contains(image.id()))
-                .flatMap(image -> Stream.of(image.picture(), image.english()).filter(Objects::nonNull))
-                .flatMap(picture -> picture.names().stream()).collect(Collectors.toSet());
+        return all().stream().filter(image -> online.contains(image.id())).flatMap(Images::names).collect(Collectors.toSet());
     }
 
     /** Le fichier d'un nom choisi par le site, sans lire la base. Le nom doit venir d'ici, jamais d'une adresse reçue telle quelle. */
@@ -176,14 +175,19 @@ public class Images {
         return Optional.of(files.resolve(name)).filter(Files::exists);
     }
 
-    private Optional<Image> imageOf(String name) {
-        int dash = name.lastIndexOf('-');
+    /** SEC-17 : le nom gardé par la base. Celui qui a été reçu ne sert qu'à le trouver, et ne mène jamais à un fichier. */
+    private Optional<String> nameOf(String asked) {
+        int dash = asked.lastIndexOf('-');
         if (dash < 0) {
             return Optional.empty();
         }
-        return database.sql("select * from image where :file in (file, english_file)").param("file", name.substring(0, dash))
+        return database.sql("select * from image where :file in (file, english_file)").param("file", asked.substring(0, dash))
                 .query(Images::read).optional()
-                .filter(image -> image.picture().names().contains(name) || image.english() != null && image.english().names().contains(name));
+                .flatMap(image -> names(image).filter(asked::equals).findFirst());
+    }
+
+    private static Stream<String> names(Image image) {
+        return Stream.of(image.picture(), image.english()).filter(Objects::nonNull).flatMap(picture -> picture.names().stream());
     }
 
     private void changeEnglish(Image image, Picture picture, String device) {
@@ -208,10 +212,13 @@ public class Images {
     }
 
     /** Contrôle l'envoi, puis range ses nouvelles versions. Si une étape échoue, il ne reste aucun fichier. */
-    private Stored store(InputStream content) throws IOException, RefusedFileException {
+    private Stored store(InputStream content, boolean rightName) throws IOException, RefusedFileException {
         Path source = files.receive(content);
         var written = new ArrayList<Path>();
         try {
+            if (!rightName) {
+                throw new RefusedFileException(Reason.NOT_AN_IMAGE);
+            }
             check(source);
             String file = files.newName();
             Path largest = Files.createTempFile(source.getParent(), "image-", ".tmp");

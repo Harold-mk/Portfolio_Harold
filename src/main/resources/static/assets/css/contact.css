@@ -60,7 +60,7 @@ fieldset.champ {
   flex-wrap: wrap;
   gap: 4px calc(10px * var(--s));
   margin: calc(6px * var(--s)) 0 0 -0.5em;
-  font-size: max(18px, calc(23px * var(--s)));
+  font-size: 23px;
 }
 .champ .choix label {
   position: relative;
@@ -341,7 +341,7 @@ fieldset.champ {
   align-items: center;
   min-width: 0;
   min-height: var(--cible);
-  font-size: max(17px, calc(20px * var(--s)));
+  font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -443,19 +443,19 @@ fieldset.champ {
   }
   .champ label,
   .champ legend {
-    font-size: 17px;
+    font-size: clamp(17px, 2.64vw, 18px);
   }
   .saisie {
     min-height: 48px;
-    font-size: 19px;
+    font-size: clamp(19px, 3.37vw, 23px);
   }
   .faute {
-    font-size: 16px;
+    font-size: clamp(16px, 2.49vw, 17px);
   }
   .choix {
     gap: 2px 4px;
     margin-top: 2px;
-    font-size: 18px;
+    font-size: clamp(18px, 3.37vw, 23px);
   }
   .precision {
     margin-top: 8px;
@@ -488,7 +488,7 @@ fieldset.champ {
     font-size: 29px;
   }
   .joindre a {
-    font-size: 18px;
+    font-size: clamp(18px, 2.93vw, 20px);
   }
   .joindre li {
     min-height: 58px;
@@ -501,7 +501,7 @@ fieldset.champ {
   }
   .recu p {
     margin-top: 18px;
-    font-size: clamp(20px, 3.2vw, 26px);
+    font-size: clamp(20px, 3.5vw, 29px);
   }
   .recu .boutons {
     margin-top: 28px;

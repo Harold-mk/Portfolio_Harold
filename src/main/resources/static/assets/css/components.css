@@ -2,10 +2,11 @@
    Les noms des classes sont ceux du design system. Un composant se corrige d'abord là-bas, puis ici. */
 
 :root {
-  /* Échelle de l'écran : 1 à 1440 px de large, de 0,79 à 1,5 (composant Page). */
-  --s: clamp(0.79, min(tan(var(--angle-largeur)), tan(var(--angle-hauteur))), 1.5);
+  /* Échelle de l'écran : 1 à 1440 px de large, de 0,79 à 1 (composant Page). Au-delà, la page ne grandit plus, car elle annulerait
+     le zoom du visiteur. Pour la même raison, un texte à lire a une taille fixe, sans cette échelle (Q-04). */
+  --s: clamp(0.79, min(tan(var(--angle-largeur)), tan(var(--angle-hauteur))), 1);
 
-  /* Sur un écran large et bas, la page garde ses proportions et se centre. */
+  /* Sur un écran plus large, ou large et bas, la page garde ses proportions et se centre. */
   --bord: calc(var(--marge) * var(--s) + max(0px, (100vw - 1440px * var(--s)) / 2));
 
   /* Handlee ne sert qu'à la lettre q : celle de Mynerve se lit comme un s. */
@@ -132,7 +133,7 @@ textarea {
   font-weight: 600;
 }
 .introduction {
-  font-size: max(19px, calc(25px * var(--s)));
+  font-size: 25px;
   line-height: 1.42;
   letter-spacing: -0.01em;
   text-wrap: pretty;
@@ -215,7 +216,7 @@ textarea {
   gap: 10px;
   min-height: max(48px, calc(var(--hauteur-bouton) * var(--s)));
   padding: 0 clamp(14px, calc(60px * var(--s) - 33px), 36px);
-  font-size: max(16px, calc(17px * var(--s)));
+  font-size: 17px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -267,7 +268,7 @@ textarea {
   border: 0;
   background: none;
   cursor: pointer;
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 6px;
@@ -303,7 +304,7 @@ textarea {
   justify-content: space-between;
   gap: 16px;
   padding: calc(24px * var(--s)) var(--bord) 0;
-  font-size: max(16px, calc(17px * var(--s)));
+  font-size: 17px;
 }
 .outils {
   display: flex;
@@ -432,11 +433,17 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 6px;
 }
+.pied-liens a[aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--sur-bande-bleu);
+  text-decoration-thickness: var(--trait-champ);
+  text-underline-offset: 6px;
+}
 .champ label,
 .champ legend {
   display: block;
   padding: 0;
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   color: var(--gris-doux);
 }
 .champ label small {
@@ -452,7 +459,7 @@ textarea {
   border-bottom: var(--trait-champ) solid var(--encre);
   border-radius: 0;
   background: none;
-  font-size: max(18px, calc(23px * var(--s)));
+  font-size: 23px;
   letter-spacing: -0.015em;
   appearance: none;
 }
@@ -471,7 +478,7 @@ textarea {
 }
 .faute {
   margin-top: 8px;
-  font-size: max(16px, calc(17px * var(--s)));
+  font-size: 17px;
   font-weight: 500;
   color: var(--bleu);
 }
@@ -488,14 +495,14 @@ textarea {
     display: block;
   }
   .titre-page {
-    font-size: min(84px, calc(15 * 1vw));
+    font-size: clamp(45px, 15vw, 84px);
     line-height: 0.98;
   }
   .titre-section {
     font-size: clamp(34px, calc(6 * 1vw), 48px);
   }
   .introduction {
-    font-size: clamp(20px, calc(3.3 * 1vw), 28px);
+    font-size: clamp(20px, 3.67vw, 28px);
   }
   .signature {
     font-size: 32px;
@@ -503,8 +510,11 @@ textarea {
   .signature-fin {
     font-size: 52px;
   }
+  /* Une note passe à la ligne si le visiteur espace lui-même les lettres : elle dépasserait de l'écran (Q-04). */
   .note {
+    max-width: 100%;
     font-size: 26px;
+    white-space: normal;
   }
   .note--formule {
     font-size: 33px;
@@ -531,7 +541,7 @@ textarea {
     display: block;
   }
   .lien {
-    font-size: 17px;
+    font-size: clamp(17px, 2.64vw, 18px);
   }
   .lien--discret {
     font-size: 16px;
@@ -608,14 +618,14 @@ textarea {
   }
   .champ label,
   .champ legend {
-    font-size: 17px;
+    font-size: clamp(17px, 2.64vw, 18px);
   }
   .saisie {
     min-height: 48px;
-    font-size: 19px;
+    font-size: clamp(19px, 3.37vw, 23px);
   }
   .faute {
-    font-size: 16px;
+    font-size: clamp(16px, 2.49vw, 17px);
   }
 }
 
@@ -727,7 +737,7 @@ a:hover .couverture svg {
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  font-size: max(15px, calc(16px * var(--s)));
+  font-size: 16px;
   color: var(--gris-doux);
 }
 /* La date reste entière : les catégories passent à la ligne à sa place. */
@@ -779,7 +789,7 @@ a:hover .photo img {
   display: flex;
   flex-wrap: wrap;
   gap: 2px calc(16px * var(--s));
-  font-size: max(15px, calc(16px * var(--s)));
+  font-size: 16px;
   color: var(--gris-doux);
 }
 
@@ -960,7 +970,7 @@ main {
   }
 }
 
-/* Sans invitation à écrire : une page légale, puis une page de message, qui touche le bas de page. */
+/* Sans invitation à écrire : Contact et les pages légales, puis une page de message, qui touche le bas de page. */
 .pied--court {
   margin-top: calc(110px * var(--s));
   padding-top: calc(30px * var(--s));

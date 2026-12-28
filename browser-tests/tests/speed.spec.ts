@@ -2,6 +2,7 @@ import { type Page, chromium, expect, test } from "@playwright/test";
 import lighthouse from "lighthouse";
 import { admin, signInForReal, withAccount } from "./admin.ts";
 import { fillBlog, written } from "./blog.ts";
+import { languages, pages } from "./pages.ts";
 import { emptySite, fillSite } from "./portfolio.ts";
 
 const LIMIT = 2000;
@@ -49,25 +50,26 @@ async function busyPicture(page: Page): Promise<Buffer> {
 }
 
 // Ce test tourne seul, après tous les autres : ils fausseraient ses mesures.
-test("Q-02, V-03 : le contenu principal s'affiche en moins de 2 secondes sur un téléphone", async ({ page }) => {
-  test.setTimeout(420_000);
+test("Q-02, V-03 : le contenu principal de chaque page, en français et en anglais, s'affiche en moins de 2 secondes sur un téléphone", async ({ page }) => {
+  test.setTimeout(840_000);
   await withAccount(async () => {
     await signInForReal(page);
     const picture = await busyPicture(page);
-    await fillSite(page, picture);
+    const [project] = await fillSite(page, picture);
     // Le premier article a des formules, un graphique et cinq images.
     const [article] = await fillBlog(page, written.length, picture);
     const site = admin.replace("admin.", "");
     await page.goto(`${site}/fr/realisations`);
-    const project = await page.locator("[data-cards] a").first().getAttribute("href");
     // Une image trop légère cacherait un ralentissement.
     const sources = await page.locator("[data-cards] img").first().getAttribute("srcset");
     const usual = /\S+-720\.webp/.exec(sources!)![0];
     expect((await (await page.request.get(site + usual)).body()).length).toBeGreaterThan(45_000);
     const browser = await chromium.launch({ args: [`--remote-debugging-port=${PORT}`] });
     const times: Record<string, number> = {};
-    for (const path of ["/fr", "/fr/a-propos", "/fr/realisations", project!, "/fr/blog", article!.addresses.french, "/fr/contact", "/fr/mentions-legales", "/fr/politique-de-confidentialite"]) {
-      times[path] = await mainContent(site + path, path === "/fr");
+    const online = pages.filter(({ name }) => name !== "composants");
+    const own = { fr: [project!.french, article!.addresses.french], en: [project!.english, article!.addresses.english] };
+    for (const path of languages.flatMap((language) => [...online.map((one) => one[language]), ...own[language]])) {
+      times[path] = await mainContent(site + path, path === "/fr" || path === "/en");
     }
     await browser.close();
     await page.goto(admin);

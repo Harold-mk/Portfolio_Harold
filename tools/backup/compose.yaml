@@ -26,7 +26,12 @@ services:
     volumes: !override
       # « nocopy » : ce dossier appartient à l'administrateur, comme « copies » que Docker crée sous Linux.
       - &outside { type: volume, source: outside, target: /outside, volume: { nocopy: true } }
-  # Un dossier inventé, et non le vrai.
+  # Des textes et un dossier inventés, et non les vrais.
+  load-texts:
+    volumes: !override
+      - ./browser-tests/texts.json:/texts.json:ro
+      - keys:/keys:ro
+      - files:/files
   private-copy:
     volumes: !override
       - ./browser-tests/tests/captures:/folder:ro

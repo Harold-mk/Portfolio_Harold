@@ -148,7 +148,8 @@ test("P-10, D-2.8 : sur téléphone, le regard suit le doigt, puis se promène",
   const page = await context.newPage();
   await withoutGraphics(page);
   await openAlive(page);
-  await page.touchscreen.tap(375, 640);
+  // Loin de tout bouton : Chrome donne à un lien le doigt posé juste à côté, et la page changerait.
+  await page.touchscreen.tap(375, 760);
   await page.clock.runFor(1500);
   const seen = await gaze(page);
   expect(seen.x).toBeGreaterThan(8);

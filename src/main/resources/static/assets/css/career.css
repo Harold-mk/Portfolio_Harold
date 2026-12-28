@@ -14,7 +14,7 @@
 }
 .parcours .quand {
   display: block;
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   color: var(--gris-doux);
 }
 .parcours h3 {
@@ -27,14 +27,14 @@
 }
 .parcours .lieu {
   margin-top: 6px;
-  font-size: max(18px, calc(22px * var(--s)));
+  font-size: 22px;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 .parcours .fait {
   margin-top: 10px;
   max-width: 32em;
-  font-size: max(17px, calc(20px * var(--s)));
+  font-size: 20px;
   color: var(--gris-doux);
   text-wrap: pretty;
   overflow-wrap: break-word;
@@ -124,12 +124,14 @@
   .parcours h3 {
     font-size: clamp(27px, calc(4.4 * 1vw), 38px);
   }
-  .parcours .quand,
+  .parcours .quand {
+    font-size: clamp(17px, 2.64vw, 18px);
+  }
   .parcours .fait {
-    font-size: 17px;
+    font-size: clamp(17px, 2.93vw, 20px);
   }
   .parcours .lieu {
-    font-size: 18px;
+    font-size: clamp(18px, 3.23vw, 22px);
   }
   .parcours--formation {
     margin-top: 0;

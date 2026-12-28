@@ -24,11 +24,16 @@ const placeNotes = () => {
   let above = -Infinity;
   notes.forEach((note, i) => {
     const height = note.offsetHeight;
-    let top = Math.max(words[i].getClientRects()[0].top - origin - 2 * unit, above + 18 * unit);
-    for (const figure of figures) {
-      if (top < figure.bottom && top + height > figure.top) {
-        top = figure.top - height >= above + 18 * unit ? figure.top - height : figure.bottom;
-      }
+    const highest = above + 18 * unit;
+    let top = Math.max(words[i].getClientRects()[0].top - origin - 2 * unit, highest);
+    const touching = (at) => figures.find((figure) => at < figure.bottom && at + height > figure.top);
+    const higher = (touching(top)?.top ?? top + height) - height;
+    if (higher >= highest && !touching(higher)) {
+      top = higher;
+    }
+    // Pas la place au-dessus de l'image : la définition passe dessous, et plus bas encore si une autre image suit de près.
+    for (let figure = touching(top); figure; figure = touching(top)) {
+      top = figure.bottom;
     }
     note.style.top = `${top}px`;
     above = top + height;

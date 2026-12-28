@@ -36,6 +36,8 @@ class VisitArchiveTests {
         POSTGRES.start();
         umami = JdbcClient.create(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
         umami.sql(new ClassPathResource("umami/schema.sql").getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).update();
+        // La base crée ce compte limité à son démarrage (database/accounts.sql). setup.sql lui donne ses droits.
+        umami.sql("create role site login").update();
         umami.sql("insert into \"user\" (user_id, username, password, role) values (:id, 'admin', 'connu de tous', 'admin')").param("id", UUID.randomUUID()).update();
         prepare();
     }

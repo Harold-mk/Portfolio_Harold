@@ -237,7 +237,7 @@
 .dispo {
   width: max(calc(446px * var(--s)), 352px);
   margin-top: calc(18px * var(--s));
-  font-size: max(calc(17px * var(--s)), 16px);
+  font-size: 17px;
   color: var(--gris-doux);
   text-wrap: pretty;
 }
@@ -389,7 +389,7 @@
   font-size: calc(46px * var(--s));
 }
 .phare p {
-  font-size: max(16px, calc(18px * var(--s)));
+  font-size: 18px;
   color: var(--gris-doux);
 }
 
@@ -417,12 +417,12 @@
   }
   .titre-accueil {
     margin-top: 26px;
-    font-size: min(72px, calc(18.6 * 1vw));
+    font-size: clamp(66px, 18.6vw, 72px);
     line-height: 0.96;
     white-space: normal;
   }
   .titre-accueil--long {
-    font-size: min(64px, calc(13 * 1vw));
+    font-size: clamp(39px, 13vw, 64px);
   }
   .sous {
     width: auto;
@@ -565,7 +565,7 @@
     font-size: clamp(30px, calc(5 * 1vw), 42px);
   }
   .phare p {
-    font-size: 17px;
+    font-size: clamp(17px, 2.64vw, 18px);
   }
 }
 

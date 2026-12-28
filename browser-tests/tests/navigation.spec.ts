@@ -15,6 +15,19 @@ test("Pied de page : l'invitation disparaît sur la page Contact", async ({ page
   await expect(page.locator("footer h2")).toHaveCount(0);
 });
 
+test("Pied de page : il est court sans invitation, et le lien de la page ouverte est souligné", async ({ page }) => {
+  const space = () => page.locator("footer").evaluate((footer) => parseFloat(getComputedStyle(footer).paddingTop));
+  await page.goto("/fr");
+  const tall = await space();
+  for (const path of ["/fr/contact", "/en/contact", "/fr/mentions-legales", "/en/privacy-policy"]) {
+    await page.goto(path);
+    expect(await space(), path).toBeLessThan(tall / 2);
+  }
+  await expect(page.locator(".pied-liens a[aria-current=page]")).toHaveText("Privacy policy");
+  await expect(page.locator(".pied-liens a[aria-current=page]")).toHaveCSS("text-decoration-line", "underline");
+  await expect(page.locator(".pied-liens a:not([aria-current])").first()).toHaveCSS("text-decoration-line", "none");
+});
+
 test("Clavier : « Aller au contenu » vient en premier et y mène", async ({ page }) => {
   await page.goto("/fr");
   await page.keyboard.press("Tab");

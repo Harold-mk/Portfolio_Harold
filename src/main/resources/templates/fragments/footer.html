@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
-<footer class="bande pied" th:classappend="${page == null} ? 'pied--message' : (${page.isLegal()} ? 'pied--court')" th:fragment="footer" th:with="pages=${T(dev.harold.portfolio.publicsite.SitePage)}">
-    <!--/* La page Contact est déjà l'invitation : la phrase et le bouton y disparaissent. Une page légale et une page de message n'en ont pas. */-->
+<footer class="bande pied" th:classappend="${page == null} ? 'pied--message' : (${page.invites()} ? '' : 'pied--court')" th:fragment="footer" th:with="pages=${T(dev.harold.portfolio.publicsite.SitePage)}">
+    <!--/* La page Contact est déjà l'invitation : la phrase et le bouton y disparaissent. Une page légale et une page de message n'en ont pas. Leur pied de page est court. */-->
     <div class="pied-fin" th:if="${page != null and page.invites()}">
         <h2 th:text="#{footer.invitation}">Écrivez-moi.</h2>
         <div class="boutons">

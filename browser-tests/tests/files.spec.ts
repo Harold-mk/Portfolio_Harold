@@ -196,7 +196,9 @@ test("SEC-17 : les fichiers ont un nom choisi par le site, et rien ne se lance d
   await withAccount(async () => {
     await signInForReal(page);
     const image = await draw(page, { width: 1000, height: 500, type: "image/png", corner: "red", rest: "blue" });
-    expect((await send(page, "/api/images", "../../programme.sh", image)).status).toBe(200);
+    // Un nom qui n'annonce pas une image est refusé. Un nom piégé qui en annonce une n'est qu'un texte.
+    expect((await send(page, "/api/images", "../../programme.sh", image)).status).toBe(422);
+    expect((await send(page, "/api/images", "../../programme.sh.png", image)).status).toBe(200);
     const files = readdirSync("/files");
     expect(files.length).toBeGreaterThan(1);
     for (const file of files) {

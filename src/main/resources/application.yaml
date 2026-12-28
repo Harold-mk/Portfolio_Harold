@@ -7,7 +7,7 @@ spring:
   datasource:
     # Aucune valeur secrète ici : l'adresse et le mot de passe viennent de l'environnement.
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/portfolio}
-    username: ${DATABASE_USER:portfolio}
+    username: ${DATABASE_USER:site}
     password: ${DATABASE_PASSWORD:}
     hikari:
       # R-04 : si la base est en panne, le visiteur l'apprend en cinq secondes et garde son texte.
@@ -45,6 +45,10 @@ site:
 server:
   # Caddy donne l'adresse du visiteur et dit si la connexion est chiffrée. Le site ne l'écoute que depuis un réseau privé (SEC-03, SEC-11).
   forward-headers-strategy: native
+  mime-mappings:
+    # Un script ou un style contient des accents : l'alphabet est dit, le navigateur n'a pas à le deviner.
+    js: text/javascript;charset=UTF-8
+    css: text/css;charset=UTF-8
   compression:
     enabled: true
     # Q-02 : les textes du site seulement. Une réponse de l'administration porte un jeton, et sa longueur compressée aiderait à le deviner.

@@ -28,7 +28,7 @@
         <ul class="grille" data-cards>
             <li th:each="card, place : ${work.projects()}" th:data-kinds="${card.filters()}">
                 <a class="projet" th:href="${card.path()}">
-                    <th:block th:replace="~{fragments/texts :: cover(${card}, '(min-width: 1160px) 23vw, (min-width: 668px) 38vw, 72vw', 'cadre--gris', ${place.first})}"/>
+                    <th:block th:replace="~{fragments/texts :: cover(${card}, '(min-width: 1440px) 331px, (min-width: 1160px) 23vw, (min-width: 668px) 38vw, 72vw', 'cadre--gris', ${place.first})}"/>
                     <span class="details"><span th:text="${card.categories()}">Finance</span><span class="nb" th:text="${card.date()}">octobre 2026</span></span>
                     <h3><th:block th:replace="~{fragments/texts :: words(${card.title()})}"/></h3>
                     <p><th:block th:replace="~{fragments/texts :: words(${card.phrase()})}"/></p>

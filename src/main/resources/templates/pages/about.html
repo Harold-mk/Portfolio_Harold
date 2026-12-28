@@ -16,7 +16,7 @@
         <div class="boutons" th:if="${about.hasCv()}"><a class="bouton bouton--plein" href="/cv" download><th:block th:text="#{home.cv}">Télécharger mon CV</th:block><svg th:replace="~{fragments/drawings :: arrow('')}"></svg></a></div>
         <em class="note en-volume" aria-hidden="true" th:unless="${about.isLong()}"><i><th:block th:text="#{about.me}">moi,</th:block> <br><th:block th:text="#{about.in-3d}">en 3D</th:block><svg th:replace="~{fragments/notes :: to-portrait}"></svg></i></em>
         <svg class="fil" data-thread="opening" aria-hidden="true"></svg>
-        <img class="portrait" width="700" height="1508" fetchpriority="high" sizes="(min-width: 1160px) 21vw, (min-width: 576px) 380px, 66vw" th:src="@{/assets/avatar/standing-700.webp}" th:srcset="|@{/assets/avatar/standing-420.webp} 420w, @{/assets/avatar/standing-560.webp} 560w, @{/assets/avatar/standing-700.webp} 700w|" th:alt="#{about.portrait}">
+        <img class="portrait" width="700" height="1508" fetchpriority="high" sizes="(min-width: 1440px) 302px, (min-width: 1160px) 21vw, (min-width: 576px) 380px, 66vw" th:src="@{/assets/avatar/standing-700.webp}" th:srcset="|@{/assets/avatar/standing-420.webp} 420w, @{/assets/avatar/standing-560.webp} 560w, @{/assets/avatar/standing-700.webp} 700w|" th:alt="#{about.portrait}">
     </div>
 
     <section class="histoire bande" aria-labelledby="histoire" th:unless="${about.story().isEmpty()}">

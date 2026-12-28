@@ -44,12 +44,4 @@ values ('0b8a7c52-31c5-4b0e-8a55-3c1f7a0c9d21', '6d2f0f3c-7c7e-4a53-9f0e-2f1f5d2
 on conflict (share_id) do nothing
 
 -- étape 8 : R-26, le site efface les visites après 25 mois. Il n'a pas d'autre droit.
-do $$
-begin
-    if not exists (select 1 from pg_roles where rolname = 'site') then
-        create role site login;
-    end if;
-end $$
-
--- étape 9
 grant select, delete on website_event, session to site

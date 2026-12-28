@@ -5,7 +5,6 @@ import static dev.harold.portfolio.admin.ProjectForms.text;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.harold.portfolio.admin.Browser.Answer;
-import dev.harold.portfolio.core.SiteChanges;
 import dev.harold.portfolio.core.media.TestFiles;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -97,7 +96,7 @@ class ArticlePagesTests extends AdminTest {
     }
 
     @Test
-    @DisplayName("B-01, U-08 : chaque élément de l'article est écrit dans l'ordre, avec ses balises")
+    @DisplayName("B-01, B-04, U-08 : chaque élément de l'article est écrit dans l'ordre, avec ses balises")
     void everyElementIsWritten() {
         String article = contentOf(page("/fr" + publish(draft(ArticleForms.complete(cover, image(), learning, finance)))));
         assertThat(article).containsSubsequence("Tous les articles", "<h1", "Comment un modèle apprend</h1>", "class=\"chapeau\"", "Machine Learning</a>", "Finance</a>", "<time",
@@ -224,10 +223,10 @@ class ArticlePagesTests extends AdminTest {
         online("Second", learning);
         assertThat(all(contentOf(page("/fr")), "<b>([^<]*)<em class=\"note note--nouveau\">")).containsExactly("Second");
         clock.advance(Duration.ofDays(13));
-        events.publishEvent(new SiteChanges.SiteChanged());
+        changes.record();
         assertThat(page("/fr")).contains("nouveau</i>");
         clock.advance(Duration.ofDays(1));
-        events.publishEvent(new SiteChanges.SiteChanged());
+        changes.record();
         assertThat(page("/fr") + page("/fr/blog")).doesNotContain("nouveau</i>");
     }
 
@@ -295,7 +294,7 @@ class ArticlePagesTests extends AdminTest {
                 """.formatted(trap);
         database.sql("update article set published = jsonb_set(jsonb_set(published, '{blocks}', cast(:blocks as jsonb)), '{title}', to_jsonb(cast(:title as text)))")
                 .param("blocks", blocks).param("title", trap).update();
-        events.publishEvent(new SiteChanges.SiteChanged());
+        changes.record();
 
         for (String path : List.of("/fr" + address, "/en" + address, "/fr/blog", "/fr")) {
             // Un piège échappé se lit comme du texte : seules les balises comptent.

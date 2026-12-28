@@ -18,11 +18,10 @@ L'administration est sur <http://admin.localhost:8080>. Elle s'ouvre avec un mot
 docker compose exec site access-link
 ```
 
-Les textes des pages s'écrivent dans l'administration, rubrique Pages. Un fichier préparé peut les remplir une première fois, sans jamais remplacer un texte déjà écrit. Le site d'essai s'en sert : `browser-tests/texts.json` montre sa forme.
+Les textes des pages s'écrivent dans l'administration, rubrique Pages. Un fichier préparé peut les remplir une première fois, sans jamais remplacer un texte déjà écrit. La variable `TEXTS` donne son adresse. Le site d'essai s'en sert : `browser-tests/texts.json` montre sa forme.
 
 ```
-docker compose cp textes.json site:/tmp/textes.json
-docker compose exec site load-texts /tmp/textes.json
+docker compose run --rm load-texts
 ```
 
 Les e-mails du site ne partent pas : une messagerie d'essai les garde sur l'ordinateur, sur <http://localhost:8025>.
@@ -59,6 +58,13 @@ Une restauration refuse un site qui a déjà un contenu. Les accès ne sont pas 
 
 Les tests du navigateur ont leur propre site et leur propre base : le compte créé sur l'ordinateur ne change pas. GitHub lance les mêmes contrôles à chaque envoi, et cherche les failles connues chaque nuit.
 
+Un dernier examen se lance à la main, car il est long. [ZAP](https://www.zaproxy.org) y joue le rôle d'un pirate : il attaque chaque page et chaque action de l'administration, sur un site jetable rempli de contenus inventés et privé d'Internet. La deuxième commande efface ce site.
+
+```
+docker compose -p portfolio-attack -f compose.yaml -f tools/attack/compose.yaml --profile tests run --rm browser-tests
+docker compose -p portfolio-attack -f compose.yaml -f tools/attack/compose.yaml --profile tests down --volumes
+```
+
 ## Avant le premier commit
 
 Le dépôt refuse un commit qui contient une clé, un mot de passe ou une adresse personnelle. Il faut Betterleaks 1.10.1. Le contrôle s'active une fois par copie du dépôt :
@@ -84,15 +90,17 @@ L'application est unique, et découpée en trois modules. Un test échoue si l'u
 - `static/assets/logos` : les logos de LinkedIn et de GitHub, dans leurs fichiers officiels. Ils mènent à un profil et ne se recolorent pas.
 - `admin-ui` : les écrans de l'administration. Docker les fabrique avec le site. L'éditeur d'un article ne se charge qu'à son ouverture.
 - `browser-tests` : les tests dans les navigateurs.
-- `tools` : le blocage des secrets, le contrôle des failles connues et l'essai de restauration.
+- `tools` : le blocage des secrets, le contrôle des failles connues, l'examen de sécurité et l'essai de restauration.
 - `proxy` : Caddy, la seule porte du site. Il montre « Je reviens vite. » quand le site ne répond pas.
 - `umami` : la mesure des visites.
 - `backup` : les copies chiffrées et leur restauration.
 - `database` et `mail` : les images de PostgreSQL et de la messagerie d'essai, avec leurs corrections de sécurité.
 
-Construit avec Spring Boot, Spring Security, Thymeleaf, React, Tiptap, KaTeX, OWASP Java HTML Sanitizer, PostgreSQL, Caddy, Umami, age, rclone, libvips, PDFBox, Playwright et Lighthouse.
+Construit avec Spring Boot, Spring Security, Thymeleaf, React, Tiptap, KaTeX, OWASP Java HTML Sanitizer, PostgreSQL, Caddy, Umami, age, rclone, libvips, PDFBox, Playwright, Lighthouse et ZAP.
 
 ## Licences
+
+Tous droits réservés. Le code est public pour être lu. Toute réutilisation, même partielle, demande mon accord écrit : voir [LICENSE](LICENSE). Ce qui suit n'est pas à moi et garde sa propre licence.
 
 Les polices Schibsted Grotesk, Mynerve, Handlee et Noto Sans Math sont sous [SIL Open Font License](https://openfontlicense.org). Leur licence est à côté de chaque fichier, dans `src/main/resources/static/assets/fonts`. Les versions qui dessinent l'image des liens partagés, dans `src/main/resources/share`, suivent les mêmes licences.
 

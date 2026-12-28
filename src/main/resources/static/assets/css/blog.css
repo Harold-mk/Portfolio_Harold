@@ -41,7 +41,7 @@
 }
 .une p {
   margin-top: calc(16px * var(--s));
-  font-size: max(17px, calc(20px * var(--s)));
+  font-size: 20px;
   line-height: 1.48;
   color: var(--gris-doux);
   text-wrap: pretty;
@@ -125,7 +125,7 @@
 .article p {
   max-width: 36em;
   margin-top: calc(8px * var(--s));
-  font-size: max(16px, calc(19px * var(--s)));
+  font-size: 19px;
   line-height: 1.46;
   color: var(--gris-doux);
   text-wrap: pretty;
@@ -141,13 +141,14 @@
     position: static;
     display: block;
     width: max-content;
+    max-width: calc(100% - 2 * var(--marge-tel));
     margin: 14px var(--marge-tel) 0;
     font-size: 26px;
     rotate: -2deg;
   }
   .blog-vide {
     margin: 48px var(--marge-tel) 0;
-    font-size: 22px;
+    font-size: clamp(22px, 3.5vw, 29px);
   }
   .une {
     display: block;
@@ -163,7 +164,7 @@
   .une p {
     max-width: 36em;
     margin-top: 12px;
-    font-size: clamp(17px, calc(2.4 * 1vw), 20px);
+    font-size: clamp(17px, 2.93vw, 20px);
   }
   .une .meta {
     margin-top: 14px;
@@ -191,11 +192,11 @@
     padding: 20px 0 22px;
   }
   .article h4 {
-    font-size: clamp(23px, calc(3.4 * 1vw), 29px);
+    font-size: clamp(23px, 3.65vw, 31px);
   }
   .article p {
     margin-top: 7px;
-    font-size: 17px;
+    font-size: clamp(17px, 2.79vw, 19px);
   }
   .article .meta {
     margin-top: 10px;

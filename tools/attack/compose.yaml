@@ -1,0 +1,44 @@
+# S'ajoute au vrai compose.yaml pour l'examen de sécurité (SEC-33) : le site des tests, rempli de contenus inventés, et ZAP qui
+# l'attaque. Le site de Harold n'est jamais visé, et rien ne sort : ce réseau n'a pas Internet.
+networks:
+  default:
+    internal: true
+
+volumes:
+  # Les modules déjà installés par les tests du navigateur, car npm n'a pas Internet ici.
+  browser-tests-modules:
+    external: true
+    name: portfolio_browser-tests-modules
+
+services:
+  zap:
+    image: zaproxy/zap-stable:2.17.1
+    profiles: [tests]
+    network_mode: service:site-tests
+    # « silent » et « notel » : aucune mise à jour, aucune statistique envoyée à ses auteurs.
+    command: >-
+      zap.sh -daemon -silent -notel -host 127.0.0.1 -port 8095 -config api.disablekey=true
+      -config database.recoverylog=false -config scanner.threadPerHost=4 -config scanner.maxScansInUI=100
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      proxy-tests:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8095/JSON/core/view/version/"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  browser-tests:
+    environment:
+      SITE_URL: http://localhost:8090
+      ADMIN_URL: http://admin.localhost:8090
+    volumes:
+      # Pour vérifier qu'aucune adresse de l'administration n'est oubliée, et pour garder le rapport.
+      - ./src/main/java/dev/harold/portfolio/admin:/controllers:ro
+      - ./browser-tests/attack-report:/report
+    depends_on:
+      zap:
+        condition: service_healthy
+    entrypoint: ["sh", "-c", "npx tsc && npx playwright test --config attack.config.ts \"$$@\"", "--"]

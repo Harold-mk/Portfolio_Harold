@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -109,10 +108,10 @@ class MediaController {
 
     @GetMapping("/images/files/{name}")
     ResponseEntity<Resource> file(@PathVariable String name) {
-        // Le nom change avec le contenu : le navigateur peut garder l'image. Elle reste privée, pour lui seul.
+        // SEC-33 : une image qui n'est pas en ligne ne reste pas dans le navigateur après la déconnexion.
         return images.file(name).map(file -> ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("image/webp"))
-                .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate())
+                .cacheControl(CacheControl.noStore())
                 .body(resource(file))).orElseThrow();
     }
 

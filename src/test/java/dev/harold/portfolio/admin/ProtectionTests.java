@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.harold.portfolio.admin.Browser.Answer;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -139,7 +140,7 @@ class ProtectionTests extends AdminTest {
     }
 
     @Test
-    @DisplayName("SEC-10 : le site public n'écrit aucun cookie")
+    @DisplayName("S-02, SEC-10 : le site public n'écrit aucun cookie")
     void publicSiteHasNoCookie() {
         for (String path : new String[] {"/", "/fr", "/en/contact", "/inconnue"}) {
             assertThat(visitor().get(path).header("Set-Cookie")).isEmpty();
@@ -169,6 +170,21 @@ class ProtectionTests extends AdminTest {
         Browser harold = firefox();
         harold.session();
         assertThat(harold.post("/api/sign-in/password", "email", email, "password", trap + " et une suite assez longue").status()).isEqualTo(204);
+    }
+
+    @Test
+    @DisplayName("SEC-07 : un caractère que la base refuse n'arrive jamais jusqu'à elle, dans aucun champ")
+    void aNullCharacterIsRefused() {
+        createAccount();
+        Browser harold = signIn(firefox());
+        String category = harold.get("/api/categories").json().get(0).path("id").asString();
+        Map<String, Object> project = ProjectForms.minimal("Essai\0", "Trial", "2026-10", category);
+
+        assertThat(harold.post("/api/projects", "content", project, "homePlace", 0).status()).isEqualTo(400);
+        assertThat(harold.post("/api/skills", "domain", UUID.randomUUID(), "name", Map.of("fr", "SQL", "en", "S\0QL"), "projects", List.of()).status()).isEqualTo(400);
+        assertThat(harold.post("/api/contact", "github", "https://github.com/\0").status()).isEqualTo(400);
+        // Le même signe, écrit en toutes lettres, est un texte comme un autre.
+        assertThat(harold.post("/api/projects", "content", ProjectForms.minimal("\\u0000", "Trial", "2026-10", category), "homePlace", 0).status()).isEqualTo(200);
     }
 
     @Test
