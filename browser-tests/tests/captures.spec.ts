@@ -240,6 +240,14 @@ for (const name of adminScreens) {
         await settle(page);
         // Une boîte se pose sur l'écran : la page qui continue dessous ne se voit pas.
         const fullPage = (await page.getByRole("dialog").count()) === 0;
+        if (!fullPage) {
+          // La boîte change de hauteur pendant l'envoi d'un fichier, et Chrome garde parfois une ligne de l'ancien dessin, un pixel trop bas.
+          await page.getByRole("dialog").evaluate((box) => {
+            box.style.display = "none";
+            box.getBoundingClientRect();
+            box.style.display = "";
+          });
+        }
         if (fullPage) {
           // La barre d'un éditeur suit le défilement, et un ordinateur lent ne s'arrête pas toujours au même endroit.
           await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
