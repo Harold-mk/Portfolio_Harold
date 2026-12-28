@@ -26,8 +26,8 @@ class LegalTextsTests {
     private static final Properties ENGLISH = load("messages.properties");
 
     /** L'empreinte des textes légaux du jour écrit dans LegalPage. */
-    private static final LocalDate DAY = LocalDate.of(2026, 12, 27);
-    private static final String FINGERPRINT = "19aef399714575a0";
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 28);
+    private static final String FINGERPRINT = "52e2d02643e4c5b6";
 
     private static Properties load(String name) {
         var texts = new Properties();
