@@ -21,7 +21,7 @@ services:
   # Docker accepte « localhost » sans HTTPS. Le pare-feu du serveur doit cacher cette porte aux visiteurs.
   registry-in:
     <<: &registry
-      image: registry:3.1.0
+      image: registry:3.1.4
       volumes: [registry:/var/lib/registry]
       environment: { OTEL_TRACES_EXPORTER: none }
     ports: ["127.0.0.1:5000:5000"]
