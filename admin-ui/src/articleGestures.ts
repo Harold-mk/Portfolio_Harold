@@ -375,10 +375,12 @@ function onDelete(editor: Editor): boolean {
   return true;
 }
 
-/** Le premier champ ou bouton d'un élément. */
-export function focusInside(editor: Editor, position: number): void {
+/** Mène au premier champ ou bouton d'un élément. @returns faux s'il n'en a pas, comme une citation */
+export function focusInside(editor: Editor, position: number): boolean {
   const element = editor.view.nodeDOM(position) as HTMLElement | null;
-  element?.querySelector<HTMLElement>("input, textarea, button")?.focus();
+  const field = element?.querySelector<HTMLElement>("input, textarea, button");
+  field?.focus();
+  return Boolean(field);
 }
 
 interface GestureOptions {
@@ -401,8 +403,7 @@ export const Gestures = Extension.create<GestureOptions>({
       Delete: () => onDelete(editor),
       Tab: () => {
         const { selection } = editor.state;
-        if (selection instanceof NodeSelection && !selection.node.isInline) {
-          focusInside(editor, selection.from);
+        if (selection instanceof NodeSelection && !selection.node.isInline && focusInside(editor, selection.from)) {
           return true;
         }
         return options.onTab();

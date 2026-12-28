@@ -155,6 +155,10 @@ async function walkByKeyboard(page: Page, key: "Tab" | "Shift+Tab", count: numbe
   for (let i = 0; i < count + 10; i++) {
     await page.keyboard.press(key);
     const step = await page.evaluate(async () => {
+      // L'éditeur retrouve la sélection de son texte 20 ms après avoir reçu le curseur. Aucune main n'appuie deux fois en moins de temps.
+      if ((document.activeElement as HTMLElement).isContentEditable) {
+        await new Promise((done) => setTimeout(done, 30));
+      }
       const { walk } = window as unknown as { walk: { all: HTMLElement[]; before: string[]; reached: Set<HTMLElement>; aspect: (element: Element) => string; last?: Element } };
       const { all, before, reached, aspect, last } = walk;
       const active = document.activeElement as HTMLElement;

@@ -68,6 +68,50 @@ test("A-04, Q-04 : les flèches passent par chaque bloc d'un article, et Tab att
   expect(seen, "aucun bloc n'est sauté").toEqual(Array.from({ length: last + 1 }, (___, rank) => rank));
 });
 
+test("A-04, Q-04 : sur un écran étroit, Tab sort du texte d'un article depuis chaque bloc choisi, sans jamais tourner en rond", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize(keyboardSizes[1]!);
+  await screens.article!(page);
+  const text = page.getByLabel("Texte de l’article");
+  const blocks = text.locator(":scope > *");
+  const count = await blocks.count();
+  type Editor = { state: { doc: { forEach: (visit: (node: { isTextblock: boolean }, at: number) => void) => void } }; commands: { setNodeSelection: (at: number) => boolean } };
+  const places = await text.evaluate((element) => {
+    const found: number[] = [];
+    (element as unknown as { editor: Editor }).editor.state.doc.forEach((node, at) => node.isTextblock || found.push(at));
+    return found;
+  });
+  // Une formule, des images, un graphique, un tableau, des listes, une citation et « À retenir ».
+  expect(places.length).toBeGreaterThan(6);
+  for (const at of places) {
+    await text.focus();
+    await text.evaluate((element, at) => (element as unknown as { editor: Editor }).editor.commands.setNodeSelection(at), at);
+    const reached: string[] = [];
+    for (let isInside = true; isInside; ) {
+      await page.keyboard.press("Tab");
+      const step = await page.evaluate(() => {
+        const active = document.activeElement as HTMLElement;
+        const isNew = !("reached" in active.dataset);
+        active.dataset.reached = "";
+        const name = `${active.tagName} ${(active.getAttribute("aria-label") ?? active.textContent ?? "").trim().slice(0, 30)}`;
+        return { name, isNew, isInside: Boolean(active.closest(".ProseMirror")), isFrame: !active.matches(".ProseMirror, button, input, textarea") };
+      });
+      reached.push(step.name);
+      isInside = step.isInside;
+      if (isInside && step.isFrame) {
+        // Firefox donne le curseur au cadre d'un tableau trop large. Une touche n'y efface pas le bloc choisi.
+        await page.keyboard.press("Backspace");
+        await expect.soft(blocks).toHaveCount(count, { timeout: 1000 });
+      }
+      if (!step.isNew) {
+        expect.soft(reached, `depuis le bloc ${places.indexOf(at)}, le curseur revient sur ${step.name}`).toEqual([]);
+        break;
+      }
+    }
+    await page.evaluate(() => document.querySelectorAll<HTMLElement>("[data-reached]").forEach((element) => delete element.dataset.reached));
+  }
+});
+
 test("A-04, Q-04 : depuis des mots choisis, Tab atteint chaque bouton de la barre", async ({ page }) => {
   await screens["article-barre"]!(page);
   const buttons = page.locator(".ad-bulle button");

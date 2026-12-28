@@ -697,9 +697,10 @@ function PicturesView(props: NodeViewProps) {
 }
 
 const view = (component: (props: NodeViewProps) => ReactNode) => () =>
-  // Une touche ou un clic dans un champ reste dans ce champ.
+  // Un clic dans un champ reste dans ce champ. Une touche reste dans l'élément, même hors d'un champ : Firefox donne aussi
+  // le curseur au cadre d'un tableau trop large, et Tab ou Retour arrière agirait alors sur le bloc choisi dans le texte.
   ReactNodeViewRenderer(component, {
-    stopEvent: ({ event }) => event.type !== "dragstart" && isField(event.target),
+    stopEvent: ({ event }) => event.type !== "dragstart" && (event instanceof KeyboardEvent || isField(event.target)),
     // Un élément est redessiné quand ses données changent, ou quand ses réglages s'ouvrent et se ferment.
     update: ({ oldNode, newNode, oldDecorations, newDecorations, updateProps }) => {
       if (oldNode !== newNode || isOpenIn(oldDecorations) !== isOpenIn(newDecorations)) {
