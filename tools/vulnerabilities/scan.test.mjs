@@ -84,6 +84,9 @@ test("SEC-26 : chaque famille d'outils est suivie chaque mois, avec 7 jours d'at
     assert.deepEqual(found.sort(), folders.sort(), family);
   }
   for (const update of updates) assert.match(update, /cooldown:\n      default-days: 7(\n|$)/);
+  // Une même bibliothèque peut être découpée en plusieurs : ses corrections de sécurité arrivent ensemble.
+  const libraries = updates.find((update) => update.startsWith("gomod\n"));
+  assert.match(libraries, /\n    groups:\n      security:\n        applies-to: security-updates\n        patterns: \["\*"\](\n|$)/);
   const intervals = [...settings.matchAll(/interval: (\w+)/g)].map((match) => match[1]);
   assert.ok(intervals.length > 0 && intervals.every((interval) => interval === "monthly"), intervals.join(", "));
 });
